@@ -154,9 +154,10 @@ idle screen blanking; the bundle also disables automatic suspension on AC and
 battery power and reads back all three settings. Run these desktop settings
 as the logged-in user without sudo; they apply immediately without a reload.
 The agent waits for setup confirmation before any network attempt.
-Once confirmed, it connects using a key or an
-interactive password prompt, updates the project copy, and installs and checks
-it on the VM. After CLI installation, the agent refreshes the target shell's
+After confirmation, it uses `ssh -T` for connections, deployment, and testing.
+The SSH client prompts for a password in the local terminal when needed.
+Steps that require an interactive terminal run from the VM console.
+After CLI installation, the agent refreshes the target shell's
 PATH and command cache, checks each requested command and configured alias by
 name, and requires successful version or health checks. It repeats the checks
 in a fresh login shell and also refreshes an affected already-open VM terminal
