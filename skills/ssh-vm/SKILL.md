@@ -1,33 +1,33 @@
 ---
 name: ssh-vm
 description: >-
-  v0.0.17 — Use when a task requires SSH access to a VM to deploy software or test it there. Skip local-only tests and SSH discussion without a remote VM action.
+  v0.0.18 — Give VM-console commands first when asked to set up a VM for SSH testing or deployment. Connect only after the user confirms SSH is ready.
 ---
 
 # SSH VM
 
-Use this skill only when the task calls for an actual SSH deployment or test on
-a VM. Ask for the VM IP or hostname if missing. Use `ubuntu` for an Ubuntu
-Desktop live USB unless the user gives another username. Whenever you provide
-VM-console bootstrap commands, always include a `sudo passwd <username>` step
-for the SSH account (default `ubuntu`; use the VM's `whoami` value if different).
-The user chooses the password at the VM's local `passwd` prompt; do not ask
-them to send it in chat. For password-based SSH login, use an interactive
-SSH prompt and let the user enter it there. Never print, log, save, or put
-passwords in a shell command.
+Use this skill for VM SSH setup, remote testing or deployment. Skip it for
+local-only tests.
 
-## First contact with a VM
+## Start with the VM-console commands
 
-When the user starts a VM task by providing an IP address or hostname and has
-not confirmed that SSH setup is complete, assume the VM is unprepared. Do not
-connect, probe the port, or run any network reachability check. Give the user
-the VM-console setup commands below and wait for them to confirm they ran the
-commands. An IP address alone does not mean SSH is ready. If the user confirms
-SSH is already configured, proceed to **Connect after setup is confirmed**.
+A request to set up, prepare, or configure a new VM using this skill means
+give the user commands to run in the VM console. Respond with the complete
+setup bundle below and end the turn. Do not provision, start, or modify a
+guest, run the bootstrap commands, inspect the hypervisor, or probe SSH or
+network reachability while waiting for the user's confirmation. Local
+hypervisor access does not change this handoff.
 
-If the operating system is unknown, ask the user to identify it from the VM
-console before giving operating-system-specific commands; still do not probe
-the VM over the network.
+Give the bundle in the first reply even if the username or address is
+missing. Use clearly labeled placeholders and ask for the console readbacks
+with the commands. An address by itself does not confirm SSH is ready.
+Use the Ubuntu Desktop/GNOME bundle below unless the user specifies another
+OS or desktop. For another OS, use its confirmed setup details or ask the
+user to identify it at the console.
+
+An explicit request for commands only stays a handoff even if SSH is already
+configured. For a connection, test or deployment request, proceed to
+**Connect after setup is confirmed** only once the user says SSH is ready.
 
 ## Fresh Ubuntu VM setup
 
@@ -101,9 +101,10 @@ instead of GNOME commands. A live USB loses this setup on reboot.
 
 ## Connect after setup is confirmed
 
-Only after the user confirms the console commands ran, or confirms SSH was
-already configured, make a connection attempt. Use their IP/hostname, username,
-port, and key when provided. For key-based access, a short probe is:
+When the user requests remote work and confirms the console commands ran or
+SSH was already configured, connect using their IP/hostname, username, port,
+and key. Ask for any missing connection details before attempting SSH.
+For key-based access, a short probe is:
 
 ```bash
 ssh -o BatchMode=yes -o ConnectTimeout=5 ubuntu@VM_IP 'id -un; hostname'
