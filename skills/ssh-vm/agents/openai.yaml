@@ -1,7 +1,7 @@
 interface:
   display_name: "SSH VM"
   short_description: "Get VM-console SSH setup commands and test over SSH"
-  default_prompt: "Use $ssh-vm to give me the complete VM-console SSH setup commands and the connection command. Wait for me to confirm SSH is ready."
+  default_prompt: "Use $ssh-vm to give me the complete VM-console setup commands and an ssh -T connection check, then wait for me to confirm SSH is ready."
 
 policy:
   allow_implicit_invocation: true

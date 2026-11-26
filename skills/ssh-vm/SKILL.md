@@ -1,13 +1,18 @@
 ---
 name: ssh-vm
 description: >-
-  v0.0.18 — Give VM-console commands first when asked to set up a VM for SSH testing or deployment. Connect only after the user confirms SSH is ready.
+  v0.0.19 — Give VM-console commands first when asked to set up a VM for SSH testing or deployment. Use SSH without a remote TTY after the user confirms readiness.
 ---
 
 # SSH VM
 
 Use this skill for VM SSH setup, remote testing or deployment. Skip it for
 local-only tests.
+
+Pass `-T` on every `ssh` command to disable remote pseudo-terminal allocation,
+including password authentication, probes, deployments, and tests. The SSH
+client prompts for a password on the agent machine. Use the VM console for
+steps that require an interactive terminal.
 
 ## Start with the VM-console commands
 
@@ -74,7 +79,7 @@ confirmed**, replacing `ubuntu` and `VM_IP` with the reported username and
 reachable VM address when known:
 
 ```bash
-ssh -tt -o ConnectTimeout=5 ubuntu@VM_IP
+ssh -T -o ConnectTimeout=5 ubuntu@VM_IP 'id -un; hostname'
 ```
 
 `sudo passwd "$(id -un)"` sets the password for the current account; if the SSH
@@ -107,14 +112,14 @@ and key. Ask for any missing connection details before attempting SSH.
 For key-based access, a short probe is:
 
 ```bash
-ssh -o BatchMode=yes -o ConnectTimeout=5 ubuntu@VM_IP 'id -un; hostname'
+ssh -T -o BatchMode=yes -o ConnectTimeout=5 ubuntu@VM_IP 'id -un; hostname'
 ```
 
-For password-only access, skip the `BatchMode` probe and open an interactive
-SSH session so the user can enter the password at the SSH prompt:
+For password-only access, run the identity check from a local terminal where
+the user can enter the password at the SSH client's prompt:
 
 ```bash
-ssh -tt -o ConnectTimeout=5 ubuntu@VM_IP
+ssh -T -o ConnectTimeout=5 ubuntu@VM_IP 'id -un; hostname'
 ```
 
 Use the actual username and add `-p PORT` when the user provides a non-default
@@ -131,10 +136,10 @@ VM.
 ## Deploy and verify
 
 After login, confirm `id -un`, `hostname`, and the relevant VM environment.
-Inspect the destination before copying. Transfer the needed files with `scp`
-or `rsync` without a delete option, run the project's installer or activation
-on the VM, then check its behavior, status, and logs **on the VM**. Respect the
-project's desktop and service rules.
+Inspect the destination before copying. Transfer the needed files with
+`scp -o RequestTTY=no` or `rsync -e 'ssh -T'` without a delete option. Run the
+project's installer or activation on the VM, then check its behavior, status,
+and logs **on the VM**. Respect the project's desktop and service rules.
 
 After installing or updating CLI launchers, refresh the target user's PATH and
 command cache yourself before testing. Use the installer's command directory;
