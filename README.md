@@ -66,7 +66,7 @@ and carry manifests for both Codex and Claude Code; direct skills carry only
 - **Workflow Skill** — Explicit-only orchestration that immediately establishes a selected editing worktree before detailed planning, coordinates only selected companion skills, and conditionally uses documentation guidance.
 - **Docs Skill** — User-facing project documentation for completed programming changes.
 - **Commit Guidelines** — Cautious Git commit workflow (inspect → plan → stage hunks → verify → compose).
-- **SSH VM** — Connect to a VM for remote software deployment or verification, with Ubuntu live USB setup guidance.
+- **SSH VM** — Get Ubuntu VM-console setup commands first, then connect for remote deployment or verification after confirming SSH is ready.
 - **Linux Desktop Configuration** — Shared GNOME/Ubuntu desktop rules: applying changes silently from the command line (gsettings/dconf live, `systemctl --user restart`, `gnome-extensions enable/disable`), activating edited extension code with the sanctioned in-place X11 run-dialog reload (`xdotool` `Alt+F2 r`) while still forbidding destructive session restarts, asking for manual logout to activate extension code on Wayland, preserving user sessions, maintaining clean-install compatibility, and using root-optional (sudo-free) installer patterns.
 - **Refactoring Skill** — Test-driven refactoring methodology for restructuring monolithic codebases into clean modules.
 - **Init Project Skill** — Auto-triggered secure project initialization with UV + supply-chain protection.
@@ -141,10 +141,10 @@ codex plugin list
 
 ### ssh-vm
 
-Use `$ssh-vm`, or let it apply automatically, for tasks that deploy or test
-software on a VM over SSH. On first contact, if the user provides an IP or
-hostname without confirming SSH setup, it gives all Ubuntu VM-console setup
-commands and the agent-side login command together in the first response.
+Use `$ssh-vm` to prepare access or test and deploy software over SSH.
+For a new VM, the first response gives the commands to run in the Ubuntu
+VM console, the agent-side login command, and the connection details to report.
+It provides these together even when the username and address are still unknown.
 The [setup bundle](skills/ssh-vm/SKILL.md#fresh-ubuntu-vm-setup) preserves the
 existing `sshd_config` without package dialogs, sets the account password
 interactively, enables password authentication, opens the SSH port if UFW is
