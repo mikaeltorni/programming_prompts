@@ -1,7 +1,7 @@
 ---
 name: ssh-vm
 description: >-
-  v0.0.20 — Give VM-console commands first when asked to set up a VM for SSH testing or deployment. Use SSH without a remote TTY after the user confirms readiness.
+  v0.0.21 — Give VM-console commands first when asked to set up a VM for SSH testing or deployment. Use SSH without a remote TTY after the user confirms readiness.
 ---
 
 # SSH VM
@@ -64,7 +64,7 @@ sudo sshd -t && sudo systemctl reload ssh
 if command -v ufw >/dev/null && sudo ufw status | grep -q '^Status: active'; then
   sudo ufw allow 22/tcp
 fi
-gsettings set org.gnome.desktop.session idle-delay uint32 0
+gsettings set org.gnome.desktop.session idle-delay 'uint32 0'
 gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type 'nothing'
 gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-battery-type 'nothing'
 gsettings get org.gnome.desktop.session idle-delay
