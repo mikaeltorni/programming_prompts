@@ -1,7 +1,7 @@
 ---
 name: ssh-vm
 description: >-
-  v0.0.19 — Give VM-console commands first when asked to set up a VM for SSH testing or deployment. Use SSH without a remote TTY after the user confirms readiness.
+  v0.0.20 — Give VM-console commands first when asked to set up a VM for SSH testing or deployment. Use SSH without a remote TTY after the user confirms readiness.
 ---
 
 # SSH VM
@@ -13,6 +13,9 @@ Pass `-T` on every `ssh` command to disable remote pseudo-terminal allocation,
 including password authentication, probes, deployments, and tests. The SSH
 client prompts for a password on the agent machine. Use the VM console for
 steps that require an interactive terminal.
+
+Leave every VM console terminal window and tab open, including while waiting
+for the user and after setup, testing, or deployment finishes.
 
 ## Start with the VM-console commands
 
