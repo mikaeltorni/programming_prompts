@@ -137,6 +137,27 @@ Packages the shared Linux desktop configuration rules as a Codex plugin (skill n
 codex plugin list
 ```
 
+## Standalone skill installation
+
+From a checkout, run `bash install.sh` for the component menu or use the public
+commands below. The bundled installer support works offline.
+
+```bash
+bash install.sh --list-components
+bash install.sh --export-selection
+bash install.sh --default
+bash install.sh --all
+bash install.sh --select codex_skills,claude_skills
+bash install.sh --detect
+bash install.sh --reconfigure codex_skills
+bash install.sh --uninstall claude_skills
+```
+
+Both components copy namespaced `mt-stack-*` skills into the current user's
+`~/.agents/skills/` and `~/.claude/skills/` directories. `--uninstall` clears
+the component's install receipt and leaves the skill files in place. The
+Linux CLI setup repository owns plugin and marketplace installation.
+
 ## Direct Skills
 
 ### ssh-vm
@@ -149,7 +170,7 @@ The [setup bundle](skills/ssh-vm/SKILL.md#fresh-ubuntu-vm-setup) preserves the
 existing `sshd_config` without package dialogs, sets the account password
 interactively, enables password authentication, opens the SSH port if UFW is
 active, and prints the connection details. Inside the VM's GNOME desktop
-terminal, `gsettings set org.gnome.desktop.session idle-delay uint32 0` prevents
+terminal, `gsettings set org.gnome.desktop.session idle-delay 'uint32 0'` prevents
 idle screen blanking; the bundle also disables automatic suspension on AC and
 battery power and reads back all three settings. Run these desktop settings
 as the logged-in user without sudo; they apply immediately without a reload.
