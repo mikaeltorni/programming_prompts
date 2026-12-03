@@ -24,10 +24,9 @@ def test_linux_configuration_skill_carries_the_desktop_rules():
     ssh_skill = LINUX_SKILL_PATH.parents[4] / "skills" / "ssh-vm" / "SKILL.md"
     ssh_content = ssh_skill.read_text(encoding="utf-8")
 
-    assert (
-        "busctl --user call org.gnome.Shell /org/gnome/Shell/Restart "
-        "org.mtkstack.GnomeShellRestart Restart"
-    ) in content
+    assert '"$HOME/.local/bin/gnome-shell-reload"' in content
+    assert "two short beeps and one long beep" in content
+    assert "org.mtkstack.GnomeShellRestart Restart" not in content
     assert "gnome_shell_reload" in content
     assert "xdotool key" not in content
     assert "linux-configuration" in ssh_content

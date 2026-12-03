@@ -1,8 +1,8 @@
 ---
 name: linux-configuration
 description: >-
-  v0.0.1 — Apply GNOME desktop and installer changes from the console.
-  For extension code, use the keyboard-free in-place Shell restart on X11.
+  v0.0.2 — Apply GNOME desktop and installer changes from the console.
+  For extension code on X11, use the installed restart script with its audible warning.
   Covers clean installations, sudo-free installer paths, and session safety.
 ---
 
@@ -80,23 +80,27 @@ Deploy from the console and verify the installed files first. Identify the
 **desktop session's** type with `loginctl show-session <session-id> -p Type`.
 Use the desktop user's D-Bus session.
 
-**X11 (GNOME Shell 46)** — call the scoped restart method provided by the
-`gnome_shell_reload` component in `linux_configuration_setup`:
+**X11 (GNOME Shell 46)** — run the installed command as the desktop user:
 
 ```sh
-busctl --user call org.gnome.Shell /org/gnome/Shell/Restart org.mtkstack.GnomeShellRestart Restart
+"$HOME/.local/bin/gnome-shell-reload"
 ```
 
-Record Shell's D-Bus owner before and after the call using
-`busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus GetNameOwner s org.gnome.Shell`.
-Wait for a different owner to appear and check the target extension with
-`gnome-extensions info <uuid>`. A successful method reply acknowledges the
-request. The owner change confirms that the Shell restarted.
+The script plays two short beeps and one long beep, then requests GNOME's
+in-place restart. Always use the installed script so the user gets the warning.
+If audio playback fails, report the error and keep the current Shell running.
 
-If the restart extension is missing, install the `gnome_shell_reload`
-component with `bash install.sh --select gnome_shell_reload` from its owning
-repository. It becomes available at the next GNOME login or Shell startup.
-If the method is still unavailable, report that activation is pending. Never
+Record Shell's D-Bus owner before and after the command using
+`busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus GetNameOwner s org.gnome.Shell`.
+Wait for a different owner, then wait for the target extension to become
+active and verify it with `gnome-extensions info <uuid>`. Shell's bus owner
+can change before its extensions have finished loading.
+
+If the command or restart extension is missing, install the `gnome_shell_reload`
+component with `bash install.sh --select gnome_shell_reload` from
+`linux_configuration_setup`. The command is installed immediately. A newly
+installed extension is loaded at the next GNOME login or Shell startup. If
+activation is pending, report it and keep the current session running. Never
 automate the run dialog, inject keystrokes, or enable unsafe D-Bus evaluation.
 
 **Wayland** — deploy and verify the files, then ask the user to log out and
