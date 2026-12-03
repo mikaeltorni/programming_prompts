@@ -14,16 +14,27 @@ LINUX_SKILL_PATH = (
 
 
 def test_linux_configuration_skill_carries_the_desktop_rules():
-    """Delegation is only safe while the owning skill actually holds the rules.
+    """Check that the policy owns the keyboard-free restart and setup rules.
 
-    These assertions fail if a future edit trims the owner after the guidelines
-    stopped restating it, which would otherwise delete the policy outright.
+    Parameters: none.
+    Returns: None.
     """
+    print("parameters=none")
     content = " ".join(LINUX_SKILL_PATH.read_text(encoding="utf-8").split())
+    ssh_skill = LINUX_SKILL_PATH.parents[4] / "skills" / "ssh-vm" / "SKILL.md"
+    ssh_content = ssh_skill.read_text(encoding="utf-8")
 
-    assert "xdotool key --clearmodifiers alt+F2" in content
+    assert (
+        "busctl --user call org.gnome.Shell /org/gnome/Shell/Restart "
+        "org.mtkstack.GnomeShellRestart Restart"
+    ) in content
+    assert "gnome_shell_reload" in content
+    assert "xdotool key" not in content
+    assert "linux-configuration" in ssh_content
+    assert "Alt+F2" not in ssh_content
     assert "gnome-shell --replace" in content
     assert "## Clean Installation Compatibility" in LINUX_SKILL_PATH.read_text(encoding="utf-8")
     assert "## Root-Optional Installers (avoid sudo)" in LINUX_SKILL_PATH.read_text(
         encoding="utf-8"
     )
+    print(None)
