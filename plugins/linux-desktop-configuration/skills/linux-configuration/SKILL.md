@@ -1,25 +1,18 @@
 ---
 name: linux-configuration
 description: >-
-  v0.0.0 — Mandatory rules for any task on this machine that touches Linux desktop
-  configuration: GNOME Shell extensions, gsettings, themes, hotkeys, systemd
-  user services, or a repository install.sh. Requires console-only, silent
-  deployment; activates edited extension code via the sanctioned in-place X11
-  run-dialog reload (`xdotool` `Alt+F2 r`) and forbids destructive session
-  restarts, logout, `gnome-shell --replace`, and shell-kill commands. Covers
-  clean-install compatibility and the root-optional (sudo-free) installer
-  pattern.
+  v0.0.1 — Apply GNOME desktop and installer changes from the console.
+  For extension code, use the keyboard-free in-place Shell restart on X11.
+  Covers clean installations, sudo-free installer paths, and session safety.
 ---
 
 # Linux Desktop Configuration Guidelines
 
 These rules bind every change that touches GNOME Shell, desktop settings,
-hotkeys, systemd user services, or any repository `install.sh`. Follow them
-exactly even when the user's prompt does not restate them. Never reach for a
-destructive shortcut — logout, `gnome-shell --replace`, killing the Shell — to
-"just make it apply". When a reload is genuinely required, use only the
-in-place X11 run-dialog reload described below, which preserves the running
-session.
+hotkeys, systemd user services, or any repository `install.sh`. Follow
+them even when the user's prompt does not restate them. Preserve the running
+session and open applications. Use the keyboard-free X11 command below
+only when installed extension code needs to be loaded.
 
 ## Ownership boundary
 
@@ -78,31 +71,36 @@ hot-reload for edited source —
 
 - `gnome-extensions disable && enable` calls the *cached* module's
   disable/enable; it does not re-read the edited source.
-- The `org.gnome.Shell.Extensions.ReloadExtension` D-Bus method is locked down
-  (like `Eval`) and refuses external calls.
-- A newly added extension directory is invisible to the running Shell until it
-  reloads.
+- GNOME Shell 46 deprecates the external
+  `org.gnome.Shell.Extensions.ReloadExtension` method.
+- An extension copied into the extensions directory is discovered on Shell
+  startup.
 
-So: deploy the files from the console, verify the installed files and settings,
-then activate the new code with the reload that matches the session type —
-check `echo "$XDG_SESSION_TYPE"` (or `loginctl show-session`):
+Deploy from the console and verify the installed files first. Identify the
+**desktop session's** type with `loginctl show-session <session-id> -p Type`.
+Use the desktop user's D-Bus session.
 
-**X11** — trigger GNOME's own run-dialog reload, which restarts the Shell in
-place while preserving the session, open windows, and enabled extensions:
+**X11 (GNOME Shell 46)** — call the scoped restart method provided by the
+`gnome_shell_reload` component in `linux_configuration_setup`:
 
 ```sh
-xdotool key --clearmodifiers alt+F2
-sleep 0.5
-xdotool type 'r'
-xdotool key Return
+busctl --user call org.gnome.Shell /org/gnome/Shell/Restart org.mtkstack.GnomeShellRestart Restart
 ```
 
-This is the same `Alt+F2 r` a human would type and the only sanctioned
-automated reload. Verify the result afterwards (below).
+Record Shell's D-Bus owner before and after the call using
+`busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus GetNameOwner s org.gnome.Shell`.
+Wait for a different owner to appear and check the target extension with
+`gnome-extensions info <uuid>`. A successful method reply acknowledges the
+request. The owner change confirms that the Shell restarted.
 
-**Wayland** — there is no in-place run-dialog reload. Do NOT force one. Deploy
-and verify the files, then ask the user to log out and back in. Waiting for the
-user is always better than losing their open work.
+If the restart extension is missing, install the `gnome_shell_reload`
+component with `bash install.sh --select gnome_shell_reload` from its owning
+repository. It becomes available at the next GNOME login or Shell startup.
+If the method is still unavailable, report that activation is pending. Never
+automate the run dialog, inject keystrokes, or enable unsafe D-Bus evaluation.
+
+**Wayland** — deploy and verify the files, then ask the user to log out and
+back in when convenient.
 
 Regardless of session type, never force changes through with any of:
 

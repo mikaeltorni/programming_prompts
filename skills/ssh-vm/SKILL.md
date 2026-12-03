@@ -1,7 +1,7 @@
 ---
 name: ssh-vm
 description: >-
-  v0.0.21 — Give VM-console commands first when asked to set up a VM for SSH testing or deployment. Use SSH without a remote TTY after the user confirms readiness.
+  v0.0.22 — Give VM-console commands first when asked to set up a VM for SSH testing or deployment. Use SSH without a remote TTY after the user confirms readiness.
 ---
 
 # SSH VM
@@ -171,22 +171,15 @@ update that project's VM copy, apply the change there, and verify it there.
 Local tests alone do not prove a VM deployment. If SSH is unavailable, report
 the exact failure and the VM-console step needed to resume.
 
-For GNOME desktop tests, determine the actual desktop session type rather than
-using the SSH shell's session type. When an X11 extension install or code change
-needs a Shell reload, check that `xdotool` is installed **on the VM**. If it is
-missing, install it using the VM's authorized package access before testing:
-
-```bash
-sudo apt install -y -o Dpkg::Options::="--force-confold" xdotool
-```
-
-Run desktop commands as the desktop user with that live session's `DISPLAY`,
-`XAUTHORITY`, runtime directory, and session bus. Follow `linux-configuration`
-for the sanctioned in-place `Alt+F2 r` reload and its verification. Reload only
-when needed to load newly installed or edited extension code; settings changes
-apply live. On Wayland, follow that policy's manual activation procedure and
-never force a Shell restart. After activation, verify the extension is active
-and recheck the selected bindings before exercising the shortcut.
+For GNOME desktop tests, identify the live desktop session type. Run commands
+as the desktop user with that session's `DISPLAY`, `XAUTHORITY`, runtime
+directory and session bus. Follow `linux-configuration` for the
+keyboard-free X11 Shell restart and activation verification. If the restart
+method is unavailable, follow that skill's first-install procedure. On Wayland,
+follow its manual activation procedure. Reload only to activate newly
+installed or edited extension code. Settings changes apply live. Verify the
+extension is active and recheck the selected bindings before exercising the
+shortcut.
 
 When a test depends on visible desktop behavior, capture and inspect a VM
 screenshot if a safe, supported capture method is available. SSH access alone
