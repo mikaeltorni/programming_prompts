@@ -69,7 +69,7 @@ and carry manifests for both Codex and Claude Code; direct skills carry only
 - **Docs Skill** — User-facing project documentation for completed programming changes.
 - **Commit Guidelines** — Cautious Git commit workflow (inspect → plan → stage hunks → verify → compose).
 - **SSH VM** — Get Ubuntu VM-console setup commands first, then connect for remote deployment or verification after confirming SSH is ready.
-- **Linux Desktop Configuration** — Shared GNOME/Ubuntu desktop rules: applying changes silently from the command line (gsettings/dconf live, `systemctl --user restart`, `gnome-extensions enable/disable`), activating edited extension code with the sanctioned in-place X11 run-dialog reload (`xdotool` `Alt+F2 r`) while still forbidding destructive session restarts, asking for manual logout to activate extension code on Wayland, preserving user sessions, maintaining clean-install compatibility, and using root-optional (sudo-free) installer patterns.
+- **Linux Desktop Configuration** — Shared GNOME desktop rules for silent settings and service updates, keyboard-free in-place Shell restarts on X11, clean installs, and root-optional installers.
 - **Refactoring Skill** — Test-driven refactoring methodology for restructuring monolithic codebases into clean modules.
 - **Init Project Skill** — Auto-triggered secure project initialization with UV + supply-chain protection.
 - **Setup Repository Guidelines** — On-request (or new-project) repository-family routing and installer integration based on the orchestration manifest; no longer auto-triggered on every task.
@@ -130,7 +130,8 @@ codex plugin list
 
 Packages the shared Linux desktop configuration rules as a Codex plugin (skill name: `linux-configuration`). Applies to any task touching GNOME Shell extensions, gsettings, themes, hotkeys, systemd user services, or repository installers:
 
-- **Apply changes silently from the console:** most changes need no Shell reload — `gsettings set` (hotkeys/themes/shell keys/an extension's own settings) applies live, `systemctl --user restart <unit>` restarts only the affected service, and `gnome-extensions enable/disable` toggles extension state without a GUI flash. For extension *code* changes, deploy and verify the files, then activate the edited source with the in-place reload that matches the session: on X11 drive GNOME's run dialog with `xdotool` (`Alt+F2 r`) to restart the Shell in place; on Wayland ask the user to log out and back in. Never force changes through with logout, reboot, `gnome-shell --replace`, or shell-kill commands.
+- **Apply changes silently from the console:** use `gsettings` for settings, `systemctl --user restart <unit>` for user services, and `gnome-extensions enable/disable` for extension state.
+- **Activate new extension code:** on GNOME Shell 46 X11, use the session-bus restart from the `gnome_shell_reload` component in Linux Configuration Setup. The extension becomes available at the next GNOME login after install. On Wayland, arrange a manual login cycle. [Installation and restart command](https://github.com/mikaeltorni/linux_configuration_setup#keyboard-free-gnome-shell-restart)
 - **Clean installation compatibility:** every change must reproduce on a fresh checkout via `installation_scripts/install.sh`; installers stay idempotent.
 - **Root-optional installers:** all project `install.sh` scripts run sudo-free in user mode (root-only steps are skipped and reported via `SUDO_REQUIRED_STEPS`); only `linux_installations_setup` hard-requires root.
 
