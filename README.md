@@ -131,7 +131,7 @@ codex plugin list
 Packages the shared Linux desktop configuration rules as a Codex plugin (skill name: `linux-configuration`). Applies to any task touching GNOME Shell extensions, gsettings, themes, hotkeys, systemd user services, or repository installers:
 
 - **Apply changes silently from the console:** use `gsettings` for settings, `systemctl --user restart <unit>` for user services, and `gnome-extensions enable/disable` for extension state.
-- **Activate new extension code:** on GNOME Shell 46 X11, use the session-bus restart from the `gnome_shell_reload` component in Linux Configuration Setup. The extension becomes available at the next GNOME login after install. On Wayland, arrange a manual login cycle. [Installation and restart command](https://github.com/mikaeltorni/linux_configuration_setup#keyboard-free-gnome-shell-restart)
+- **Activate new extension code:** on GNOME Shell 46 X11, use the installed `~/.local/bin/gnome-shell-reload` script from the `gnome_shell_reload` component in Linux Configuration Setup. It plays an audible warning before restarting Shell. The extension becomes available at the next GNOME login after install. On Wayland, arrange a manual login cycle. [Installation and restart command](https://github.com/mikaeltorni/linux_configuration_setup#keyboard-free-gnome-shell-restart)
 - **Clean installation compatibility:** every change must reproduce on a fresh checkout via `installation_scripts/install.sh`; installers stay idempotent.
 - **Root-optional installers:** all project `install.sh` scripts run sudo-free in user mode (root-only steps are skipped and reported via `SUDO_REQUIRED_STEPS`); only `linux_installations_setup` hard-requires root.
 
