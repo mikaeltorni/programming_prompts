@@ -1,7 +1,7 @@
 ---
 name: worktree
 description: >-
-  v0.0.22 — Edit Git projects in a sibling .worktrees project/task checkout,
+  v0.0.23 — Edit Git projects in a sibling .worktrees project/task checkout,
   commit there, and deliver to the live default branch at the applicable
   checkpoint. Never push unless requested.
 ---
@@ -18,8 +18,11 @@ task worktree or request to edit the current checkout overrides new isolation;
 verify the assigned checkout. If there is no Git repository, disclose the limit
 and do not initialize replacement history.
 
-For ordinary editing, establish one linked worktree before detailed planning
-or investigation. Derive its path from the physical live root:
+With workflow selected, investigate and save its plan first. If that plan
+requires codebase edits, establish one linked worktree before making them.
+When worktree is selected without workflow, establish it before detailed
+planning or investigation for ordinary editing. Derive its path from the
+physical live root:
 
 ```text
 LIVE = physical live checkout
