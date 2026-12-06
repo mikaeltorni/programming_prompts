@@ -1,8 +1,8 @@
 ---
 name: workflow
 description: >-
-  v0.2.43 — Plan and investigate each repository before execution; retain scoped
-  tasks and finish requested features through local delivery.
+  v0.2.44 — Investigate first, plan from evidence, and set up a worktree only
+  for planned codebase changes that require isolation.
 ---
 
 # Programming workflow
@@ -28,10 +28,11 @@ archive before asking for any missing context. In a shell, list it with
   before you answer. The latest sibling `.request.json` can confirm steering
   when its `steering` field is true.
 - **New prompt from idle.** ACC opens an empty file and archives the previous
-  plan beside it as `*.previous.md`. Write a fresh plan at the assigned path,
-  including for a question or an explicit resume. For a brief question, one
-  Plan action is enough and phases that do not apply can be skipped. Carry
-  forward unfinished actions and evidence when the request is to resume.
+  plan beside it as `*.previous.md`. Follow the startup sequence below and
+  save the resulting plan at the assigned path, including for a question or
+  an explicit resume. For a brief question, investigate only what the answer
+  needs, then record one Plan action and skip inapplicable phases. Carry
+  forward unfinished actions, checkout details and evidence on explicit resume.
 - **Automatic continuation, recovery or approval reply.** Read the retained
   plan and continue its first unfinished action in the same checkout. When a
   retained-plan question asks only for status, read it and answer that question.
@@ -45,9 +46,8 @@ work to another repository. ACC stores it in external tracker state. Read the
 launch directory, resolve a linked checkout to its original live root, and
 track each implementation repository's live checkout and task worktree.
 
-Establish selected worktree isolation before detailed investigation. Save the
-plan before checks or edits. Use the actual plan to answer questions about it.
-A question adds no implementation authorization.
+Use the actual plan to answer questions about it. A question adds no
+implementation authorization.
 
 Without an ACC assignment, use `workflow.md` in a private directory created
 with `mktemp -d /tmp/acc-workflow.XXXXXXXX` for a new task and retain it for
@@ -55,12 +55,33 @@ continuations. Create the parent directory if needed and keep plans and archives
 outside source checkouts. Record hashes after committing and keep them out of
 the commits they identify.
 
-## Plan the requested outcome
+## Investigate, plan, then set up a worktree when needed
 
-Keep four outer stages: **Establish worktree → Plan → Write code → Write
-documentation**. Selected commits owns feature boundaries: one original user
-capability sentence per Feature, keeping its clauses together. Execution rules
-and discoveries inside an audit are not new capabilities.
+1. **Investigate.** For a new task, start with read-only investigation in the
+   launch directory and relevant existing checkouts. Read project guidance,
+   inspect the relevant files, callers, logs or current state, and determine
+   which repository owns any change. Gather enough evidence to decide whether
+   the request needs codebase edits before drafting or marking Plan in progress.
+   For a long investigation, record observations at the assigned path under
+   `## Investigation` as you go.
+2. **Plan.** Save and read back a scoped plan based on the investigation. Name
+   the owners, findings, intended edit targets and evidence needed to finish.
+   Record the completed investigation in Plan microsteps and mark Plan complete
+   when the implementation and delivery actions are concrete. Save the plan
+   before setting up a worktree or starting implementation checks or edits.
+3. **Establish worktree.** If the plan calls for codebase edits and the selected
+   worktree policy applies, create and verify the editing checkout now. Reuse an
+   explicitly assigned or retained checkout. Mark this step skipped for
+   read-only work, answers, and work that requires no codebase edits. Follow an
+   explicit user instruction to use the current checkout.
+
+Use this sequence whenever workflow is selected. Apply generic launch reminders
+about creating a checkout or filling the workflow tables at the corresponding
+step above. Continue retained work from its first unfinished action.
+
+Selected commits owns feature boundaries. Keep one Feature per original
+capability sentence, including its clauses. Execution rules and discoveries
+inside an audit are part of the requested work.
 
 ### Schedule pre-existing policy gaps as Write code tasks
 
@@ -88,12 +109,7 @@ task worktree, mark 3.3 complete for the commit and record the worktree
 delivery checkpoint. Continue the queue. If delivery is still deferred at
 handoff, report the retained branch, hash and delivery checkpoint.
 
-### Plan, investigate, then execute per repository
-
-Before detailed investigation, save an initial plan from the request and current
-file inventory: repository owners, requested outcomes, candidate paths, review
-order and evidence needed for completion. Unknowns become explicit investigation
-actions. Do not mark Plan complete with only a generic "inspect everything" row.
+### Apply the sequence per repository
 
 For work spanning repositories, keep an ordered repository queue in this same
 plan. Give each repository its own scoped tasks, retained LIVE/worktree/branch,
@@ -108,9 +124,9 @@ Never put the entire repository queue inside one active code/checks row. A task
 explicitly limited to one repository stays there; record an outside dependency
 without expanding the requested scope.
 
-For each repository, plan its bounded work, investigate its actual files and
-callers, then update the plan with findings and concrete execution actions
-before editing. End investigation when the named inventory has evidence and
+For each repository, investigate its actual files and callers, then record
+findings and concrete execution actions before establishing an editing checkout.
+End investigation when the named inventory has evidence and
 findings are classified as repair, retain with reason, or unresolved with the
 specific missing evidence. A no-change review can finish with evidence and
 skipped code/commit actions. Finish that repository's planned batch, permitted
@@ -120,10 +136,10 @@ only an actual cross-repository dependency justifies leaving a slice pending;
 record the dependency and return point. Final documentation commits still follow
 the selected docs policy.
 
-Apply the same sequence to single-repository cleanup: inventory the current
-files and public forms, plan the review, investigate, then save the proposed
-repair batch and completion evidence before implementation. For a large audit,
-partition the inventory into named subsystems with review checkpoints in advance.
+For single-repository cleanup, investigate the current files and public forms,
+then save the proposed repair batch and completion evidence before implementation.
+For a large audit, use the discovered inventory to define named subsystems and
+review checkpoints.
 Batch related findings; do not create a delivery cycle per omission. Independent
 subsystems may have separate delivery checkpoints within the original Feature.
 
@@ -139,7 +155,8 @@ Track reviewed and remaining inventory once. Reopen reviewed items only for a
 changed dependency, failed check or new evidence. Finish the full requested
 queue; bounded batches must not silently discard unresolved or remaining work.
 
-Use this ACC schema:
+Keep ACC's four Tasks rows in the displayed order below. Use the startup
+sequence above to order the actual actions in Microsteps.
 
 ```markdown
 # Workflow
@@ -153,8 +170,8 @@ Selected companions, or none.
 ## Tasks
 | Order | Task | Status | Details |
 | --- | --- | --- | --- |
-| 1 | Establish worktree | complete | Verified checkout or concrete exception. |
-| 2 | Plan | complete | Features, affected files and completion evidence. |
+| 1 | Establish worktree | pending | After Plan, verify the editing checkout or record why it is skipped. |
+| 2 | Plan | complete | Investigation evidence, Features, affected files and completion evidence. |
 | 3 | Write code | pending | Complete requested feature cycles. |
 | 4 | Write documentation | pending | Selected docs, otherwise skipped. |
 
