@@ -65,7 +65,7 @@ and carry manifests for both Codex and Claude Code; direct skills carry only
 `SKILL.md` content.
 
 - **Testing Skill** — Focused regression checks, public-interface coverage, existing project tooling, and isolated execution; source: [testing](programming_prompt_rewritten_with_evals/prompts/programming-skills/testing/SKILL.md).
-- **Workflow Skill** — Explicit-only orchestration that immediately establishes a selected editing worktree before detailed planning, coordinates only selected companion skills, and conditionally uses documentation guidance.
+- **Workflow Skill** — Investigates first, plans from evidence, and sets up a selected editing worktree only for planned codebase changes.
 - **Docs Skill** — User-facing project documentation for completed programming changes.
 - **Commit Guidelines** — Cautious Git commit workflow (inspect → plan → stage hunks → verify → compose).
 - **SSH VM** — Get Ubuntu VM-console setup commands first, then connect for remote deployment or verification after confirming SSH is ready.
@@ -393,10 +393,12 @@ commands retain normal desktop progress and announcements.
 
 ### workflow
 
-Select `v2:workflow` to follow four stages: establish worktree, plan, complete
-one Feature's checks → code → commit/delivery, then write documentation.
-The [policy](programming_prompt_rewritten_with_evals/prompts/programming-skills/workflow/SKILL.md)
-owns this cycle even without companions; selected companions add their contracts.
+Select `v2:workflow` to investigate first and write a scoped plan from the
+findings. Set up an editing worktree after planning when the task requires
+codebase edits and the selected worktree policy applies. Then complete each
+Feature's checks, code, commit and delivery before writing documentation.
+Selected companion policies add their contracts. See the
+[workflow policy](programming_prompt_rewritten_with_evals/prompts/programming-skills/workflow/SKILL.md).
 With `commits`, each complete capability sentence defines one Feature, keeping
 its commands and optional clauses together. Findings discovered during an audit
 belong to that requested Feature: they do not each start another cycle. Finish
@@ -415,12 +417,10 @@ for live delivery or the user explicitly requests delivery of the maintenance.
 When tests run in the worktree, deliver the maintenance with the tested change.
 If delivery is still deferred at handoff, record the branch, hash and checkpoint.
 
-Save an initial plan from the request and current file inventory before detailed
-investigation. Name repository owners, outcomes, paths, review order and completion
-evidence. For each repository: plan its bounded work, investigate actual files and
-callers, then record findings and execution actions before editing. The same
-sequence applies to single-repository cleanup; explicitly single-repository work
-stays within that scope.
+Start with read-only investigation of the relevant guidance, files, callers,
+logs and current state. Then record the findings, repository owners, intended
+edit targets and completion evidence in the plan. Apply the same sequence to
+single-repository cleanup and each repository in a shared queue.
 
 Multi-repository work keeps one ordered repository queue in the launch plan,
 with separate scoped tasks, retained checkouts, review inventory, checks or
@@ -457,8 +457,8 @@ assignment, create `workflow.md` in a private directory using
 bundle keeps that assigned plan when its implementation belongs to a child or
 sibling repository; moving the implementation does not move the plan. Resolve
 launches from linked worktrees to their original live checkout. Save and read
-back the plan after establishing the task checkout and before investigation
-or Feature checks. The external plan has four `Tasks` rows
+back the plan after investigation and before worktree setup or Feature checks.
+The tracker uses its existing four `Tasks` rows
 and seven `Microsteps` columns: Step, Phase, Feature, Stage, Action, Status,
 Evidence. Each Feature or maintenance task has consecutive 3.1, 3.2, 3.3
 rows. Read the first unfinished step and record actual results and hashes.
@@ -511,13 +511,11 @@ the files or components in the `3.2` Action. Keep that action current through
 completion so the outline shows the actual edit targets. Policy
 source edits do not activate native harness instructions by themselves;
 selection/deployment stays with ACC and the external installer.
-Reload only the workflow policy with `acc pp enable -v2 --skill workflow` and
-inspect installation with `acc pp status --skill v2:workflow --check`. Apply the
-coordinated V2 policies in the configured harnesses with these commands.
+Refresh the workflow and worktree policies across all configured harnesses.
 
 ```bash
-acc pp enable -v2 --skill commenting,commits,docs,logging,testing,workflow,worktree
-acc pp status --skill v2:commenting,v2:commits,v2:docs,v2:logging,v2:testing,v2:workflow,v2:worktree --check
+acc pp enable -v2 --skill workflow,worktree
+acc pp status --skill v2:workflow,v2:worktree --check
 ```
 
 For Vibe installations with ORIGINAL workflow enabled, refresh and inspect
