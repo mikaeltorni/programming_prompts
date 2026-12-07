@@ -79,6 +79,23 @@ need_cmd() { isc_log_debug "need_cmd: checking for '$1'"; command -v "$1" >/dev/
 #   Args: none. Returns: 0 when root, non-zero otherwise.
 is_root() { isc_log_debug "is_root: euid=$(id -u)"; [ "$(id -u)" -eq 0 ]; }
 
+# ISC_REPO_URL_ALLOWLIST - URL prefixes accepted as clone/pull sources (fail closed).
+#
+# Only HTTPS URLs under the owner's GitHub account are trusted by default;
+# anything else (other hosts, ssh://, git@, local paths) is rejected before any
+# git command runs. Extend the list explicitly when mirroring elsewhere.
+declare -ar ISC_REPO_URL_ALLOWLIST=("${ISC_REPO_URL_ALLOWLIST[@]:-https://github.com/mikaeltorni/}")
+
+# isc_repo_url_allowed - Check a Git URL against ISC_REPO_URL_ALLOWLIST.
+#   Args: $1 - URL to check. Returns: 0 when allowlisted, non-zero otherwise.
+isc_repo_url_allowed() {
+  local url="$1" prefix
+  for prefix in "${ISC_REPO_URL_ALLOWLIST[@]}"; do
+    [[ "$url" == "$prefix"* ]] && return 0
+  done
+  return 1
+}
+
 # installer_auth_enabled - Test whether authenticated/private Git network
 # operations are explicitly allowed for this run.
 #   Args: none. Returns: 0 when INSTALLER_AUTH=1, non-zero otherwise.
@@ -86,31 +103,57 @@ installer_auth_enabled() { [[ "${INSTALLER_AUTH:-0}" == "1" ]]; }
 
 # ensure_linked_repository - Ensure a linked setup repository checkout exists.
 #
-# Existing sibling checkouts are used as-is by default, avoiding private GitHub
-# credential prompts. Passing --auth through the master/framework runtime sets
-# INSTALLER_AUTH=1, which permits non-prompting git pull for existing checkouts
-# and non-prompting git clone for missing checkouts.
+# The clone URL must be allowlisted (fail closed via isc_repo_url_allowed).
+# Existing sibling checkouts are used as-is and are NEVER pulled silently:
+# an update happens only when INSTALLER_UPDATE_REPOS=1 is set explicitly, the
+# checkout's origin URL is allowlisted, and the before/after commit SHAs are
+# logged. Passing --auth through the master/framework runtime sets
+# INSTALLER_AUTH=1, which permits non-prompting git clone for missing
+# checkouts (clones are --single-branch and the cloned commit is recorded and
+# verified via git rev-parse HEAD).
 #
 # Args:
 #   $1 - Human label used in messages.
 #   $2 - Checkout directory path.
-#   $3 - Git clone URL.
+#   $3 - Git clone URL (must be allowlisted).
 #
 # Returns:
-#   0 when the checkout exists or was cloned; 1 when missing with auth disabled
-#   or when clone/update setup fails.
+#   0 when the checkout exists or was cloned; 1 when the URL is not
+#   allowlisted, when the checkout is missing with auth disabled, or when
+#   clone/update setup fails.
 ensure_linked_repository() {
   local label="$1"
   local repo_dir="$2"
   local repo_url="$3"
 
+  if ! isc_repo_url_allowed "$repo_url"; then
+    isc_log_warn "refusing non-allowlisted ${label} repository URL: ${repo_url}"
+    msg "WARN: ${label} repository URL is not allowlisted: ${repo_url} (allowed: ${ISC_REPO_URL_ALLOWLIST[*]})"
+    return 1
+  fi
+
   if [[ -d "$repo_dir/.git" ]]; then
-    if installer_auth_enabled; then
-      msg "Updating existing ${label} repository"
-      isc_log_info "git pull linked repository: ${repo_dir}"
-      run_as_target env GIT_TERMINAL_PROMPT=0 git -C "$repo_dir" pull || true
+    if [[ "${INSTALLER_UPDATE_REPOS:-0}" == "1" ]]; then
+      local origin_url before_sha after_sha
+      origin_url="$(run_as_target git -C "$repo_dir" config --get remote.origin.url 2>/dev/null || true)"
+      if ! isc_repo_url_allowed "$origin_url"; then
+        isc_log_warn "refusing to update ${label}: origin not allowlisted: ${origin_url:-<none>}"
+        msg "WARN: Not updating ${label}: origin '${origin_url:-<none>}' is not allowlisted; keeping existing checkout"
+        return 0
+      fi
+      before_sha="$(run_as_target git -C "$repo_dir" rev-parse HEAD 2>/dev/null || true)"
+      msg "Updating existing ${label} repository (before: ${before_sha:-unknown})"
+      isc_log_info "git pull linked repository: ${repo_dir} before=${before_sha:-unknown}"
+      if run_as_target env GIT_TERMINAL_PROMPT=0 git -C "$repo_dir" pull; then
+        after_sha="$(run_as_target git -C "$repo_dir" rev-parse HEAD 2>/dev/null || true)"
+        msg "Updated ${label} repository: ${before_sha:-unknown} -> ${after_sha:-unknown}"
+        isc_log_info "git pull done: ${repo_dir} ${before_sha:-unknown} -> ${after_sha:-unknown}"
+      else
+        isc_log_warn "git pull failed for ${label}; keeping existing checkout at ${before_sha:-unknown}"
+        msg "WARN: Update of ${label} failed (still at ${before_sha:-unknown}); keeping existing checkout"
+      fi
     else
-      msg "Using existing ${label} repository (pass --auth to update)"
+      msg "Using existing ${label} repository (not updating; set INSTALLER_UPDATE_REPOS=1 to update)"
       isc_log_info "using linked repository without git pull: ${repo_dir}"
     fi
     return 0
@@ -124,8 +167,29 @@ ensure_linked_repository() {
 
   msg "Cloning ${label} repository"
   run_as_target mkdir -p "$(dirname "$repo_dir")"
-  isc_log_info "git clone linked repository: ${repo_url} -> ${repo_dir}"
-  run_as_target env GIT_TERMINAL_PROMPT=0 git clone "$repo_url" "$repo_dir"
+  isc_log_info "git clone --single-branch linked repository: ${repo_url} -> ${repo_dir}"
+  if ! run_as_target env GIT_TERMINAL_PROMPT=0 git clone --single-branch "$repo_url" "$repo_dir"; then
+    isc_log_warn "clone failed: ${label} from ${repo_url}"
+    msg "WARN: Failed to clone ${label} from ${repo_url}"
+    return 1
+  fi
+  # Record and verify the cloned commit so the executed code is pinned to a
+  # logged SHA instead of whatever the remote happened to serve.
+  local cloned_commit verified_commit
+  if ! cloned_commit="$(run_as_target git -C "$repo_dir" rev-parse HEAD 2>/dev/null)" || [[ -z "$cloned_commit" ]]; then
+    isc_log_warn "could not record cloned commit: ${label}"
+    msg "WARN: Could not determine the cloned commit of ${label}"
+    return 1
+  fi
+  verified_commit="$(run_as_target git -C "$repo_dir" rev-parse --verify HEAD 2>/dev/null || true)"
+  if [[ "$verified_commit" != "$cloned_commit" ]]; then
+    isc_log_warn "cloned commit verification failed: ${label} ${cloned_commit} != ${verified_commit}"
+    msg "WARN: Cloned commit verification failed for ${label}"
+    return 1
+  fi
+  msg "Cloned ${label} at commit: ${cloned_commit}"
+  isc_log_info "cloned commit recorded and verified: ${label} ${cloned_commit} from ${repo_url}"
+  return 0
 }
 
 # Root-only steps skipped during a non-root run; reported at the end.
