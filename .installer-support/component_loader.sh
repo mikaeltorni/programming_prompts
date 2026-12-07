@@ -60,11 +60,106 @@ if ! declare -F isc_log >/dev/null 2>&1; then
   isc_log_error()   { :; }
 fi
 
-# Repository identity and download location. Override ISC_FUNCTIONS_REF to pin a
-# branch/tag, or ISC_FUNCTIONS_RAW for a private mirror.
+# Repository identity and download location. The default ref is pinned to the
+# immutable framework revision recorded in this repository's own
+# .installer-support/manifest.json (source_revision). Fail-closed: an unset or
+# EMPTY ISC_FUNCTIONS_REF still resolves to that pin, never to a branch name.
+# Override ISC_FUNCTIONS_REF to opt into another ref, or ISC_FUNCTIONS_RAW for a
+# private mirror.
 ISC_FUNCTIONS_REPO="${ISC_FUNCTIONS_REPO:-linux_installation_scripts_functions}"
-ISC_FUNCTIONS_REF="${ISC_FUNCTIONS_REF:-master}"
+ISC_FUNCTIONS_REF="${ISC_FUNCTIONS_REF:-a92ff0904316f199f6d2460f44e88e74eaffaec0}"
 ISC_FUNCTIONS_RAW="${ISC_FUNCTIONS_RAW:-https://raw.githubusercontent.com/mikaeltorni/${ISC_FUNCTIONS_REPO}/${ISC_FUNCTIONS_REF}}"
+
+# _isc_support_manifest - echo this repository's own support manifest path (the
+# .installer-support/manifest.json next to this loader or the consumer repo).
+#
+# Parameters: none. Returns: zero and prints the manifest path; non-zero when no
+# manifest is available, in which case downloads cannot be verified and are
+# refused (fail-closed).
+_isc_support_manifest() {
+  printf 'parameters=none\n' >&2
+  local d
+  for d in "${ISC_LOADER_DIR:-}" "${SCRIPT_DIR:-}/.installer-support"; do
+    if [[ -n "$d" && -f "$d/manifest.json" ]]; then
+      printf '%s\n' "$d/manifest.json"
+      printf '0\n' >&2
+      return 0
+    fi
+  done
+  printf '1\n' >&2
+  return 1
+}
+
+# _isc_manifest_sha256 - echo the sha256 digest the manifest pins for one file.
+#
+# Parameters: $1 - manifest path; $2 - support file name.
+# Returns: zero and prints the 64-hex digest; non-zero when not pinned.
+_isc_manifest_sha256() {
+  printf 'manifest=%s name=%s\n' "$1" "$2" >&2
+  local digest
+  local pat
+  pat="\"$2\"[[:space:]]*:[[:space:]]*\"[0-9a-f]{64}\""
+  digest="$(grep -oE "$pat" "$1" 2>/dev/null | head -n 1 | grep -oE '[0-9a-f]{64}')"
+  if [[ -z "$digest" ]]; then
+    printf '1\n' >&2
+    return 1
+  fi
+  printf '%s\n' "$digest"
+  printf '0\n' >&2
+  return 0
+}
+
+# _isc_sha256_of - compute the sha256 hex digest of one file.
+#
+# Parameters: $1 - file path. Returns: zero and prints the digest; non-zero when
+# no sha256 tool is available.
+_isc_sha256_of() {
+  printf 'file=%s\n' "$1" >&2
+  local f="$1"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum -- "$f" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 -- "$f" | awk '{print $1}'
+  elif command -v openssl >/dev/null 2>&1; then
+    openssl dgst -sha256 -r -- "$f" | awk '{print $1}'
+  else
+    printf '1\n' >&2
+    return 1
+  fi
+}
+
+# _isc_verify_support_file - verify one downloaded/cached framework file against
+# the sha256 pinned in this repository's own manifest before it may be sourced.
+#
+# Parameters: $1 - file path; $2 - support file name.
+# Returns: zero when the digest matches; non-zero (abort) on mismatch or when the
+# manifest/tooling is unavailable (fail-closed).
+_isc_verify_support_file() {
+  printf 'file=%s name=%s\n' "$1" "$2" >&2
+  local file="$1" name="$2" manifest expected actual
+  manifest="$(_isc_support_manifest)" || {
+    isc_log_error "no support manifest available to verify $name; refusing to source unverified framework code"
+    printf '1\n' >&2
+    return 1
+  }
+  expected="$(_isc_manifest_sha256 "$manifest" "$name")" || {
+    isc_log_error "manifest $manifest does not pin $name; refusing to source it"
+    printf '1\n' >&2
+    return 1
+  }
+  actual="$(_isc_sha256_of "$file")" || {
+    isc_log_error "no sha256 tool available to verify $name"
+    printf '1\n' >&2
+    return 1
+  }
+  if [[ "$actual" != "$expected" ]]; then
+    isc_log_error "sha256 mismatch for $name: expected $expected, got $actual — aborting"
+    printf '1\n' >&2
+    return 1
+  fi
+  printf '0\n' >&2
+  return 0
+}
 
 # isc_component_lib_dir - echo a directory that contains both component_menu.sh
 # and component_runtime.sh, downloading them into a cache directory when no
@@ -106,6 +201,14 @@ isc_component_lib_dir() {
         printf '1\n' >&2
         return 1
       fi
+    fi
+    # Every framework file that may later be sourced from the cache must match
+    # the sha256 pinned in this repository's own support manifest; abort on any
+    # mismatch (fail-closed) and drop the unverified file.
+    if ! _isc_verify_support_file "$cache/$f" "$f"; then
+      rm -f -- "$cache/$f"
+      printf '1\n' >&2
+      return 1
     fi
   done
   isc_log_debug "resolved component library from download cache: $cache"
