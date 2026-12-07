@@ -58,6 +58,11 @@ if [[ -n "${ISC_RUNTIME_SOURCED:-}" ]]; then
 fi
 ISC_RUNTIME_SOURCED=1
 
+# Pin the framework download ref to the immutable revision recorded in this
+# repository's own support manifest (source_revision). Fail-closed: an unset or
+# empty ISC_FUNCTIONS_REF still resolves to the pin, never to a branch name.
+ISC_FUNCTIONS_REF="${ISC_FUNCTIONS_REF:-sha256:f642d1ee39363b7734dabdf3f6dcb1647b0a7235e02686b07a488b30262fdb47}"
+
 # Ensure the centralized logging helpers exist. Source component_logging.sh from
 # next to this runtime when present, otherwise define silent no-op stubs so every
 # isc_log* call below is always safe (logging must never abort an installer).
@@ -636,6 +641,98 @@ EOF
 # Interactive submenu (standalone, on a TTY)
 ###############################################################################
 
+
+# _isc_rt_support_manifest - echo this repository's own support manifest path.
+#
+# Parameters: none. Returns: zero and prints the manifest path; non-zero when no
+# manifest is available, in which case downloads cannot be verified and are
+# refused (fail-closed).
+_isc_rt_support_manifest() {
+  printf 'parameters=none\n' >&2
+  local d self
+  self="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd 2>/dev/null)" || self=""
+  for d in "${ISC_COMPONENT_LIB_DIR:-}" "$self" "${SCRIPT_DIR:-}/.installer-support"; do
+    if [[ -n "$d" && -f "$d/manifest.json" ]]; then
+      printf '%s\n' "$d/manifest.json"
+      printf '0\n' >&2
+      return 0
+    fi
+  done
+  printf '1\n' >&2
+  return 1
+}
+
+# _isc_rt_manifest_sha256 - echo the sha256 digest the manifest pins for one file.
+#
+# Parameters: $1 - manifest path; $2 - support file name.
+# Returns: zero and prints the 64-hex digest; non-zero when not pinned.
+_isc_rt_manifest_sha256() {
+  printf 'manifest=%s name=%s\n' "$1" "$2" >&2
+  local digest
+  local pat
+  pat="\"$2\"[[:space:]]*:[[:space:]]*\"[0-9a-f]{64}\""
+  digest="$(grep -oE "$pat" "$1" 2>/dev/null | head -n 1 | grep -oE '[0-9a-f]{64}')"
+  if [[ -z "$digest" ]]; then
+    printf '1\n' >&2
+    return 1
+  fi
+  printf '%s\n' "$digest"
+  printf '0\n' >&2
+  return 0
+}
+
+# _isc_rt_sha256_of - compute the sha256 hex digest of one file.
+#
+# Parameters: $1 - file path. Returns: zero and prints the digest; non-zero when
+# no sha256 tool is available.
+_isc_rt_sha256_of() {
+  printf 'file=%s\n' "$1" >&2
+  local f="$1"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum -- "$f" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 -- "$f" | awk '{print $1}'
+  elif command -v openssl >/dev/null 2>&1; then
+    openssl dgst -sha256 -r -- "$f" | awk '{print $1}'
+  else
+    printf '1\n' >&2
+    return 1
+  fi
+}
+
+# _isc_rt_verify_support_file - verify one downloaded file against the sha256
+# pinned in this repository's own support manifest before it may be sourced.
+#
+# Parameters: $1 - file path; $2 - support file name.
+# Returns: zero when the digest matches; non-zero (abort) on any mismatch or
+# when the manifest/tooling is unavailable (fail-closed).
+_isc_rt_verify_support_file() {
+  printf 'file=%s name=%s\n' "$1" "$2" >&2
+  local file="$1" name="$2" manifest expected actual
+  manifest="$(_isc_rt_support_manifest)" || {
+    isc_log_error "no support manifest available to verify $name; refusing to source unverified framework code"
+    printf '1\n' >&2
+    return 1
+  }
+  expected="$(_isc_rt_manifest_sha256 "$manifest" "$name")" || {
+    isc_log_error "manifest $manifest does not pin $name; refusing to source it"
+    printf '1\n' >&2
+    return 1
+  }
+  actual="$(_isc_rt_sha256_of "$file")" || {
+    isc_log_error "no sha256 tool available to verify $name"
+    printf '1\n' >&2
+    return 1
+  }
+  if [[ "$actual" != "$expected" ]]; then
+    isc_log_error "sha256 mismatch for $name: expected $expected, got $actual — aborting"
+    printf '1\n' >&2
+    return 1
+  fi
+  printf '0\n' >&2
+  return 0
+}
+
 # Locate and source the shared menu engine, downloading it if necessary.
 #
 # Looks next to this runtime file first (the vendored copy), then falls back to
@@ -654,19 +751,32 @@ _isc_load_menu() {
     # shellcheck source=/dev/null
     source "$dir/component_menu.sh" && return 0
   done
-  local raw="${ISC_MENU_RAW_URL:-https://raw.githubusercontent.com/mikaeltorni/linux_installation_scripts_functions/master/component_menu.sh}"
+  local ref="${ISC_FUNCTIONS_REF:-sha256:f642d1ee39363b7734dabdf3f6dcb1647b0a7235e02686b07a488b30262fdb47}"
+  local raw="${ISC_MENU_RAW_URL:-https://raw.githubusercontent.com/mikaeltorni/linux_installation_scripts_functions/${ref}/component_menu.sh}"
   isc_log_debug "menu engine not found locally — downloading from $raw"
   local tmp
   tmp="$(mktemp 2>/dev/null)" || { isc_log_error "mktemp failed while fetching menu engine"; return 1; }
   if command -v curl >/dev/null 2>&1 && curl -fsSL "$raw" -o "$tmp" 2>/dev/null; then
-    # shellcheck source=/dev/null
-    source "$tmp" && { rm -f "$tmp"; return 0; }
+    :
   elif command -v wget >/dev/null 2>&1 && wget -qO "$tmp" "$raw" 2>/dev/null; then
-    # shellcheck source=/dev/null
-    source "$tmp" && { rm -f "$tmp"; return 0; }
+    :
+  else
+    rm -f "$tmp"
+    isc_log_error "could not load menu engine (no local copy and download failed)"
+    return 1
   fi
+  # Hash-verify the downloaded engine against the sha256 pinned in this
+  # repository's own support manifest before sourcing it; abort on mismatch
+  # (fail-closed).
+  if ! _isc_rt_verify_support_file "$tmp" component_menu.sh; then
+    rm -f "$tmp"
+    isc_log_error "sha256 verification failed for downloaded component_menu.sh — aborting"
+    return 1
+  fi
+  # shellcheck source=/dev/null
+  source "$tmp" && { rm -f "$tmp"; return 0; }
   rm -f "$tmp"
-  isc_log_error "could not load menu engine (no local copy and download failed)"
+  isc_log_error "could not load menu engine (sourcing the verified download failed)"
   return 1
 }
 
