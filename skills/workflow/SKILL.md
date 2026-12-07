@@ -1,8 +1,8 @@
 ---
 name: workflow
 description: >-
-  v0.2.44 — Investigate first, plan from evidence, and set up a worktree only
-  for planned codebase changes that require isolation.
+  v0.2.45 — Report investigation as the first ACC phase, plan from evidence,
+  and set up worktrees for planned codebase changes that require isolation.
 ---
 
 # Programming workflow
@@ -57,17 +57,17 @@ the commits they identify.
 
 ## Investigate, plan, then set up a worktree when needed
 
-1. **Investigate.** For a new task, start with read-only investigation in the
-   launch directory and relevant existing checkouts. Read project guidance,
+1. **Investigate.** At the start of a new task, save the tables below with
+   Investigate active so ACC can show this phase. Keep Plan pending while you
+   investigate in the launch directory and relevant existing checkouts. Read project guidance,
    inspect the relevant files, callers, logs or current state, and determine
    which repository owns any change. Gather enough evidence to decide whether
    the request needs codebase edits before drafting or marking Plan in progress.
-   For a long investigation, record observations at the assigned path under
-   `## Investigation` as you go.
+   Record the investigation action and observations in Investigate microsteps.
+   Mark Investigate complete before starting Plan.
 2. **Plan.** Save and read back a scoped plan based on the investigation. Name
    the owners, findings, intended edit targets and evidence needed to finish.
-   Record the completed investigation in Plan microsteps and mark Plan complete
-   when the implementation and delivery actions are concrete. Save the plan
+   Mark Plan complete when the implementation and delivery actions are concrete. Save the plan
    before setting up a worktree or starting implementation checks or edits.
 3. **Establish worktree.** If the plan calls for codebase edits and the selected
    worktree policy applies, create and verify the editing checkout now. Reuse an
@@ -155,8 +155,9 @@ Track reviewed and remaining inventory once. Reopen reviewed items only for a
 changed dependency, failed check or new evidence. Finish the full requested
 queue; bounded batches must not silently discard unresolved or remaining work.
 
-Keep ACC's four Tasks rows in the displayed order below. Use the startup
-sequence above to order the actual actions in Microsteps.
+Keep ACC's five Tasks rows in this order. Start a fresh task with the initial
+statuses below and put its actual actions in Microsteps. Keep the assigned
+file and existing progress when resuming an earlier task.
 
 ```markdown
 # Workflow
@@ -170,20 +171,24 @@ Selected companions, or none.
 ## Tasks
 | Order | Task | Status | Details |
 | --- | --- | --- | --- |
-| 1 | Establish worktree | pending | After Plan, verify the editing checkout or record why it is skipped. |
-| 2 | Plan | complete | Investigation evidence, Features, affected files and completion evidence. |
-| 3 | Write code | pending | Complete requested feature cycles. |
-| 4 | Write documentation | pending | Selected docs, otherwise skipped. |
+| 1 | Investigate | in_progress | Read-only discovery for this task. |
+| 2 | Plan | pending | Findings, Features, affected files and completion evidence. |
+| 3 | Establish worktree | pending | After Plan, verify the editing checkout or record why it is skipped. |
+| 4 | Write code | pending | Complete requested feature cycles. |
+| 5 | Write documentation | pending | Selected docs, otherwise skipped. |
 
 ## Microsteps
 | Step | Phase | Feature | Stage | Action | Status | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Investigate | - | - | Name the read-only discovery action. | in_progress | Record observed findings. |
 ```
 
-Tasks has exactly those four rows and columns. Microsteps has those seven columns,
+Tasks has exactly those five rows and four columns. Microsteps has those seven columns,
 unique positive Step numbers, and `pending`, `in_progress`, `complete` or `skipped`
 statuses. Keep at most one microstep in_progress. Each Feature has consecutive
-Stage `3.1`, `3.2`, `3.3` rows, as does each scheduled maintenance task. Other
+Stage `3.1`, `3.2`, `3.3` rows, as does each scheduled maintenance task. These
+are the saved stage identifiers. ACC numbers displayed features after the
+three startup phases. Other
 phases use `-` for Feature/Stage. Name actual files/checks in Action and
 observed results in Evidence. Keep each table row on one physical line and
 escape literal pipes.

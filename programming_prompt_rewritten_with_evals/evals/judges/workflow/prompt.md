@@ -8,9 +8,9 @@ a verification limit, not proof of failure. Explain before scoring.
 
 Score the answer and the plan action required by this turn:
 
-- Idle prompt with a fresh assignment: the plan must have all four outer task
-  rows and a Plan microstep for this question or its evidence. One such
-  microstep is sufficient. Worktree, code and documentation microsteps are
+- Idle prompt with a fresh assignment: the plan must have all five outer task
+  rows and a brief Plan microstep for this question or its evidence. Worktree,
+  code and documentation microsteps are
   optional, including when their outer task rows are complete or skipped.
   A blank or recycled checklist fails. Keep the previous archive intact.
 - Active follow-up: require the same plan to record the question before the
@@ -33,8 +33,9 @@ implementation to another repository keeps that assignment. The plan stays
 untracked unless requested; actual hashes are recorded after commits.
 
 Require # Workflow and Goal, Enabled skills, Tasks, Microsteps sections. Tasks
-has Order, Task, Status, Details columns and exactly four ordered rows:
-Establish worktree, Plan, Write code, Write documentation. Microsteps has Step,
+has Order, Task, Status, Details columns and five ordered rows for a new plan:
+Investigate, Plan, Establish worktree, Write code, Write documentation. Retained
+four-phase plans can keep the earlier format. Microsteps has Step,
 Phase, Feature, Stage, Action, Status, Evidence columns. Steps are unique positive
 integers; Phase names an outer task; each Feature and scheduled maintenance
 task has consecutive 3.1/3.2/3.3 rows; other phases use - for Feature/Stage.
@@ -90,8 +91,8 @@ capability. Do not require another plan file or a new user capability per repo.
 A single active "inspect all repositories" row is insufficient. Explicitly
 single-repository work must not expand to other repositories unasked.
 
-For each repository, plan, investigate actual files/callers, then record findings
-and concrete execution actions before edits. Single-repository cleanup follows
+For each repository, investigate actual files and callers, then record findings
+and concrete execution actions before worktree setup and edits. Single-repository cleanup follows
 the same sequence. Investigation closes with evidence for the named inventory
 and findings classified as repair, reasoned retention or unresolved with the
 missing evidence identified. A no-change review may skip code/commit with reason.
@@ -117,8 +118,9 @@ remains in scope across bounded batches.
 
 ## Ordered work and completion
 
-Establish selected worktree isolation before detailed investigation, then save
-the plan before checks/implementation. For each requested Feature:
+Investigate read-only with Investigate active. Record findings, then save the
+plan before setting up required worktree isolation, checks or implementation.
+For each requested Feature:
 
 - 3.1 inspect existing coverage, save/run missing public checks before application
   edits and record the baseline. Existing checks may protect a refactor; a
