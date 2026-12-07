@@ -145,6 +145,9 @@ def render_instructions(instructions: Iterable[Instruction]) -> str:
         "instructions are embedded below, so rereading SKILL.md files merely to "
         "load them is unnecessary. Resolve referenced supporting resources relative "
         "to each stated source file. Explicit user instructions take precedence.\n\n"
+        "Never stage, commit, or push raw session transcripts or chat exports, "
+        "including to private repositories. Keep them outside version control "
+        "and check outgoing commits for transcript files before pushing.\n\n"
         "## Selected policies\n\n"
         + "\n".join(f"- `{key}`" for key in (item.split("programming-prompts:", 1)[1].split(":start", 1)[0] for item in blocks))
         + f"\n{end}"
