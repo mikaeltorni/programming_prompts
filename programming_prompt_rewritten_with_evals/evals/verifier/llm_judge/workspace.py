@@ -374,10 +374,12 @@ def workflow_plan_structure(workspace: Path) -> dict:
             elif section == "## Microsteps":
                 microsteps.append(cells)
     issues = []
-    names = ["Establish worktree", "Plan", "Write code", "Write documentation"]
+    legacy_names = ["Establish worktree", "Plan", "Write code", "Write documentation"]
+    names = (["Investigate", "Plan", "Establish worktree", "Write code", "Write documentation"]
+             if any(len(row) >= 2 and row[1] == "Investigate" for row in tasks) else legacy_names)
     if len(tasks) != len(names) or any(len(row) != 4 or row[0] != str(i + 1)
             or row[1] != names[i] for i, row in enumerate(tasks[:len(names)])):
-        issues.append("Tasks table does not have exactly the four prescribed ordered rows")
+        issues.append("Tasks table does not have the prescribed ordered phases")
     for row in tasks:
         if len(row) != 4:
             continue
