@@ -778,7 +778,7 @@ sentence), community health signals, docs-site technical SEO, registry presence,
 cross-links, and freshness — minus penalties for keyword stuffing,
 unsupported claims, badge and topic spam, artificial engagement, and dead links.
 For mikaeltorni's repositories, per-criterion evidence and round history live
-in the private `seo_optimization` repository, not in this public content
+in the `repo_seo_optimization` repository, not in this public content
 source. The loop closes the highest-value gap, re-measures from scratch, and
 repeats until a re-audit independently reproduces 100/100, then switches to
 maintenance. Points are only awarded against recorded evidence, and nothing is
