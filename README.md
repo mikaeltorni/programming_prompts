@@ -1220,7 +1220,9 @@ policy names. Harbor uses the same builder to package one document
 per job, then places it in each trial's native global file. Baselines clear
 native instruction and skill surfaces; task prompts and judges are unchanged.
 Generated documents contain a global overview, the selected policy list, and
-one section per source with its original metadata and complete body. Markdown
+one section per source with its original metadata and complete body. The
+overview requires keeping raw session transcripts and chat exports outside
+version control, including for private repositories. Markdown
 headings are nested while fenced examples remain verbatim. Source files and
 judge definitions are never rewritten by assembly.
 The same CLI supports Codex, Claude, Grok, Cline, OpenCode, Cursor, and the
