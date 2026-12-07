@@ -35,6 +35,16 @@ reported in the run output when a stored audit would commit private detail —
 and it must define an improvement loop with an explicit stop condition. Prompts that need a
 conversation before they can act belong in `skills/`, not here.
 
+## Keep the workflow prompt and ACC display in sync
+
+Whenever you change the workflow prompt's phase names, order, or plan table
+structure, update the corresponding Agent Command Center parser, Kitty
+progress strip, and status payload in the same delivery. Update affected
+displays that consume the status, including the GNOME taskbar. Apply the prompt
+to the configured harnesses, deploy the display changes, and verify that the
+live display shows the revised workflow from startup through measured progress.
+Preserve progress in retained plans.
+
 ## Evidence-gated programming-skill activation
 
 The injectable V2 programming policies live under
