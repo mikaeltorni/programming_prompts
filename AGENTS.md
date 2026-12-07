@@ -70,7 +70,7 @@ benchmark control and must never be installed as a runtime default.
 
 When a policy earns its first positive result, update both
 `ACC_PP_DEFAULT_SKILLS` defaults and the matching saved installer assertions
-in the sibling `agent_command_center` repository, then record the policy here.
+in the sibling `linux_agent_command_center` repository, then record the policy here.
 Apply new defaults to the current harnesses with `acc pp enable -v2 --skill
 <names>` and verify every harness with `acc pp status --skill <v2:names>
 --check`. Native runtime defaults remain aligned with this verified set. Benchmark

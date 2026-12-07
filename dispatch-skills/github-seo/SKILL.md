@@ -25,11 +25,11 @@ discoverability work.
 
 ## Owner-wide SEO workflow
 
-For mikaeltorni's repositories, the private `seo_optimization` repository is
+For mikaeltorni's repositories, the `repo_seo_optimization` repository is
 the single source of truth for SEO audits, workflows, and scorecards. Target
 repositories may contain this reusable dispatch prompt, but they must not carry
 `docs/seo-scorecard.md` or a copied owner-wide SEO policy. Read and update the
-matching `scorecards/<repository>.md` in `seo_optimization` instead.
+matching `scorecards/<repository>.md` in `repo_seo_optimization` instead.
 
 ## Non-negotiables
 
@@ -71,7 +71,7 @@ matching `scorecards/<repository>.md` in `seo_optimization` instead.
 ## Where the score lives
 
 For mikaeltorni's repositories, one tracked scorecard per repository lives in
-the private `seo_optimization/scorecards/` directory. It is the memory that
+the `repo_seo_optimization/scorecards/` directory. It is the memory that
 makes the loop continuous. Every run reads the matching central scorecard
 first, then rewrites it with freshly verified numbers and appends one history
 row. Never create `docs/seo-scorecard.md` in a target repository. Never delete history rows, and never copy a previous round's score forward without re-verifying it.
@@ -429,7 +429,7 @@ but it is still the user's repository:
 
 Alongside the applicable selected engineering skills:
 
-- [ ] The matching `seo_optimization/scorecards/<repository>.md` exists in the
+- [ ] The matching `repo_seo_optimization/scorecards/<repository>.md` exists in the
       central SEO repository, is committed, and its numbers come from
       measurements taken this round.
 - [ ] Every criterion is 0 / half / full with evidence, or N/A with a reason.
