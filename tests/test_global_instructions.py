@@ -75,6 +75,35 @@ class GlobalInstructionsTests(unittest.TestCase):
 
 
 class GlobalInstructionsCliTests(unittest.TestCase):
+    def test_transcript_rule_is_global_for_native_files_and_bundles(self):
+        """Check that the global overview protects both instruction destinations.
+
+        Parameters: self - the unittest case.
+        Returns: None.
+        """
+        print(f"self={self!r}")
+        rule = "Never stage, commit, or push raw session transcripts or chat exports"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "skills/example/SKILL.md"
+            source.parent.mkdir(parents=True)
+            source.write_text("Example policy.", encoding="utf-8")
+            native = root / "native"
+            bundle = root / "bundle"
+            command = [
+                sys.executable, str(SOURCE), "--source-root", str(root), "--skills", "example",
+            ]
+            for arguments, destination in (
+                (["--runtime", "codex", "--config-home", str(native)], native / "AGENTS.md"),
+                (["--bundle-dir", str(bundle)], bundle / "instructions.md"),
+            ):
+                result = subprocess.run(command + arguments, capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                overview = destination.read_text(encoding="utf-8").split("## Selected policies", 1)[0]
+                self.assertEqual(overview.count(rule), 1, destination)
+                self.assertIn("including to private repositories", overview)
+        print(None)
+
     def test_cli_selection_and_rejection_preserve_user_file(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
