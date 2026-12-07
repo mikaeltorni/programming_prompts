@@ -456,12 +456,14 @@ assignment, create `workflow.md` in a private directory using
 `mktemp -d /tmp/acc-workflow.XXXXXXXX`. A task launched in an installer
 bundle keeps that assigned plan when its implementation belongs to a child or
 sibling repository; moving the implementation does not move the plan. Resolve
-launches from linked worktrees to their original live checkout. Save and read
-back the plan after investigation and before worktree setup or Feature checks.
-The tracker uses its existing four `Tasks` rows
-and seven `Microsteps` columns: Step, Phase, Feature, Stage, Action, Status,
-Evidence. Each Feature or maintenance task has consecutive 3.1, 3.2, 3.3
-rows. Read the first unfinished step and record actual results and hashes.
+launches from linked worktrees to their original live checkout. Save the initial
+five `Tasks` rows with Investigate active and Plan pending. Draft and read back
+the plan after investigation and before worktree setup or Feature checks.
+The tracker displays Investigate, Plan, Establish worktree, Write code, and
+Write documentation in that order. The `Microsteps` columns are Step, Phase,
+Feature, Stage, Action, Status, and Evidence. Each Feature or maintenance task
+has consecutive 3.1, 3.2, 3.3 stage IDs. ACC displays the first Feature as
+4.1, 4.2, and 4.3. Read the first unfinished step and record actual results and hashes.
 Complete due delivery before advancing. Record deferred maintenance delivery
 with the completed commit step.
 
