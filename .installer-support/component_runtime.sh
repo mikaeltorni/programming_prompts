@@ -61,7 +61,7 @@ ISC_RUNTIME_SOURCED=1
 # Pin the framework download ref to the immutable revision recorded in this
 # repository's own support manifest (source_revision). Fail-closed: an unset or
 # empty ISC_FUNCTIONS_REF still resolves to the pin, never to a branch name.
-ISC_FUNCTIONS_REF="${ISC_FUNCTIONS_REF:-sha256:f642d1ee39363b7734dabdf3f6dcb1647b0a7235e02686b07a488b30262fdb47}"
+ISC_FUNCTIONS_REF="${ISC_FUNCTIONS_REF:-a92ff0904316f199f6d2460f44e88e74eaffaec0}"
 
 # Ensure the centralized logging helpers exist. Source component_logging.sh from
 # next to this runtime when present, otherwise define silent no-op stubs so every
@@ -751,7 +751,7 @@ _isc_load_menu() {
     # shellcheck source=/dev/null
     source "$dir/component_menu.sh" && return 0
   done
-  local ref="${ISC_FUNCTIONS_REF:-sha256:f642d1ee39363b7734dabdf3f6dcb1647b0a7235e02686b07a488b30262fdb47}"
+  local ref="${ISC_FUNCTIONS_REF:-a92ff0904316f199f6d2460f44e88e74eaffaec0}"
   local raw="${ISC_MENU_RAW_URL:-https://raw.githubusercontent.com/mikaeltorni/linux_installation_scripts_functions/${ref}/component_menu.sh}"
   isc_log_debug "menu engine not found locally — downloading from $raw"
   local tmp

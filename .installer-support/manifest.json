@@ -2,10 +2,10 @@
   "files": {
     "LICENSE.md": "9b4a372f8ce987e6990ba3b57b60fea14e75cbdfa8ef704503442ac75aa24586",
     "bootstrap.sh": "6258e6fadeae8cb9bfd0323ce5aa72af35099de716d6405032697870f76339df",
-    "component_loader.sh": "c9ea15dcd8f650512c67aa9156809ffacab80c452c3163fde2ab95ef8a2b49c2",
+    "component_loader.sh": "eb12a603e6b138662c2c0771cf8416953e65933d13e4a7b04bf314205118d75e",
     "component_logging.sh": "ef28e47e899832537ea23ba31c36e1b30d8e48f4609691c7592d7a80cfab6d41",
     "component_menu.sh": "5e6958b9f1e42a56097c0460109849342e619ade3e352d27e966648e10b1257e",
-    "component_runtime.sh": "5139c0c655154d1a81c3ae15ea0436c72630e489299c312b900b5cabdd4231c1",
+    "component_runtime.sh": "3f39de5e78b6c1cd31f1b89ec9eb094c7563919b82f2dc17088eb627ad8122bd",
     "hotkey_capture.py": "37017cc6433410718e921cb2b9eb550220857cc6b79c305dde246a09c67e2adb",
     "hotkey_capture.sh": "bd8e301eb2557e0f910d5e5037dcb95df0947c00ebf795b3e69fdf5f7fe56ef4",
     "installation_config.py": "d1ad54e02b5182d7fc57166579573a54e0852f624f338501339ee2c0780a9f2c",
@@ -21,5 +21,5 @@
   "license": "MIT",
   "schema": 1,
   "source_repository": "https://github.com/mikaeltorni/linux_installation_scripts_functions",
-  "source_revision": "sha256:f642d1ee39363b7734dabdf3f6dcb1647b0a7235e02686b07a488b30262fdb47"
+  "source_revision": "a92ff0904316f199f6d2460f44e88e74eaffaec0"
 }
