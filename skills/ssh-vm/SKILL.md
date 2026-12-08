@@ -1,7 +1,7 @@
 ---
 name: ssh-vm
 description: >-
-  v0.0.22 — Give VM-console commands first when asked to set up a VM for SSH testing or deployment. Use SSH without a remote TTY after the user confirms readiness.
+  v0.0.23 — Give VM-console commands first when asked to set up a VM for SSH testing or deployment. Use SSH without a remote TTY after the user confirms readiness.
 ---
 
 # SSH VM
@@ -38,6 +38,16 @@ configured. For a connection, test or deployment request, proceed to
 **Connect after setup is confirmed** only once the user says SSH is ready.
 
 ## Fresh Ubuntu VM setup
+
+> **Disposable test VMs only — explicit confirmation required otherwise.**
+> The setup block below enables `PasswordAuthentication yes` and disables
+> idle screen blanking / suspend. Apply it **only to disposable test VMs**.
+> Before applying any of these changes to a non-disposable machine (a
+> persistent VM, a personal workstation, a shared or production host), stop
+> and get the user's explicit confirmation that the target is disposable and
+> that they accept password-based SSH and the disabled idle lock on it.
+> Without that confirmation, do not run the block on a non-disposable
+> machine; propose the key-based, lock-preserving alternative instead.
 
 Give the complete setup bundle in the same response: the VM-console block
 below, the agent-side connection command, and the details the user must report.
