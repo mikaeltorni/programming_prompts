@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Run rewritten-prompt Harbor jobs with clean, version-pinned coding agents.
 #
-# Each new instance looks up the newest stable CLI (npm latest for Codex and
-# Claude Code, Grok stable channel) and installs that in the trial. Committed
-# *-version.txt files are fallbacks when the registry is unreachable.
-# Pass --no-pin-refresh (or HARNESS_PIN_REFRESH=0) to use only those pins.
+# Each new instance installs the committed CLI pins (codex-version.txt,
+# claude-version.txt, grok-version.txt). Pass --pin-refresh (or set
+# HARNESS_PIN_REFRESH=1) to look up the newest stable CLI (npm latest for
+# Codex and Claude Code, Grok stable channel) and install that instead;
+# without it the committed pins are never overridden from the live channel.
 # Lookups are tiny HTTP GETs — they do not call an LLM.
 #
 # Harnesses: Codex (`codex`), Claude Code (`cc`), and Grok CLI (`grok`).
@@ -145,7 +146,7 @@ echo "Run stamp: $RUN_STAMP" >&2
 echo "PYTHONPATH includes: $SCRIPT_DIR" >&2
 
 INSTALL_ONLY=0
-PIN_REFRESH=1
+PIN_REFRESH=0
 BASELINE=0
 RUN_SEPARATELY=0
 SKILLS_ARG=""
@@ -231,11 +232,12 @@ if [[ "$INSTALL_ONLY" -eq 0 ]]; then
   unset _codex_required _h
 fi
 
-# Look up newest stable CLIs for this instance (tiny registry GETs, no LLM).
+# Install the committed pins unless --pin-refresh / HARNESS_PIN_REFRESH=1
+# explicitly enables the live-channel lookup (tiny registry GETs, no LLM).
 if [[ "$PIN_REFRESH" -eq 0 ]]; then
   python3 "$REFRESH_VERSIONS" --offline >&2
 else
-  python3 "$REFRESH_VERSIONS" >&2
+  HARNESS_PIN_REFRESH=1 python3 "$REFRESH_VERSIONS" >&2
 fi
 CODEX_VERSION="$(python3 "$HARNESS_SPEC" version codex)"
 CLAUDE_VERSION="$(python3 "$HARNESS_SPEC" version cc)"
