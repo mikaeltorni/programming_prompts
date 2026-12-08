@@ -7,6 +7,11 @@ FROM python:3.12-slim
 ARG CODEX_VERSION=0.149.0
 ARG CLAUDE_VERSION=2.1.241
 ARG GROK_VERSION=1.0.5
+# sha256 of https://x.ai/cli/install.sh (fetched and pinned 2026-12-07).
+# The installer is downloaded to a file and verified against this pin before
+# it runs as root; an upstream change to the script fails the build instead
+# of executing unreviewed code. Re-pin deliberately when bumping GROK_VERSION.
+ARG GROK_INSTALL_SHA256=1ae5b99d9e0dd6e32d8ace4fc44508346974c281ad1a53e946b36bccee268619
 
 # uv tool install lands rewardkit here. Judges must call that binary, not
 # `uvx --from` at verify time — 100 concurrent trials unpacking uvx saturates
@@ -20,7 +25,10 @@ RUN apt-get update \
     && npm uninstall --global @openai/codex @anthropic-ai/claude-code >/dev/null 2>&1 || true \
     && npm install --global "@openai/codex@${CODEX_VERSION}" \
     && npm install --global "@anthropic-ai/claude-code@${CLAUDE_VERSION}" \
-    && curl -fsSL https://x.ai/cli/install.sh | bash -s "${GROK_VERSION}" \
+    && curl -fsSL https://x.ai/cli/install.sh -o /tmp/grok-cli-install.sh \
+    && printf '%s  %s\n' "${GROK_INSTALL_SHA256}" /tmp/grok-cli-install.sh | sha256sum -c - \
+    && bash /tmp/grok-cli-install.sh "${GROK_VERSION}" \
+    && rm -f /tmp/grok-cli-install.sh \
     && ln -sfn /root/.grok/bin/grok /usr/local/bin/grok \
     && uv tool install harbor-rewardkit==0.1.7 \
     && command -v rewardkit \

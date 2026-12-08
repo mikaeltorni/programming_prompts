@@ -7,13 +7,17 @@ not LLM calls. Results go to the gitignored
 ``evals/.generated/cli-versions/`` cache; committed ``*-version.txt`` pins
 stay as fallbacks when the network is down.
 
+Refresh is **off by default**: committed pins are installed unless
+``HARNESS_PIN_REFRESH=1`` (or ``--pin-refresh`` in the wrapper, which sets
+that variable) explicitly enables the live-channel lookup.
+
 Stdout is ``name=version`` lines. Diagnostics go to stderr.
 
 Usage (from ``evals/``)::
 
     python3 harbor_agents/refresh_versions.py
     python3 harbor_agents/refresh_versions.py --self-test
-    HARNESS_PIN_REFRESH=0 python3 harbor_agents/refresh_versions.py
+    HARNESS_PIN_REFRESH=1 python3 harbor_agents/refresh_versions.py
 """
 
 from __future__ import annotations
@@ -65,9 +69,11 @@ def refresh_enabled(raw: str | None = None) -> bool:
     """Return whether instance-start version lookup should run.
 
     Args:
-        raw: Environment value. Defaults to ``HARNESS_PIN_REFRESH``.
+        raw: Environment value. Defaults to ``HARNESS_PIN_REFRESH``, which
+            defaults to ``0``: committed pins win unless refresh is
+            explicitly enabled.
     """
-    value = (raw if raw is not None else os.environ.get("HARNESS_PIN_REFRESH", "1"))
+    value = (raw if raw is not None else os.environ.get("HARNESS_PIN_REFRESH", "0"))
     return value.strip().lower() not in FALSEY
 
 
@@ -254,7 +260,17 @@ def _self_test() -> int:
         "alpha tag is not used",
     )
     check("refresh_off", not refresh_enabled("0"), "HARNESS_PIN_REFRESH=0 disables")
-    check("refresh_on", refresh_enabled("1"), "default/1 enables refresh")
+    check("refresh_on", refresh_enabled("1"), "HARNESS_PIN_REFRESH=1 enables refresh")
+    saved_refresh = os.environ.pop("HARNESS_PIN_REFRESH", None)
+    try:
+        check(
+            "refresh_default_off",
+            not refresh_enabled(),
+            "unset HARNESS_PIN_REFRESH defaults to off (committed pins win)",
+        )
+    finally:
+        if saved_refresh is not None:
+            os.environ["HARNESS_PIN_REFRESH"] = saved_refresh
 
     def fake_fetch(url: str) -> str:
         if url.endswith("/@openai/codex/latest") or "openai%2Fcodex" in url:

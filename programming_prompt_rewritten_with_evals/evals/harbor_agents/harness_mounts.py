@@ -11,9 +11,12 @@ from pathlib import Path
 
 from harbor_agents.codex_account import selected_codex_auth_parts
 from harbor_agents.harness_registry import (
+    DEFAULT_NETWORK_MODE,
     BindMount,
     require_harness,
+    tokens_allowed,
 )
+from harbor_agents.log import log
 
 
 def _mount_dict(
@@ -55,16 +58,36 @@ def _snapshot_catalog(source: Path, destination: Path) -> Path:
     return destination
 
 
-def mounts_json(*names: str, home: Path | None = None) -> str:
+def mounts_json(
+    *names: str,
+    home: Path | None = None,
+    network_mode: str | None = None,
+) -> str:
     """Serialize selected-account auth and optional catalogue mounts for harnesses.
 
-    Parameters: names - canonical harness ids; home - optional host home.
+    Parameters: names - canonical harness ids; home - optional host home;
+        network_mode - effective task ``network_mode``. Defaults to the
+        ``HARNESS_NETWORK_MODE`` env var, then to ``public`` (fail closed).
+        Credential bind-mounts (auth.json, .credentials.json) are stripped
+        unless the mode is ``none`` / ``private``.
 
     Returns: JSON array of bind mounts, deduplicated by target.
     """
-    print(f"names={names} home={home}", file=sys.stderr)
+    print(f"names={names} home={home} network_mode={network_mode}", file=sys.stderr)
     if not names:
         raise ValueError("mounts requires at least one harness id")
+    mode = (
+        network_mode
+        if network_mode is not None
+        else os.environ.get("HARNESS_NETWORK_MODE", DEFAULT_NETWORK_MODE)
+    )
+    allow_secrets = tokens_allowed(mode)
+    if not allow_secrets:
+        log(
+            f"network_mode={mode}: stripping host LLM credential bind-mounts "
+            "from trial containers (credentials only flow to network_mode "
+            "none/private)"
+        )
     home = home or Path.home()
     mounts: list[dict[str, str | bool]] = []
     seen_targets: set[str] = set()
@@ -78,6 +101,9 @@ def mounts_json(*names: str, home: Path | None = None) -> str:
         Returns: None.
         """
         print(f"mount={mount}", file=sys.stderr)
+        if mount.secret and not allow_secrets:
+            print(f"stripped secret mount target={mount.target}", file=sys.stderr)
+            return
         item = _mount_dict(mount, home)
         if item is None:
             print(None, file=sys.stderr)
@@ -99,6 +125,7 @@ def mounts_json(*names: str, home: Path | None = None) -> str:
         BindMount(
             source_parts=auth_parts,
             target="/root/.codex/auth.json",
+            secret=True,
         )
     )
     _append(

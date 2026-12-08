@@ -1,8 +1,46 @@
 # Assemble credentials, mounts, and arguments for one Harbor invocation.
+#
+# Host LLM credentials only flow to trials whose task network_mode is
+# none/private. When the job's tasks are public, token env pairs (--ae/--ve)
+# and credential bind-mounts (auth.json, .credentials.json) are stripped and
+# a warning is logged.
+
+resolve_job_network_mode() {
+  # Print the effective network_mode of the tasks in this Harbor invocation.
+  # Parameters: the harbor argument vector (uses -c <config> when present,
+  #   falling back to $TASKS_DIR).
+  # Returns: 0; prints public|none|private. Fails closed to public.
+  local -a args=("$@") task_paths=()
+  local config="" i
+  for ((i = 0; i < ${#args[@]}; i++)); do
+    if [[ "${args[$i]}" == "-c" || "${args[$i]}" == "--config" ]]; then
+      config="${args[$((i + 1))]:-}"
+    fi
+  done
+  if [[ -n "$config" && -f "$config" ]]; then
+    mapfile -t task_paths < <(python3 "$HARNESS_SPEC" task-paths "$config")
+  fi
+  if [[ ${#task_paths[@]} -eq 0 && -n "${TASKS_DIR:-}" && -d "$TASKS_DIR" ]]; then
+    task_paths=("$TASKS_DIR")
+  fi
+  if [[ ${#task_paths[@]} -eq 0 ]]; then
+    echo "public"
+    return 0
+  fi
+  python3 "$HARNESS_SPEC" network-mode "${task_paths[@]}"
+}
 
 run_harbor_for_harness() {
   local harness="$1"
   shift
+  local network_mode
+  network_mode="$(resolve_job_network_mode "$@")"
+  export HARNESS_NETWORK_MODE="$network_mode"
+  if network_tokens_allowed; then
+    echo "network_mode=$network_mode: host LLM credentials allowed for trial containers" >&2
+  else
+    echo "WARNING: network_mode=$network_mode is public; token env vars (--ae/--ve) and credential bind-mounts are STRIPPED from trial containers (credentials only flow to network_mode none/private)" >&2
+  fi
   local -a eval_agents=()
   mapfile -t eval_agents < <(eval_agents_for_harness "$harness")
   local eval_csv models_csv efforts_csv
@@ -12,7 +50,7 @@ run_harbor_for_harness() {
   echo "Job evalAgent(s): ${eval_agents[*]} models=$models_csv effort=$efforts_csv" >&2
 
   local mounts version
-  mounts="$(harness_mounts_json "$harness" "${eval_agents[@]}")"
+  mounts="$(harness_mounts_json "$harness" --network-mode "$network_mode" "${eval_agents[@]}")"
   version="$(harness_cli_version "$harness")"
   local -a env_flags=()
   local -a seen_env_keys=()
@@ -23,6 +61,10 @@ run_harbor_for_harness() {
   add_env_pair() {
     local candidate="$1"
     local cand_key="${candidate%%=*}"
+    if ! network_tokens_allowed && is_secret_env_key "$cand_key"; then
+      echo "WARNING: network_mode=$HARNESS_NETWORK_MODE is public; stripping secret env $cand_key from --ae/--ve" >&2
+      return 0
+    fi
     local existing
     for existing in "${seen_env_keys[@]:-}"; do
       if [[ "$existing" == "$cand_key" ]]; then
@@ -49,6 +91,10 @@ run_harbor_for_harness() {
   add_env_pair "EVAL_AGENT_MODELS=$models_csv"
   add_env_pair "EVAL_AGENT_REASONING_EFFORT=$efforts_csv"
   add_env_pair "EVAL_JUDGE_WORKERS=${EVAL_JUDGE_WORKERS:-4}"
+  # Defensive sweep: no credential pair may survive into a public trial.
+  if ! network_tokens_allowed; then
+    strip_secret_env_pairs env_flags
+  fi
   # Verifier must see the same secrets (--ve). Agent phase still uses --ae.
   local -a ve_flags=(
     --ve "EVAL_AGENTS=$eval_csv"
