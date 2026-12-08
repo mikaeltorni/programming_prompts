@@ -34,8 +34,12 @@ from harbor_agents.harness_registry import (
     choices_help,
     eval_backend,
     identify_harness,
+    is_secret_env_key,
     load_cli_version,
     require_harness,
+    resolve_network_mode,
+    task_paths_from_config,
+    tokens_allowed,
 )
 
 
@@ -47,6 +51,9 @@ def _self_test() -> int:
     Returns: Zero when all checks pass, otherwise one.
     """
     print("parameters=none")
+    import os
+    import tempfile
+
     cases: list[tuple[str, bool, str]] = []
 
     def check(name: str, ok: bool, detail: str) -> None:
@@ -125,7 +132,7 @@ def _self_test() -> int:
         "grok eval backend is the CLI helper",
     )
     payload = json.loads(
-        mounts_json("cc", "grok", home=Path("/tmp/missing-home"))
+        mounts_json("cc", "grok", home=Path("/tmp/missing-home"), network_mode="private")
     )
     targets = [item["target"] for item in payload]
     check(
@@ -135,9 +142,124 @@ def _self_test() -> int:
         and "/root/.grok/auth.json" not in targets,
         f"targets={targets}",
     )
-    import os
-    import tempfile
-
+    # Public-network trials must not receive credential bind-mounts; the
+    # non-secret model catalogue mount is still allowed.
+    public_payload = json.loads(
+        mounts_json("cc", "grok", home=Path("/tmp/missing-home"), network_mode="public")
+    )
+    public_targets = [item["target"] for item in public_payload]
+    check(
+        "mounts_public_strips_credentials",
+        "/root/.codex/auth.json" not in public_targets
+        and "/root/.claude/.credentials.json" not in public_targets
+        and "/root/.grok/auth.json" not in public_targets,
+        f"targets={public_targets}",
+    )
+    check(
+        "secret_env_keys",
+        is_secret_env_key("CLAUDE_CODE_OAUTH_TOKEN")
+        and is_secret_env_key("XAI_API_KEY")
+        and is_secret_env_key("CODEX_AUTH_JSON_PATH")
+        and is_secret_env_key("SOME_NEW_API_KEY")
+        and not is_secret_env_key("EVAL_AGENTS")
+        and not is_secret_env_key("CODEX_FORCE_AUTH_JSON"),
+        "credential env keys are recognized, plain eval vars are not",
+    )
+    check(
+        "tokens_allowed_modes",
+        tokens_allowed("none")
+        and tokens_allowed("private")
+        and not tokens_allowed("public")
+        and not tokens_allowed(""),
+        "tokens only flow to none/private network modes",
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        task_public = root / "t-public"
+        task_none = root / "t-none"
+        task_mixed = root / "t-mixed"
+        for task, mode in (
+            (task_public, "public"),
+            (task_none, "none"),
+            (task_mixed, "private"),
+        ):
+            task.mkdir()
+            (task / "task.toml").write_text(
+                f'[environment]\nnetwork_mode = "{mode}"\n', encoding="utf-8"
+            )
+        check(
+            "network_mode_public_wins",
+            resolve_network_mode((str(task_public), str(task_none))) == "public",
+            "any public task makes the job public",
+        )
+        check(
+            "network_mode_none",
+            resolve_network_mode((str(task_none),)) == "none",
+            "all-none job resolves to none",
+        )
+        check(
+            "network_mode_mixed_restricted",
+            resolve_network_mode((str(task_none), str(task_mixed))) == "private",
+            "none+private mix resolves to private (tokens allowed)",
+        )
+        check(
+            "network_mode_fail_closed",
+            resolve_network_mode(()) == "public"
+            and resolve_network_mode((str(root / "missing"),)) == "public",
+            "no tasks or unreadable task fail closed to public",
+        )
+        broken = root / "t-broken"
+        broken.mkdir()
+        (broken / "task.toml").write_text(
+            '[environment]\nnetwork_mode = "bogus"\n', encoding="utf-8"
+        )
+        check(
+            "network_mode_invalid_is_public",
+            resolve_network_mode((str(broken),)) == "public",
+            "invalid mode fails closed to public",
+        )
+        config = root / "harbor.job.yaml"
+        config.write_text(
+            "tasks:\n"
+            f"  - path: {task_public}\n"
+            f"  - path: {task_none}\n",
+            encoding="utf-8",
+        )
+        paths = task_paths_from_config(str(config))
+        check(
+            "task_paths_from_config",
+            paths == [task_public, task_none]
+            and resolve_network_mode(tuple(str(p) for p in paths)) == "public",
+            f"paths={paths}",
+        )
+        cred_home = root / "home"
+        (cred_home / ".codex").mkdir(parents=True)
+        (cred_home / ".codex" / "auth.json").write_text("{}", encoding="utf-8")
+        (cred_home / ".codex" / "models_cache.json").write_text("{}", encoding="utf-8")
+        (cred_home / ".claude").mkdir()
+        (cred_home / ".claude" / ".credentials.json").write_text("{}", encoding="utf-8")
+        (cred_home / ".grok").mkdir()
+        (cred_home / ".grok" / "auth.json").write_text("{}", encoding="utf-8")
+        stripped = json.loads(
+            mounts_json("cc", "grok", home=cred_home, network_mode="public")
+        )
+        stripped_targets = [item["target"] for item in stripped]
+        check(
+            "mounts_public_strips_all_credentials",
+            stripped_targets == ["/root/.codex/models_cache.json"],
+            f"targets={stripped_targets}",
+        )
+        kept = json.loads(
+            mounts_json("cc", "grok", home=cred_home, network_mode="none")
+        )
+        kept_targets = [item["target"] for item in kept]
+        check(
+            "mounts_none_keeps_credentials",
+            "/root/.codex/auth.json" in kept_targets
+            and "/root/.claude/.credentials.json" in kept_targets
+            and "/root/.grok/auth.json" in kept_targets,
+            f"targets={kept_targets}",
+        )
     previous = os.environ.get("CODEX_AGENT_TRACKER_STATE_DIR")
     try:
         with tempfile.TemporaryDirectory() as tmp:
@@ -160,7 +282,9 @@ def _self_test() -> int:
             )
             os.environ["CODEX_AGENT_TRACKER_STATE_DIR"] = str(state)
             (extra / "models_cache.json").write_text('{"models": []}')
-            serialized = json.loads(mounts_json("codex", home=extra.parent))
+            serialized = json.loads(
+                mounts_json("codex", home=extra.parent, network_mode="private")
+            )
             catalog_mount = next((item for item in serialized
                                   if item["target"] == "/root/.codex/models_cache.json"), None)
             check("codex_catalogue_selected_account", catalog_mount is not None
@@ -232,7 +356,7 @@ def _cli(argv: list[str]) -> int:
     usage = (
         "usage: harness_spec.py normalize|eval-agents|eval-models|"
         "eval-efforts|field|version|mounts|oauth|static-env|"
-        "choices|self-test"
+        "task-paths|network-mode|choices|self-test"
     )
     if len(argv) < 2:
         print(usage, file=sys.stderr)
@@ -264,6 +388,15 @@ def _cli(argv: list[str]) -> int:
             raw = argv[3] if len(argv) > 3 else ""
             print(",".join(resolve_eval_efforts(agents, raw)), end="")
             return 0
+        if cmd == "task-paths":
+            if len(argv) < 3:
+                raise ValueError("task-paths requires a Harbor job config path")
+            for task_path in task_paths_from_config(argv[2]):
+                print(task_path)
+            return 0
+        if cmd == "network-mode":
+            print(resolve_network_mode(tuple(argv[2:])), end="")
+            return 0
         if len(argv) < 3:
             raise ValueError(f"{cmd} requires a harness id")
         name = argv[2]
@@ -280,8 +413,14 @@ def _cli(argv: list[str]) -> int:
             print(load_cli_version(name), end="")
             return 0
         if cmd == "mounts":
-            extra = tuple(argv[3:])
-            print(mounts_json(name, *extra), end="")
+            rest = argv[3:]
+            mode: str | None = None
+            if rest and rest[0] == "--network-mode":
+                if len(rest) < 2:
+                    raise ValueError("mounts --network-mode requires a value")
+                mode = rest[1]
+                rest = rest[2:]
+            print(mounts_json(name, *rest, network_mode=mode), end="")
             return 0
         if cmd == "oauth":
             print(spec.oauth, end="")
