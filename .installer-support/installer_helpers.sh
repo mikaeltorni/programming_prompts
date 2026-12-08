@@ -84,7 +84,7 @@ is_root() { isc_log_debug "is_root: euid=$(id -u)"; [ "$(id -u)" -eq 0 ]; }
 # Only HTTPS URLs under the owner's GitHub account are trusted by default;
 # anything else (other hosts, ssh://, git@, local paths) is rejected before any
 # git command runs. Extend the list explicitly when mirroring elsewhere.
-declare -ar ISC_REPO_URL_ALLOWLIST=("${ISC_REPO_URL_ALLOWLIST[@]:-https://github.com/mikaeltorni/}")
+declare -gar ISC_REPO_URL_ALLOWLIST=("${ISC_REPO_URL_ALLOWLIST[@]:-https://github.com/mikaeltorni/}")
 
 # isc_repo_url_allowed - Check a Git URL against ISC_REPO_URL_ALLOWLIST.
 #   Args: $1 - URL to check. Returns: 0 when allowlisted, non-zero otherwise.
