@@ -1,3 +1,8 @@
+> **Agentic coding on Linux?** The stack designed for that — built around these
+> prompts — continues in **[MT Stack](https://github.com/mikaeltorni/mt_stack)**:
+> the Ubuntu GNOME workstation installer that assembles coding-agent CLIs and
+> Linux desktop tools around Programming Prompts.
+
 # Programming Prompts — AI Coding-Agent Prompts
 
 This repository is part of [Mt_stack](https://github.com/mikaeltorni/mt_stack), a collection of independent Linux setup projects.
