@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.45 — Report investigation as the first ACC phase, plan from evidence,
+  v0.2.46 — Report investigation as the first ACC phase, plan from evidence,
   and set up worktrees for planned codebase changes that require isolation.
 ---
 
@@ -14,7 +14,7 @@ companions only, honor no-test requests, and push only if asked.
 
 ## Start with the assigned workflow file
 
-Use a file tool first. Read `ACC_WORKFLOW_FILE` from disk and check the plan
+On every turn, use a file tool first. Read `ACC_WORKFLOW_FILE` from disk
 before composing a response. In a shell, run `cat -- "$ACC_WORKFLOW_FILE"`.
 If the file is empty and the user refers to earlier work, find and read the
 archive before asking for any missing context. In a shell, list it with
@@ -28,9 +28,11 @@ archive before asking for any missing context. In a shell, list it with
   before you answer. The latest sibling `.request.json` can confirm steering
   when its `steering` field is true.
 - **New prompt from idle.** ACC opens an empty file and archives the previous
-  plan beside it as `*.previous.md`. Follow the startup sequence below and
-  save the resulting plan at the assigned path, including for a question or
-  an explicit resume. For a brief question, investigate only what the answer
+  plan beside it as `*.previous.md`. Even for a follow-up in the same conversation,
+  save and read back the initial tables with Investigate active before searching
+  project files or running project commands. Keep Plan pending until you have
+  findings. Update the active row as work proceeds instead of filling in a
+  completed plan at handoff. For a brief question, investigate only what the answer
   needs, then record one Plan action and skip inapplicable phases. Carry
   forward unfinished actions, checkout details and evidence on explicit resume.
 - **Automatic continuation, recovery or approval reply.** Read the retained
