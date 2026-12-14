@@ -32,6 +32,7 @@ for workflow, commit, and verification guidance.
 
 ## Contents
 
+- [Requirements](#requirements)
 - [AI coding-agent prompt features](#ai-coding-agent-prompt-features)
 - [Installation and usage of AI coding-agent prompts](#installation-and-usage-of-ai-coding-agent-prompts)
 - [Plugins](#plugins)
@@ -49,6 +50,11 @@ The source tree distinguishes these kinds of content:
 
 The separate installer chooses its own catalog and defaults. Python Logging is
 retired and has been removed from this repository.
+
+## Requirements
+
+- Platform-independent prompt, plugin and skill content — no OS-specific installer. Developed and tested on tested on:** ubuntu 24.04.5 lts (x86_64)..
+- A coding-agent CLI that consumes the skills (Codex, Claude Code, Cursor, Vibe, …) and git for standalone skill installation
 
 ## Repository dependencies
 
