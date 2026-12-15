@@ -1283,8 +1283,10 @@ under an explicit instance home, or `CODEX_HOME` / `CLAUDE_CONFIG_DIR`.
 [`debug_logs`](programming_prompt_rewritten_with_evals/prompts/programming-skills/debug_logs/SKILL.md)
 preserves the existing read-logs-first policy. The separate
 [`debug`](programming_prompt_rewritten_with_evals/prompts/programming-skills/debug/SKILL.md)
-skill guides diagnosis, reproduction, focused repair and verification. Its log
-instruction names no fixture folder, scenario or answer.
+skill guides diagnosis, reproduction, focused repair and verification. When a
+failure affects one instance, compare its effective settings with a working
+instance, including overrides that survive restart. Verify the shared fix
+through the public interface on both instances and check for side effects.
 
 The [dedicated repair cases](programming_prompt_rewritten_with_evals/evals/debug-prompts/README.md)
 cover timezone/date conversion, cache results crossing tenant boundaries, and
