@@ -1,7 +1,7 @@
 ---
 name: debug
 description: >-
-  v0.1.5 — Read original failure logs, save and run the failing public regression,
+  v0.1.6 — Read original failure logs, save and run the failing public regression,
   repair the responsible behavior, then verify it and preserve related behavior.
 ---
 
@@ -24,8 +24,15 @@ test prohibitions and static content use documented direct checks instead.
 
 Trace the execution path and test a concrete causal hypothesis. Make a focused
 repair in the responsible owner and necessary integrations, preserving related
-behavior and user data. Fix the general rule rather than hardcoding the example
+behavior and user data. Fix the general rule without hardcoding the example
 or weakening its expected result.
+
+When one instance behaves differently, compare its effective settings and
+execution path with a working peer. Check for saved overrides that survive
+restart. Put shared decisions in one place and keep only required differences
+in provider code. Never turn a failing example into a permanent ID, default or
+startup action. Exercise the reported case and a peer through the public
+interface, checking both the intended effect and what must stay untouched.
 
 Rerun the same regression and relevant retained checks with fresh state,
 including affected boundaries and state after rejection. If a fixture or expected
