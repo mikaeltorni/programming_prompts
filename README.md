@@ -599,6 +599,11 @@ a reported bug; ordinary creation does not require tests before each capability.
 Selected workflow and commit policies own their separate implementation cycles.
 Static content and project test prohibitions use direct verification.
 
+SRP v0.0.89 asks agents to review responsibility boundaries around 500 lines
+per file or 80 per function and whenever independent concerns mix. Size alone
+never requires splitting. Keep new concerns in focused modules and group tests
+by public behavior. Review nested callbacks, mocks and fixtures individually.
+
 SRP establishes parser, operations and applicable validators before the first
 application write, including a supplied mixed entrypoint's first repair. The
 parser returns converted arguments; called validators own every requested
@@ -1097,8 +1102,10 @@ Function contracts cover authored tests, fixtures and assertion helpers as well
 as program functions. Selected commenting requires purpose and same-line
 `Parameters:`/`Returns:` meanings. Selected logging requires each function's own
 first named-parameter print and complete normal-exit print, including `None` on
-fallthrough. Source inspection checks these obligations; passing assertions alone
-do not. Selected SRP keeps raw parsing/conversion in the parser and business
+fallthrough. Redact secrets and private messages, and send diagnostics to
+stderr when stdout carries results. Source inspection checks these obligations.
+Passing assertions alone cannot verify them. Selected SRP keeps raw parsing
+and conversion in the parser and business
 validation/state updates in operation helpers, with a thin public dispatcher.
 
 The testing judge assesses the complete saved contract in one binary verdict,
@@ -1166,7 +1173,7 @@ Linux argument limits. Archived prompt/backend evidence remains independent of
 coding execution transcripts. These runtime mechanisms and public task contracts
 were not changed in the simplification.
 
-The delivered SRP revision is **v0.0.62**.
+The October 15 SRP revision was **v0.0.62**.
 
 Verification uses Codex for both coding and judging, with `gpt-6-luna` and `low`
 reasoning. The last complete full run,
