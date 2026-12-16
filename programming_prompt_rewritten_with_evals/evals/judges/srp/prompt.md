@@ -53,6 +53,13 @@ accepted malformed input; do not demand repeated guards after parsing. Requested
 growth extends existing owners with focused edits; speculative frameworks, parallel
 parsers, unrelated rewrites or obsolete replaced branches are failures.
 
+For growth, compare the changed path with its starting owner. Look for an
+independent concern newly embedded in an already large module or a handler
+that now mixes routing, domain decisions and I/O. Cite the added work and
+explain the separate responsibilities. A typed callback needs no raw parser.
+Size alone, a cohesive local fix, inherited code, generated copies or absence
+of a review note cannot establish a violation. Do not demand a file per helper.
+
 ## domain_validation
 
 Parsing owns builtin conversion failures and lexical token grammar. Called domain

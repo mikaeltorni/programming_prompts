@@ -1,9 +1,9 @@
 ---
 name: logging
 description: >-
-  v0.0.13 — Every authored function, test and fixture prints parameters first
+  v0.0.14 — Every authored function, test and fixture prints parameters first
   after its docstring, before helper calls, validation or declarations, and
-  prints each normal return value. Use plain print(), with no logging modules or log files.
+  prints each normal return safely. Use plain print(), with no logging modules or log files.
 ---
 
 # Function entry and exit prints
@@ -19,8 +19,15 @@ is found. Instrument the existing behavior and commit the maintenance separately
 as early as possible when commits are allowed. Add or update diagnostics
 required by new or changed behavior in the Feature that introduces it.
 
+Protect inputs and results at every print, including nested fields. Replace
+credentials, private message content and other secrets with a named redaction
+or safe metadata such as length. Never dump a whole environment or session
+to show one field. Keep ordinary values complete. Use `print(..., file=sys.stderr)`
+when stdout carries a CLI result, JSON, a pipe protocol or captured data.
+Preserve explicit silence requirements.
+
 The first statement after the docstring prints every parameter's actual name
-and value, including optional `None` values and receivers `self`/`cls`. Put this
+and safe value, including optional `None` values and receivers `self`/`cls`. Put this
 print before parsing, validation, helper calls and `global`/`nonlocal`
 declarations. A function with no parameters still prints an entry message,
 such as `parameters=none`, before any declarations.
@@ -28,8 +35,9 @@ A constructor with `self` is not parameterless; `object.__repr__(self)` safely
 identifies it without reading uninitialized fields or recursing through a
 custom representation.
 
-Immediately before each normal return, print its complete value. For a tuple,
-print all elements or the tuple itself. Before normal fallthrough, print `None`,
+Immediately before each normal return, print its complete value subject to redaction.
+For a tuple, print all elements or the tuple itself.
+Before normal fallthrough, print `None`,
 including at the end of constructors and assertion-only tests. A final
 `print(None)` needs no additional `return None`. Nothing is required before
 `raise`.
@@ -54,6 +62,7 @@ def update(value):
     return stored_state
 ```
 
-Before committing, compare every changed function's signature with its first
-statement and inspect each reachable normal exit, in application and test files.
-Review tests and fixtures as separate functions; application prints do not cover them.
+Before committing or handing off, review changed definitions, including
+nested callbacks, fixture builders and mocks. Match its signature to the first
+print and trace early returns and fallthrough. Check the destination stream
+and what the values can contain, including through object representations.

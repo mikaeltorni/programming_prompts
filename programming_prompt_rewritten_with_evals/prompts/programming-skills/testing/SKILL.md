@@ -1,7 +1,7 @@
 ---
 name: testing
 description: >-
-  v0.1.123 — Write focused tests for the requested behavior, run them, and fix
+  v0.1.124 — Write focused tests for the requested behavior, run them, and fix
   failures before reporting completion.
 ---
 
@@ -25,10 +25,17 @@ when allowed. This maintenance has no application testing requirement of its
 own. Test any requested changes to application behavior through their normal
 cycle.
 
+Group tests by the public behavior they protect. Before extending a large
+suite, locate its nearest cases and reusable fixtures. Add related variants
+to a compact table with useful failure labels. Give an independent behavior
+its own discoverable sibling test file when the existing suite mixes concerns.
+Share repeated setup through small isolated fixtures. Keep expected outcomes
+visible in the cases and keep dependent calls in one scenario. Apply selected
+function policies to every test, stub and nested helper from its first draft.
+
 For an audit, collect related findings and coverage gaps before writing checks.
-Use a compact case table for equivalent cases rather than a test function and a
-full suite per item. Keep distinct required behavior covered. Run focused checks
-while changing the responsible owner, then the cumulative relevant suite at the
+Run focused checks while changing the responsible owner, then the cumulative
+relevant suite at the
 Feature/batch checkpoint. Rerun only after a relevant edit, failure or new evidence;
 a passing result survives read-only review, plan updates, commits and merges.
 Do not repeat the same suite in the live checkout when delivered source and test

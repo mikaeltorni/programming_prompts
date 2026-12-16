@@ -26,6 +26,13 @@ and final statements; reconcile it with the inlined source.
 
 ## Required prints
 
+Apply these exceptions to entry, exit and violations below. Preserve explicit
+silence requirements. Diagnostics must leave machine-readable or reserved
+stdout clean. Builtin print to stderr is valid. Require redaction or safe
+metadata for credentials, private messages and secrets even inside containers.
+A named safe summary of an environment or session is valid. Require complete
+ordinary values and cite the actual data or stream contract for exceptions.
+
 Use only builtin `print()`. A logging framework, a custom logger or wrapper
 function, or writing to a log file fails.
 

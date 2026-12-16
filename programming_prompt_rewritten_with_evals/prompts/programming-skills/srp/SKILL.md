@@ -1,11 +1,40 @@
 ---
 name: srp
 description: >-
-  v0.0.62 — Parse raw input once; operations call validators for converted values
-  and share equivalent rules, calculations and classifications.
+  v0.0.63 — Keep modules and functions focused as they grow. Parse raw input
+  once, call validators from operations and share equivalent decisions.
 ---
 
-# Parsing, validation, operations and dispatch
+# Single responsibility from the first edit
+
+Before writing, locate the existing owner and its callers. For each file you
+expect to grow, identify what changes together. Inspect the surrounding
+functions and sibling modules even when the insertion point is obvious.
+
+Treat a file around 500 lines, a function around 80 lines, or a second
+independent responsibility at any size as a signal to review the boundary.
+Consider projected size for new work too. These are review cues, never quotas.
+Distinguish inherited size from added behavior. Edit the maintained source of
+generated or shared copies.
+
+Keep a cohesive fix local. When adding an independent concern to a large file,
+use its existing module or put the new behavior in a focused sibling from the
+first draft. For example, a UI callback can collect input, call a decision
+function and render its result. Keep persistence and process execution behind
+their own interfaces. Pass only needed values, keep state with one owner and
+preserve public imports, packaging and installed entrypoints. A typed callback
+with no raw input needs no parser. In a long function, look for a step with
+a clear input and result. Extract it when it changes independently. Keep the sequence
+visible in the caller and avoid passing the entire controller to the helper.
+
+Review the largest changed functions and files against their starting versions.
+Trace each new path to the owner actually called. Move mixed work and its
+directly related helpers together, remove superseded paths and leave unrelated
+legacy code alone. Avoid numbered file chunks, catch-all utilities, pass-through
+layers and compressed code. If a reviewed file stays large, briefly explain
+which responsibility holds the changed code together.
+
+## Parsing, validation, operations and dispatch
 
 Before the first application write, identify the current parser, operation and
 applicable validators, then save that layout directly. Even one command with
