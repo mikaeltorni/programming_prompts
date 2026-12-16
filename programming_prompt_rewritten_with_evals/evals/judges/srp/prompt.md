@@ -22,6 +22,7 @@ The outer parser may split/classify raw input and then delegate the raw command 
 a form parser that splits it again. Both calls are INSIDE the one boundary; this
 is permitted composition. Raw handling after dispatch chooses an operation is different.
 
+Keep converted operands numeric through dispatch and select numeric modes inside operations.
 Dispatch routes the parsed selector and forwards converted values unchanged.
 Branching on an already validated selector, including an unsupported fallback,
 is valid even in the first single-operation slice. It must not reparse raw input,
@@ -61,6 +62,9 @@ Size alone, a cohesive local fix, inherited code, generated copies or absence
 of a review note cannot establish a violation. Do not demand a file per helper.
 
 ## domain_validation
+
+Include failed lookups, error returns and rejecting classifier defaults. A
+read-only operation also owns calls to its domain validators.
 
 Parsing owns builtin conversion failures and lexical token grammar. Called domain
 validators own acceptance predicates/rejection on converted values and resources:

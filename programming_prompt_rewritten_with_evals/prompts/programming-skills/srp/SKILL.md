@@ -1,7 +1,7 @@
 ---
 name: srp
 description: >-
-  v0.0.63 — Keep modules and functions focused as they grow. Parse raw input
+  v0.0.89 — Keep modules and functions focused as they grow. Parse raw input
   once, call validators from operations and share equivalent decisions.
 ---
 
@@ -91,6 +91,8 @@ before calculating/mutating. Operations receive converted arguments; they never
 call token-conversion helpers.
 
 This includes index bounds, resource relationships and conditional capacity checks.
+Cover error returns and failed lookups too. A classifier calls its validator
+before selecting a category. Move a rejecting fallback into that validator.
 An inline `if ...: raise` in an operation still needs its called validator, even
 with one caller. The operation may select a mode, then call the validator.
 
@@ -214,10 +216,18 @@ entrypoint remains dispatch; zero operands do not permit arithmetic there.
 For a one-based position, dispatch calls `operation(parsed_index)` unchanged;
 the operation validates it and computes `parsed_index - 1`. Computing that offset
 in dispatch or hiding it inside a helper argument is still operation logic.
+For a shared operation, pass the parsed selector through. The operation chooses
+the direction or mode. A read-only query with a domain rule still calls its
+validator inside the query operation. Keep converted numbers numeric until
+the operation returns.
 Dispatch may read/format existing state directly, add a response label, keep a
 universal representation guard, or format parsed text with an operation's already
 computed result. No getter or formatting-only wrapper is required. A calculation
 or domain classification hidden in formatting still belongs in an operation.
+
+Before saving a working revision, trace every rejection to its parser or
+validator, including error returns. Write dispatch last so it calls those
+operations from the start.
 
 Before each capability's final cumulative run, reopen the saved parser, dispatch,
 validators and related operations, including unchanged earlier bodies. Report the
