@@ -16,6 +16,9 @@ prompt.
 
 ## Scope
 
+Include nested callbacks, mocks and fixture builders. Accept equivalent native
+documentation comments in languages without docstrings.
+
 Inspect every function or method the agent created or edited, in application
 and test files alike: public entrypoints, parsers, operations, private helpers,
 constructors, test methods, fixtures and test helpers. Lambdas are exempt and a
