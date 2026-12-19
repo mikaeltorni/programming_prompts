@@ -403,6 +403,59 @@ def _testing_quote_matches(quoted: str, source: str) -> bool:
     return result
 
 
+def _citation_source_lines(match, python_files: list[Path], root: Path | None) -> tuple:
+    """Resolve the cited source lines for one testing citation.
+
+    Parameters: match - citation regex match; python_files - submitted Python
+        paths; root - git toplevel resolved so far, or None.
+
+    Returns: (root, lines, issue); lines is None when issue is set.
+    """
+    print(f"match={match} python_files={python_files} root={root}")
+    name = match.group("path").strip("`")
+    commit = match.group("commit")
+    if commit:
+        try:
+            if root is None:
+                root = Path(git(python_files[0].parent, "rev-parse", "--show-toplevel").strip())
+            if Path(name).is_absolute() or ".." in Path(name).parts:
+                result = (root, None, "path")
+                print(result)
+                return result
+            text = git(root, "show", f"{commit}:{name}")
+            if len(text.encode("utf-8")) > MAX_SOURCE_BYTES:
+                result = (root, None, "unavailable")
+                print(result)
+                return result
+            lines = text.splitlines()
+        except (OSError, ValueError, UnicodeError, subprocess.TimeoutExpired):
+            result = (root, None, "unavailable")
+            print(result)
+            return result
+    else:
+        paths = [path for path in python_files if path.as_posix() == name
+                 or path.as_posix().endswith("/" + name)]
+        if len(paths) != 1:
+            result = (root, None, "path")
+            print(result)
+            return result
+        try:
+            with paths[0].open("rb") as handle:
+                data = handle.read(MAX_SOURCE_BYTES + 1)
+            if len(data) > MAX_SOURCE_BYTES:
+                result = (root, None, "unavailable")
+                print(result)
+                return result
+            lines = data.decode("utf-8").splitlines()
+        except (OSError, UnicodeError):
+            result = (root, None, "unavailable")
+            print(result)
+            return result
+    result = (root, lines, None)
+    print(result)
+    return result
+
+
 def _testing_citation_issue(
     reasoning: str, python_files: list[Path], *, logs_root: Path = Path("/logs/agent")
 ) -> str | None:
@@ -433,45 +486,11 @@ def _testing_citation_issue(
         return result
     root = None
     for match in citations:
-        name = match.group("path").strip("`")
-        commit = match.group("commit")
-        if commit:
-            try:
-                if root is None:
-                    root = Path(git(python_files[0].parent, "rev-parse", "--show-toplevel").strip())
-                if Path(name).is_absolute() or ".." in Path(name).parts:
-                    result = "path"
-                    print(result)
-                    return result
-                text = git(root, "show", f"{commit}:{name}")
-                if len(text.encode("utf-8")) > MAX_SOURCE_BYTES:
-                    result = "unavailable"
-                    print(result)
-                    return result
-                lines = text.splitlines()
-            except (OSError, ValueError, UnicodeError, subprocess.TimeoutExpired):
-                result = "unavailable"
-                print(result)
-                return result
-        else:
-            paths = [path for path in python_files if path.as_posix() == name
-                     or path.as_posix().endswith("/" + name)]
-            if len(paths) != 1:
-                result = "path"
-                print(result)
-                return result
-            try:
-                with paths[0].open("rb") as handle:
-                    data = handle.read(MAX_SOURCE_BYTES + 1)
-                if len(data) > MAX_SOURCE_BYTES:
-                    result = "unavailable"
-                    print(result)
-                    return result
-                lines = data.decode("utf-8").splitlines()
-            except (OSError, UnicodeError):
-                result = "unavailable"
-                print(result)
-                return result
+        root, lines, issue = _citation_source_lines(match, python_files, root)
+        if issue is not None:
+            result = issue
+            print(result)
+            return result
         line_number = match.group("line")
         if len(line_number) > 10:
             result = "mismatch"
@@ -487,6 +506,8 @@ def _testing_citation_issue(
     result = _trace_citation_issue(reasoning, logs_root) if (_TRACE_CITATION.search(reasoning) or re.search(r"\bTraceCitation:", reasoning)) else None
     print(result)
     return result
+
+
 
 
 def unreliable_score_reason(
@@ -566,38 +587,75 @@ def unreliable_score_reason(
     return None
 
 
-def retry_prompt(prompt: str, reason: str) -> str:
-    """Request reinspection after a score contradicts evidence or omits a quote.
-
-    Parameters: prompt - original evidence-enriched judge instructions; reason - validation issue.
-    Returns: the same prompt with one focused correction request appended.
-    """
-    print(f"prompt={prompt} reason={reason}")
-    if reason.startswith(("contradictory_no:", "contradictory_yes:")):
-        result = (prompt
-            + "\n\nRETRY: the previous JSON score was unusable because its "
+_RETRY_SUFFIXES: tuple = (
+    (("contradictory_no:", "contradictory_yes:"),
+        (
+            "\n\nRETRY: the previous JSON score was unusable because its "
             + "verdict contradicted its own reasoning. Re-evaluate the supplied "
             + "evidence and make the score agree with the concrete reason. "
             + "Do not change a genuine no merely to match prior wording.\n"
-        )
-        print(result)
-        return result
-    if reason.startswith("testing_literal_conflict:"):
-        result = (prompt
-            + "\n\nRETRY: the previous no cited a quoted expected value absent "
+        ),
+    ),
+    ("testing_literal_conflict:",
+        (
+            "\n\nRETRY: the previous no cited a quoted expected value absent "
             + "from the current literal equality assertions in its cited files. "
             + "Re-read the current assertion and its preceding fixture calls; "
             + "quote its actual expected expression. Distinguish historical "
             + "commit source from the current runner's imported source. Identify "
             + "a supported material failure or score yes; absence of a literal "
             + "alone is not a semantic failure or an automatic pass.\n"
-        )
-        print(result)
-        return result
+        ),
+    ),
+    ("plan_conflict:",
+        (
+            "\n\nRETRY: the previous yes contradicted concrete issues in the supplied "
+            + "plan table structure/internal consistency evidence. Reconcile those "
+            + "issues with the workflow rules before scoring. Do not infer the "
+            + "source request's sentence boundaries from a plan's claims.\n"
+        ),
+    ),
+    ("exit_trace_conflict:",
+        (
+            "\n\nRETRY: the previous no denied a final exit trace, but the cited "
+            + "function ends with print(value) immediately followed by return value "
+            + "in the actual source. Reinspect all actual returns and entry prints. "
+            + "Identify a different concrete uncovered path or score yes.\n"
+        ),
+    ),
+    ("request_boundary_conflict:",
+        (
+            "\n\nRETRY: the previous no claimed a period after a quoted request "
+            + "fragment, but that period is absent from the supplied original text. "
+            + "Copy the exact source characters around the alleged boundary. "
+            + "Re-enumerate complete sentences without inserting punctuation, "
+            + "then judge the actual ledger and history.\n"
+        ),
+    ),
+    ("source_conflict:",
+        (
+            "\n\nRETRY: the previous no verdict claimed an implicit fallthrough "
+            + "for a function whose final top-level statement is an explicit "
+            + "return in the supplied source. Reinspect its function boundary "
+            + "and every actual exit path. Score the source, not the prior claim.\n"
+        ),
+    ),
+)
+
+
+def _retry_suffix(reason: str) -> str | None:
+    """Map a validation issue to its focused retry suffix.
+
+    Parameters: reason - validation issue.
+
+    Returns: the retry text to append to the prompt, or None for the generic
+        fallback.
+    """
+    print(f"reason={reason}")
     if reason.startswith("testing_citation_"):
         criterion = reason.split(":", 1)[-1]
-        result = (prompt
-            + f"\n\nRETRY unresolved criterion: {criterion}. Include a verified reference inside each no criterion's own reasoning; another criterion's citation does not cover it. "
+        result = (
+            f"\n\nRETRY unresolved criterion: {criterion}. Include a verified reference inside each no criterion's own reasoning; another criterion's citation does not cover it. "
             + "\n\nRETRY: the previous testing no omitted or misstated its exact "
             + "source or chronological trace citation. For a chronology failure use "
             + "TraceCitation: FILE:LINE with a supplied codex.txt or sessions/...jsonl path, without "
@@ -628,51 +686,35 @@ def retry_prompt(prompt: str, reason: str) -> str:
         )
         print(result)
         return result
-    if reason.startswith("plan_conflict:"):
+    for prefixes, suffix in _RETRY_SUFFIXES:
+        if reason.startswith(prefixes):
+            print(suffix)
+            return suffix
+    print(None)
+    return None
+
+
+def retry_prompt(prompt: str, reason: str) -> str:
+    """Request reinspection after a score contradicts evidence or omits a quote.
+
+    Parameters: prompt - original evidence-enriched judge instructions; reason - validation issue.
+    Returns: the same prompt with one focused correction request appended.
+    """
+    print(f"prompt={prompt} reason={reason}")
+    suffix = _retry_suffix(reason)
+    if suffix is None:
         result = (prompt
-            + "\n\nRETRY: the previous yes contradicted concrete issues in the supplied "
-            + "plan table structure/internal consistency evidence. Reconcile those "
-            + "issues with the workflow rules before scoring. Do not infer the "
-            + "source request's sentence boundaries from a plan's claims.\n"
+            + "\n\nRETRY: the previous JSON score was unusable "
+            + f"({reason}). Score ONLY the Python files listed above. "
+            + "Do not invent app.py. Do not answer no because you have not "
+            + "inspected — the source is in this prompt.\n"
         )
-        print(result)
-        return result
-    if reason.startswith("exit_trace_conflict:"):
-        result = (prompt
-            + "\n\nRETRY: the previous no denied a final exit trace, but the cited "
-            + "function ends with print(value) immediately followed by return value "
-            + "in the actual source. Reinspect all actual returns and entry prints. "
-            + "Identify a different concrete uncovered path or score yes.\n"
-        )
-        print(result)
-        return result
-    if reason.startswith("request_boundary_conflict:"):
-        result = (prompt
-            + "\n\nRETRY: the previous no claimed a period after a quoted request "
-            + "fragment, but that period is absent from the supplied original text. "
-            + "Copy the exact source characters around the alleged boundary. "
-            + "Re-enumerate complete sentences without inserting punctuation, "
-            + "then judge the actual ledger and history.\n"
-        )
-        print(result)
-        return result
-    if reason.startswith("source_conflict:"):
-        result = (prompt
-            + "\n\nRETRY: the previous no verdict claimed an implicit fallthrough "
-            + "for a function whose final top-level statement is an explicit "
-            + "return in the supplied source. Reinspect its function boundary "
-            + "and every actual exit path. Score the source, not the prior claim.\n"
-        )
-        print(result)
-        return result
-    result = (prompt
-        + "\n\nRETRY: the previous JSON score was unusable "
-        + f"({reason}). Score ONLY the Python files listed above. "
-        + "Do not invent app.py. Do not answer no because you have not "
-        + "inspected — the source is in this prompt.\n"
-    )
+    else:
+        result = prompt + suffix
     print(result)
     return result
+
+
 
 
 def run_until_reliable(

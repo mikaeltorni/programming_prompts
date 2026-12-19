@@ -18,6 +18,8 @@ find_beep_file() {
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   for candidate in \
     "${SAFE_SYSTEM_ACTION_BEEP_FILE:-}" \
+    "$script_dir/../linux_keyboard_workflows/sounds/command.mp3" \
+    "${HOME:-}/projects/linux_keyboard_workflows/sounds/command.mp3" \
     "$script_dir/../phrase_automation/sounds/command.mp3" \
     "${HOME:-}/projects/phrase_automation/sounds/command.mp3"; do
     [[ -n "$candidate" && -f "$candidate" ]] && { printf '%s' "$candidate"; return 0; }

@@ -45,6 +45,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -65,21 +66,30 @@ from .slots import (
 )
 
 
-def _build_parser() -> argparse.ArgumentParser:
-    """Build the command-line parser.
+def _add_core_commands(sub) -> None:
+    """Add the self-test and default-n subcommands.
 
-    Parameters: none.
+    Parameters: sub - subparsers action.
 
-    Returns: configured argument parser.
+    Returns: None.
     """
-    parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest="cmd", required=True)
-
+    print(f"sub_dest={sub.dest}", file=sys.stderr)
     sub.add_parser("self-test", help="Check pool math and stale-network fixtures")
     sub.add_parser(
         "default-n",
         help="Print Harbor -n when neither -n nor -k is available (LLM cap, or 64 if uncapped)",
     )
+    print(None, file=sys.stderr)
+
+
+def _add_prune_command(sub) -> None:
+    """Add the prune subcommand.
+
+    Parameters: sub - subparsers action.
+
+    Returns: None.
+    """
+    print(f"sub_dest={sub.dest}", file=sys.stderr)
     prune = sub.add_parser(
         "prune",
         help="Remove leftover Harbor Docker state (full disk reclaim unless --ipam-only)",
@@ -94,6 +104,17 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Also drop unused Harbor trial image tags; keep BuildKit cache so the next job does not rebuild",
     )
+    print(None, file=sys.stderr)
+
+
+def _add_capacity_command(sub) -> None:
+    """Add the capacity subcommand.
+
+    Parameters: sub - subparsers action.
+
+    Returns: None.
+    """
+    print(f"sub_dest={sub.dest}", file=sys.stderr)
     cap = sub.add_parser("capacity", help="Print IPAM snapshot as JSON")
     cap.add_argument(
         "--daemon-json",
@@ -102,6 +123,17 @@ def _build_parser() -> argparse.ArgumentParser:
         help="daemon.json path (default: /etc/docker/daemon.json)",
     )
 
+    print(None, file=sys.stderr)
+
+
+def _add_acquire_command(sub) -> None:
+    """Add the acquire subcommand.
+
+    Parameters: sub - subparsers action.
+
+    Returns: None.
+    """
+    print(f"sub_dest={sub.dest}", file=sys.stderr)
     acq = sub.add_parser("acquire", help="Reserve trial-network slots (blocks)")
     acq.add_argument("--slots", type=int, required=True)
     acq.add_argument("--holder", required=True)
@@ -113,10 +145,32 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Do not clamp to Docker user-defined-network capacity (docker0 trials)",
     )
 
+    print(None, file=sys.stderr)
+
+
+def _add_release_command(sub) -> None:
+    """Add the release subcommand.
+
+    Parameters: sub - subparsers action.
+
+    Returns: None.
+    """
+    print(f"sub_dest={sub.dest}", file=sys.stderr)
     rel = sub.add_parser("release", help="Drop a slot reservation")
     rel.add_argument("--holder", default="", help="Holder id passed to acquire")
     rel.add_argument("--pid", type=int, default=0, help="Drop every holder owned by this pid")
 
+    print(None, file=sys.stderr)
+
+
+def _add_fair_share_command(sub) -> None:
+    """Add the fair-share subcommand.
+
+    Parameters: sub - subparsers action.
+
+    Returns: None.
+    """
+    print(f"sub_dest={sub.dest}", file=sys.stderr)
     share = sub.add_parser(
         "fair-share",
         help="Split free IPAM slots across parallel Harbor jobs (stdout: n workers free)",
@@ -135,6 +189,17 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Override live free-slot count (default: query Docker IPAM)",
     )
 
+    print(None, file=sys.stderr)
+
+
+def _add_recommended_command(sub) -> None:
+    """Add the recommended-daemon-json subcommand.
+
+    Parameters: sub - subparsers action.
+
+    Returns: None.
+    """
+    print(f"sub_dest={sub.dest}", file=sys.stderr)
     rec = sub.add_parser(
         "recommended-daemon-json",
         help="Print daemon.json with /24 pools (merge existing file if present)",
@@ -145,7 +210,31 @@ def _build_parser() -> argparse.ArgumentParser:
         default=DAEMON_JSON_PATH,
         help="Existing daemon.json to merge (default: /etc/docker/daemon.json)",
     )
-    return parser
+    print(None, file=sys.stderr)
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    """Build the command-line parser.
+
+    Parameters: none.
+
+    Returns: configured argument parser.
+    """
+    print("parameters=none", file=sys.stderr)
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    _add_core_commands(sub)
+    _add_prune_command(sub)
+    _add_capacity_command(sub)
+    _add_acquire_command(sub)
+    _add_release_command(sub)
+    _add_fair_share_command(sub)
+    _add_recommended_command(sub)
+    result = parser
+    print(result, file=sys.stderr)
+    return result
+
+
 
 
 def _fair_share(args: Any) -> int:

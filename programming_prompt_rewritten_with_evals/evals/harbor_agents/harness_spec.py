@@ -43,24 +43,14 @@ from harbor_agents.harness_registry import (
 )
 
 
-def _self_test() -> int:
-    """Exercise normalization, override zipping, and mount union.
+def _check_eval_agents(check) -> None:
+    """Run evalAgent normalization checks.
 
-    Parameters: None.
+    Parameters: check - case-recording callback.
 
-    Returns: Zero when all checks pass, otherwise one.
+    Returns: None.
     """
-    print("parameters=none")
-    import os
-    import tempfile
-
-    cases: list[tuple[str, bool, str]] = []
-
-    def check(name: str, ok: bool, detail: str) -> None:
-        cases.append((name, ok, detail))
-        status = "PASS" if ok else "FAIL"
-        print(f"{status}  {name}: {detail}", file=sys.stderr)
-
+    print(f"check={check}", file=sys.stderr)
     check(
         "eval_inherit_empty",
         normalize_eval_agents("") == (),
@@ -81,6 +71,17 @@ def _self_test() -> int:
         normalize_eval_agents("claude-code") == ("cc",),
         "claude-code alias maps to cc",
     )
+    print(None, file=sys.stderr)
+
+
+def _check_eval_models_efforts(check) -> None:
+    """Run eval model, effort and rejection checks.
+
+    Parameters: check - case-recording callback.
+
+    Returns: None.
+    """
+    print(f"check={check}", file=sys.stderr)
     models = resolve_eval_models(("cc", "codex"), "")
     check(
         "eval_model_defaults",
@@ -131,6 +132,17 @@ def _self_test() -> int:
         eval_backend("grok") == "grok",
         "grok eval backend is the CLI helper",
     )
+    print(None, file=sys.stderr)
+
+
+def _check_mounts(check) -> None:
+    """Run credential mount checks.
+
+    Parameters: check - case-recording callback.
+
+    Returns: None.
+    """
+    print(f"check={check}", file=sys.stderr)
     payload = json.loads(
         mounts_json("cc", "grok", home=Path("/tmp/missing-home"), network_mode="private")
     )
@@ -173,93 +185,142 @@ def _self_test() -> int:
         and not tokens_allowed(""),
         "tokens only flow to none/private network modes",
     )
+    print(None, file=sys.stderr)
+
+
+def _check_task_fixtures(check, root: Path) -> None:
+    """Run task-path and network-mode fixture checks.
+
+    Parameters: check - case-recording callback; root - fixture root directory.
+
+    Returns: None.
+    """
+    print(f"check={check} root={root}", file=sys.stderr)
+    task_public = root / "t-public"
+    task_none = root / "t-none"
+    task_mixed = root / "t-mixed"
+    for task, mode in (
+        (task_public, "public"),
+        (task_none, "none"),
+        (task_mixed, "private"),
+    ):
+        task.mkdir()
+        (task / "task.toml").write_text(
+            f'[environment]\nnetwork_mode = "{mode}"\n', encoding="utf-8"
+        )
+    check(
+        "network_mode_public_wins",
+        resolve_network_mode((str(task_public), str(task_none))) == "public",
+        "any public task makes the job public",
+    )
+    check(
+        "network_mode_none",
+        resolve_network_mode((str(task_none),)) == "none",
+        "all-none job resolves to none",
+    )
+    check(
+        "network_mode_mixed_restricted",
+        resolve_network_mode((str(task_none), str(task_mixed))) == "private",
+        "none+private mix resolves to private (tokens allowed)",
+    )
+    check(
+        "network_mode_fail_closed",
+        resolve_network_mode(()) == "public"
+        and resolve_network_mode((str(root / "missing"),)) == "public",
+        "no tasks or unreadable task fail closed to public",
+    )
+    broken = root / "t-broken"
+    broken.mkdir()
+    (broken / "task.toml").write_text(
+        '[environment]\nnetwork_mode = "bogus"\n', encoding="utf-8"
+    )
+    check(
+        "network_mode_invalid_is_public",
+        resolve_network_mode((str(broken),)) == "public",
+        "invalid mode fails closed to public",
+    )
+    config = root / "harbor.job.yaml"
+    config.write_text(
+        "tasks:\n"
+        f"  - path: {task_public}\n"
+        f"  - path: {task_none}\n",
+        encoding="utf-8",
+    )
+    paths = task_paths_from_config(str(config))
+    check(
+        "task_paths_from_config",
+        paths == [task_public, task_none]
+        and resolve_network_mode(tuple(str(p) for p in paths)) == "public",
+        f"paths={paths}",
+    )
+    print(None, file=sys.stderr)
+
+
+def _check_cred_mounts(check, root: Path) -> None:
+    """Run credential mount stripping fixture checks.
+
+    Parameters: check - case-recording callback; root - fixture root directory.
+
+    Returns: None.
+    """
+    print(f"check={check} root={root}", file=sys.stderr)
+    cred_home = root / "home"
+    (cred_home / ".codex").mkdir(parents=True)
+    (cred_home / ".codex" / "auth.json").write_text("{}", encoding="utf-8")
+    (cred_home / ".codex" / "models_cache.json").write_text("{}", encoding="utf-8")
+    (cred_home / ".claude").mkdir()
+    (cred_home / ".claude" / ".credentials.json").write_text("{}", encoding="utf-8")
+    (cred_home / ".grok").mkdir()
+    (cred_home / ".grok" / "auth.json").write_text("{}", encoding="utf-8")
+    stripped = json.loads(
+        mounts_json("cc", "grok", home=cred_home, network_mode="public")
+    )
+    stripped_targets = [item["target"] for item in stripped]
+    check(
+        "mounts_public_strips_all_credentials",
+        stripped_targets == ["/root/.codex/models_cache.json"],
+        f"targets={stripped_targets}",
+    )
+    kept = json.loads(
+        mounts_json("cc", "grok", home=cred_home, network_mode="none")
+    )
+    kept_targets = [item["target"] for item in kept]
+    check(
+        "mounts_none_keeps_credentials",
+        "/root/.codex/auth.json" in kept_targets
+        and "/root/.claude/.credentials.json" in kept_targets
+        and "/root/.grok/auth.json" in kept_targets,
+        f"targets={kept_targets}",
+    )
+    print(None, file=sys.stderr)
+
+
+def _run_task_fixtures(check) -> None:
+    """Run the task fixture checks against one temporary root.
+
+    Parameters: check - case-recording callback.
+
+    Returns: None.
+    """
+    print(f"check={check.__name__}", file=sys.stderr)
+    import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        task_public = root / "t-public"
-        task_none = root / "t-none"
-        task_mixed = root / "t-mixed"
-        for task, mode in (
-            (task_public, "public"),
-            (task_none, "none"),
-            (task_mixed, "private"),
-        ):
-            task.mkdir()
-            (task / "task.toml").write_text(
-                f'[environment]\nnetwork_mode = "{mode}"\n', encoding="utf-8"
-            )
-        check(
-            "network_mode_public_wins",
-            resolve_network_mode((str(task_public), str(task_none))) == "public",
-            "any public task makes the job public",
-        )
-        check(
-            "network_mode_none",
-            resolve_network_mode((str(task_none),)) == "none",
-            "all-none job resolves to none",
-        )
-        check(
-            "network_mode_mixed_restricted",
-            resolve_network_mode((str(task_none), str(task_mixed))) == "private",
-            "none+private mix resolves to private (tokens allowed)",
-        )
-        check(
-            "network_mode_fail_closed",
-            resolve_network_mode(()) == "public"
-            and resolve_network_mode((str(root / "missing"),)) == "public",
-            "no tasks or unreadable task fail closed to public",
-        )
-        broken = root / "t-broken"
-        broken.mkdir()
-        (broken / "task.toml").write_text(
-            '[environment]\nnetwork_mode = "bogus"\n', encoding="utf-8"
-        )
-        check(
-            "network_mode_invalid_is_public",
-            resolve_network_mode((str(broken),)) == "public",
-            "invalid mode fails closed to public",
-        )
-        config = root / "harbor.job.yaml"
-        config.write_text(
-            "tasks:\n"
-            f"  - path: {task_public}\n"
-            f"  - path: {task_none}\n",
-            encoding="utf-8",
-        )
-        paths = task_paths_from_config(str(config))
-        check(
-            "task_paths_from_config",
-            paths == [task_public, task_none]
-            and resolve_network_mode(tuple(str(p) for p in paths)) == "public",
-            f"paths={paths}",
-        )
-        cred_home = root / "home"
-        (cred_home / ".codex").mkdir(parents=True)
-        (cred_home / ".codex" / "auth.json").write_text("{}", encoding="utf-8")
-        (cred_home / ".codex" / "models_cache.json").write_text("{}", encoding="utf-8")
-        (cred_home / ".claude").mkdir()
-        (cred_home / ".claude" / ".credentials.json").write_text("{}", encoding="utf-8")
-        (cred_home / ".grok").mkdir()
-        (cred_home / ".grok" / "auth.json").write_text("{}", encoding="utf-8")
-        stripped = json.loads(
-            mounts_json("cc", "grok", home=cred_home, network_mode="public")
-        )
-        stripped_targets = [item["target"] for item in stripped]
-        check(
-            "mounts_public_strips_all_credentials",
-            stripped_targets == ["/root/.codex/models_cache.json"],
-            f"targets={stripped_targets}",
-        )
-        kept = json.loads(
-            mounts_json("cc", "grok", home=cred_home, network_mode="none")
-        )
-        kept_targets = [item["target"] for item in kept]
-        check(
-            "mounts_none_keeps_credentials",
-            "/root/.codex/auth.json" in kept_targets
-            and "/root/.claude/.credentials.json" in kept_targets
-            and "/root/.grok/auth.json" in kept_targets,
-            f"targets={kept_targets}",
-        )
+        _check_task_fixtures(check, root)
+        _check_cred_mounts(check, root)
+    print(None, file=sys.stderr)
+
+
+def _check_tracker_env(check) -> None:
+    """Run the tracker state dir environment checks.
+
+    Parameters: check - case-recording callback.
+
+    Returns: None.
+    """
+    print(f"check={check}", file=sys.stderr)
+    import os
+    import tempfile
     previous = os.environ.get("CODEX_AGENT_TRACKER_STATE_DIR")
     try:
         with tempfile.TemporaryDirectory() as tmp:
@@ -307,19 +368,53 @@ def _self_test() -> int:
             os.environ.pop("CODEX_AGENT_TRACKER_STATE_DIR", None)
         else:
             os.environ["CODEX_AGENT_TRACKER_STATE_DIR"] = previous
+    print(None, file=sys.stderr)
+
+
+def _self_test() -> int:
+    """Run the harness spec fixture checks.
+
+    Parameters: None.
+
+    Returns: Zero when all checks pass, otherwise one.
+    """
+    print("parameters=none", file=sys.stderr)
+    import os
+    import tempfile
+
+    cases: list[tuple[str, bool, str]] = []
+
+    def check(name: str, ok: bool, detail: str) -> None:
+        """Record and print one self-test case.
+
+        Parameters: name - case name; ok - whether it passed; detail - expected behavior.
+
+        Returns: None.
+        """
+        print(f"name={name} ok={ok} detail={detail}", file=sys.stderr)
+        cases.append((name, ok, detail))
+        status = "PASS" if ok else "FAIL"
+        print(f"{status}  {name}: {detail}", file=sys.stderr)
+        print(None, file=sys.stderr)
+
+    _check_eval_agents(check)
+    _check_eval_models_efforts(check)
+    _check_mounts(check)
+    _run_task_fixtures(check)
+    _check_tracker_env(check)
     failed = [name for name, ok, _ in cases if not ok]
     if failed:
         print(
             f"{len(failed)}/{len(cases)} harness_spec self-test(s) failed",
             file=sys.stderr,
         )
-        print(1)
+        print(1, file=sys.stderr)
         return 1
     print(
         f"{len(cases)}/{len(cases)} harness_spec self-tests passed",
         file=sys.stderr,
     )
-    print(0)
+    print(0, file=sys.stderr)
     return 0
 
 
@@ -346,6 +441,92 @@ def static_env_lines(name: str) -> tuple[str, ...]:
     return tuple(lines)
 
 
+def _cli_list_command(cmd: str, argv: list[str]) -> int | None:
+    """Handle the list-style CLI subcommands.
+
+    Parameters: cmd - CLI subcommand; argv - CLI argument vector.
+
+    Returns: zero when handled, or None when the command is not a list command.
+    """
+    print(f"cmd={cmd} argv={argv}", file=sys.stderr)
+    if cmd == "normalize":
+        raw = argv[2] if len(argv) > 2 else ""
+        print("\n".join(normalize_harness(raw)))
+        return 0
+    if cmd == "eval-agents":
+        raw = argv[2] if len(argv) > 2 else ""
+        agents = normalize_eval_agents(raw)
+        if agents:
+            print("\n".join(agents))
+        return 0
+    if cmd == "eval-models":
+        agents = tuple(argv[2].split(",")) if len(argv) > 2 and argv[2] else ()
+        raw = argv[3] if len(argv) > 3 else ""
+        print(",".join(resolve_eval_models(agents, raw)), end="")
+        return 0
+    if cmd == "eval-efforts":
+        agents = tuple(argv[2].split(",")) if len(argv) > 2 and argv[2] else ()
+        raw = argv[3] if len(argv) > 3 else ""
+        print(",".join(resolve_eval_efforts(agents, raw)), end="")
+        return 0
+    if cmd == "task-paths":
+        if len(argv) < 3:
+            raise ValueError("task-paths requires a Harbor job config path")
+        for task_path in task_paths_from_config(argv[2]):
+            print(task_path)
+        return 0
+    if cmd == "network-mode":
+        print(resolve_network_mode(tuple(argv[2:])), end="")
+        return 0
+    print(None, file=sys.stderr)
+    return None
+
+
+def _cli_harness_command(cmd: str, argv: list[str]) -> int:
+    """Handle the per-harness field CLI subcommands.
+
+    Parameters: cmd - CLI subcommand; argv - CLI argument vector.
+
+    Returns: Process exit code.
+    """
+    print(f"cmd={cmd} argv={argv}", file=sys.stderr)
+    if len(argv) < 3:
+        raise ValueError(f"{cmd} requires a harness id")
+    name = argv[2]
+    spec = require_harness(name)
+    if cmd == "field":
+        field_name = argv[3]
+        value = getattr(spec, field_name)
+        if isinstance(value, tuple):
+            print("\n".join(str(item) for item in value), end="")
+        else:
+            print(value, end="")
+        return 0
+    if cmd == "version":
+        print(load_cli_version(name), end="")
+        return 0
+    if cmd == "mounts":
+        rest = argv[3:]
+        mode: str | None = None
+        if rest and rest[0] == "--network-mode":
+            if len(rest) < 2:
+                raise ValueError("mounts --network-mode requires a value")
+            mode = rest[1]
+            rest = rest[2:]
+        print(mounts_json(name, *rest, network_mode=mode), end="")
+        return 0
+    if cmd == "oauth":
+        print(spec.oauth, end="")
+        return 0
+    if cmd == "static-env":
+        lines = static_env_lines(name)
+        if lines:
+            print("\n".join(lines))
+        return 0
+    print(f"unknown command {cmd!r}", file=sys.stderr)
+    return 2
+
+
 def _cli(argv: list[str]) -> int:
     """Dispatch the compatibility CLI used by the bash runner.
 
@@ -353,6 +534,7 @@ def _cli(argv: list[str]) -> int:
 
     Returns: Process exit code.
     """
+    print(f"argv={argv}", file=sys.stderr)
     usage = (
         "usage: harness_spec.py normalize|eval-agents|eval-models|"
         "eval-efforts|field|version|mounts|oauth|static-env|"
@@ -360,85 +542,35 @@ def _cli(argv: list[str]) -> int:
     )
     if len(argv) < 2:
         print(usage, file=sys.stderr)
+        print(2, file=sys.stderr)
         return 2
     cmd = argv[1]
     try:
         if cmd == "choices":
             print(choices_help(), end="")
+            print(0, file=sys.stderr)
             return 0
         if cmd == "self-test":
-            return _self_test()
-        if cmd == "normalize":
-            raw = argv[2] if len(argv) > 2 else ""
-            print("\n".join(normalize_harness(raw)))
-            return 0
-        if cmd == "eval-agents":
-            raw = argv[2] if len(argv) > 2 else ""
-            agents = normalize_eval_agents(raw)
-            if agents:
-                print("\n".join(agents))
-            return 0
-        if cmd == "eval-models":
-            agents = tuple(argv[2].split(",")) if len(argv) > 2 and argv[2] else ()
-            raw = argv[3] if len(argv) > 3 else ""
-            print(",".join(resolve_eval_models(agents, raw)), end="")
-            return 0
-        if cmd == "eval-efforts":
-            agents = tuple(argv[2].split(",")) if len(argv) > 2 and argv[2] else ()
-            raw = argv[3] if len(argv) > 3 else ""
-            print(",".join(resolve_eval_efforts(agents, raw)), end="")
-            return 0
-        if cmd == "task-paths":
-            if len(argv) < 3:
-                raise ValueError("task-paths requires a Harbor job config path")
-            for task_path in task_paths_from_config(argv[2]):
-                print(task_path)
-            return 0
-        if cmd == "network-mode":
-            print(resolve_network_mode(tuple(argv[2:])), end="")
-            return 0
-        if len(argv) < 3:
-            raise ValueError(f"{cmd} requires a harness id")
-        name = argv[2]
-        spec = require_harness(name)
-        if cmd == "field":
-            field_name = argv[3]
-            value = getattr(spec, field_name)
-            if isinstance(value, tuple):
-                print("\n".join(str(item) for item in value), end="")
-            else:
-                print(value, end="")
-            return 0
-        if cmd == "version":
-            print(load_cli_version(name), end="")
-            return 0
-        if cmd == "mounts":
-            rest = argv[3:]
-            mode: str | None = None
-            if rest and rest[0] == "--network-mode":
-                if len(rest) < 2:
-                    raise ValueError("mounts --network-mode requires a value")
-                mode = rest[1]
-                rest = rest[2:]
-            print(mounts_json(name, *rest, network_mode=mode), end="")
-            return 0
-        if cmd == "oauth":
-            print(spec.oauth, end="")
-            return 0
-        if cmd == "static-env":
-            lines = static_env_lines(name)
-            if lines:
-                print("\n".join(lines))
-            return 0
-        print(f"unknown command {cmd!r}", file=sys.stderr)
-        return 2
+            result = _self_test()
+            print(result, file=sys.stderr)
+            return result
+        handled = _cli_list_command(cmd, argv)
+        if handled is not None:
+            print(handled, file=sys.stderr)
+            return handled
+        result = _cli_harness_command(cmd, argv)
+        print(result, file=sys.stderr)
+        return result
     except KeyError:
         unknown = argv[2] if len(argv) > 2 else ""
         print(f"Internal error: unknown harness '{unknown}'", file=sys.stderr)
+        print(1, file=sys.stderr)
         return 1
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
+        print(1, file=sys.stderr)
         return 1
+
 
 
 if __name__ == "__main__":
