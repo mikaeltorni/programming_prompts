@@ -54,12 +54,20 @@ accepted malformed input; do not demand repeated guards after parsing. Requested
 growth extends existing owners with focused edits; speculative frameworks, parallel
 parsers, unrelated rewrites or obsolete replaced branches are failures.
 
-For growth, compare the changed path with its starting owner. Look for an
-independent concern newly embedded in an already large module or a handler
-that now mixes routing, domain decisions and I/O. Cite the added work and
-explain the separate responsibilities. A typed callback needs no raw parser.
-Size alone, a cohesive local fix, inherited code, generated copies or absence
-of a review note cannot establish a violation. Do not demand a file per helper.
+Compare the changed path with its starting revision. In files reaching or
+already at 500 lines, a new independent responsibility belongs in a separate
+module called from the original path. In functions reaching or already at
+80 lines, a new or extended path must delegate independently changeable
+steps to a callable. Both rules can apply. Trace the calls and cite the
+specific decisions that can change independently. A generic ownership claim
+cannot excuse mixed work. A typed callback needs no raw parser.
+
+For each changed file or function meeting its threshold before or after,
+look for reported before and after counts and the extraction or specific
+cohesion reason. Accept an identified unavailable baseline. Only flag a
+missing report with complete reporting evidence and a demonstrably in-scope
+change. Report evidence gaps separately. Size alone, a cohesive local fix,
+inherited complexity or generated copies cannot establish a violation.
 
 ## domain_validation
 
@@ -109,8 +117,9 @@ parameter/return prints are not duplicated decisions.
 
 ## Verdict
 
-A no needs a concrete boundary violation, duplicated decision or unnecessary change
-in actual source. Put an authentic line in that criterion's reasoning:
+A no needs a concrete boundary, growth or sharing violation or an unnecessary
+change. For growth reports, cite the affected definition and identify the
+missing or inaccurate evidence. Put an authentic line in that criterion's reasoning:
 Citation: relative/path.py:LINE | exact source line
 For a historical allegation identify its revision. For duplication quote both
 decisions and their containing functions from that same tree; removed/added diff
