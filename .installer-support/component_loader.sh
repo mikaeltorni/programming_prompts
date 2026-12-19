@@ -19,6 +19,11 @@
 #   5. $HOME/projects/linux_installation_scripts_functions   (default checkout)
 #   6. download into $XDG_CACHE_HOME/installation_scripts/components
 #
+# The download fallback (step 6) is pinned to a full commit SHA (see
+# ISC_FUNCTIONS_PINNED_REF below) and every downloaded file is verified against
+# the sha256 entries in .installer-support/manifest.json before anything is
+# sourced; a mismatch or a missing manifest/entry aborts the whole load.
+#
 # Usage (from a consuming install.sh):
 #   source "<sibling-or-curled>/component_loader.sh"
 #   isc_activate_components            # sources the runtime (and menu on demand)
@@ -60,105 +65,163 @@ if ! declare -F isc_log >/dev/null 2>&1; then
   isc_log_error()   { :; }
 fi
 
-# Repository identity and download location. The default ref is pinned to the
-# immutable framework revision recorded in this repository's own
-# .installer-support/manifest.json (source_revision). Fail-closed: an unset or
-# EMPTY ISC_FUNCTIONS_REF still resolves to that pin, never to a branch name.
-# Override ISC_FUNCTIONS_REF to opt into another ref, or ISC_FUNCTIONS_RAW for a
-# private mirror.
-ISC_FUNCTIONS_REPO="${ISC_FUNCTIONS_REPO:-linux_installation_scripts_functions}"
-ISC_FUNCTIONS_REF="${ISC_FUNCTIONS_REF:-a92ff0904316f199f6d2460f44e88e74eaffaec0}"
-ISC_FUNCTIONS_RAW="${ISC_FUNCTIONS_RAW:-https://raw.githubusercontent.com/mikaeltorni/${ISC_FUNCTIONS_REPO}/${ISC_FUNCTIONS_REF}}"
+# _isc_download - fetch one URL to a destination file with curl or wget.
+# Parameters: $1 - URL to fetch; $2 - destination file path.
+# Returns: 0 when the file was written; 1 when no downloader exists or the fetch failed.
+_isc_download() {
+  local url="$1" dest="$2"
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL "$url" -o "$dest"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -qO "$dest" "$url"
+  else
+    isc_log_error "neither curl nor wget available to download $url"
+    return 1
+  fi
+}
 
-# _isc_support_manifest - echo this repository's own support manifest path (the
-# .installer-support/manifest.json next to this loader or the consumer repo).
-#
-# Parameters: none. Returns: zero and prints the manifest path; non-zero when no
-# manifest is available, in which case downloads cannot be verified and are
-# refused (fail-closed).
-_isc_support_manifest() {
-  printf 'parameters=none\n' >&2
-  local d
-  for d in "${ISC_LOADER_DIR:-}" "${SCRIPT_DIR:-}/.installer-support"; do
-    if [[ -n "$d" && -f "$d/manifest.json" ]]; then
-      printf '%s\n' "$d/manifest.json"
-      printf '0\n' >&2
+# _isc_find_manifest - locate the repo-local integrity manifest for a framework
+# directory. The manifest lives at .installer-support/manifest.json under the
+# framework root (repo checkout or download cache) or at the root of a vendored
+# support copy, where manifest.json sits next to the framework files.
+# Parameters: $1 - candidate framework root directory (may be empty).
+# Returns: 0 and prints the manifest path when found; 1 when no manifest exists.
+_isc_find_manifest() {
+  local dir="${1:-}" m
+  [[ -n "$dir" ]] || return 1
+  for m in "$dir/.installer-support/manifest.json" "$dir/manifest.json"; do
+    if [[ -f "$m" ]]; then
+      printf '%s\n' "$m"
       return 0
     fi
   done
-  printf '1\n' >&2
   return 1
 }
 
-# _isc_manifest_sha256 - echo the sha256 digest the manifest pins for one file.
-#
-# Parameters: $1 - manifest path; $2 - support file name.
-# Returns: zero and prints the 64-hex digest; non-zero when not pinned.
-_isc_manifest_sha256() {
-  printf 'manifest=%s name=%s\n' "$1" "$2" >&2
-  local digest
-  local pat
-  pat="\"$2\"[[:space:]]*:[[:space:]]*\"[0-9a-f]{64}\""
-  digest="$(grep -oE "$pat" "$1" 2>/dev/null | head -n 1 | grep -oE '[0-9a-f]{64}')"
-  if [[ -z "$digest" ]]; then
-    printf '1\n' >&2
-    return 1
-  fi
-  printf '%s\n' "$digest"
-  printf '0\n' >&2
-  return 0
-}
-
-# _isc_sha256_of - compute the sha256 hex digest of one file.
-#
-# Parameters: $1 - file path. Returns: zero and prints the digest; non-zero when
-# no sha256 tool is available.
-_isc_sha256_of() {
-  printf 'file=%s\n' "$1" >&2
-  local f="$1"
-  if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum -- "$f" | awk '{print $1}'
-  elif command -v shasum >/dev/null 2>&1; then
-    shasum -a 256 -- "$f" | awk '{print $1}'
-  elif command -v openssl >/dev/null 2>&1; then
-    openssl dgst -sha256 -r -- "$f" | awk '{print $1}'
+# _isc_manifest_expected_sha256 - print the manifest's expected sha256 for one
+# framework file.
+# Parameters: $1 - manifest.json path; $2 - file key relative to the framework root.
+# Returns: 0 and prints the 64-hex digest; 1 when the manifest is unreadable or
+#   has no entry for the key (fail closed).
+_isc_manifest_expected_sha256() {
+  local manifest="$1" key="$2" hash=""
+  if command -v python3 >/dev/null 2>&1; then
+    hash="$(python3 -c 'import json, sys
+try:
+    with open(sys.argv[1], encoding="utf-8") as handle:
+        files = json.load(handle)["files"]
+    print(files[sys.argv[2]])
+except Exception:
+    sys.exit(1)' "$manifest" "$key" 2>/dev/null)" || return 1
+  elif command -v jq >/dev/null 2>&1; then
+    hash="$(jq -r --arg key "$key" '.files[$key] // empty' "$manifest" 2>/dev/null)" || return 1
   else
-    printf '1\n' >&2
+    isc_log_error "neither python3 nor jq available to read $manifest"
     return 1
   fi
+  [[ "$hash" =~ ^[0-9a-fA-F]{64}$ ]] || return 1
+  printf '%s\n' "$hash"
 }
 
-# _isc_verify_support_file - verify one downloaded/cached framework file against
-# the sha256 pinned in this repository's own manifest before it may be sourced.
-#
-# Parameters: $1 - file path; $2 - support file name.
-# Returns: zero when the digest matches; non-zero (abort) on mismatch or when the
-# manifest/tooling is unavailable (fail-closed).
-_isc_verify_support_file() {
-  printf 'file=%s name=%s\n' "$1" "$2" >&2
-  local file="$1" name="$2" manifest expected actual
-  manifest="$(_isc_support_manifest)" || {
-    isc_log_error "no support manifest available to verify $name; refusing to source unverified framework code"
-    printf '1\n' >&2
-    return 1
-  }
-  expected="$(_isc_manifest_sha256 "$manifest" "$name")" || {
-    isc_log_error "manifest $manifest does not pin $name; refusing to source it"
-    printf '1\n' >&2
-    return 1
-  }
-  actual="$(_isc_sha256_of "$file")" || {
-    isc_log_error "no sha256 tool available to verify $name"
-    printf '1\n' >&2
-    return 1
-  }
-  if [[ "$actual" != "$expected" ]]; then
-    isc_log_error "sha256 mismatch for $name: expected $expected, got $actual — aborting"
-    printf '1\n' >&2
+# _isc_manifest_source_revision - print the manifest's source_revision field.
+# Parameters: $1 - manifest.json path.
+# Returns: 0 and prints the revision string; 1 when the manifest is unreadable
+#   or has no source_revision (fail closed).
+_isc_manifest_source_revision() {
+  local manifest="$1" rev=""
+  if command -v python3 >/dev/null 2>&1; then
+    rev="$(python3 -c 'import json, sys
+try:
+    with open(sys.argv[1], encoding="utf-8") as handle:
+        print(json.load(handle)["source_revision"])
+except Exception:
+    sys.exit(1)' "$manifest" 2>/dev/null)" || return 1
+  elif command -v jq >/dev/null 2>&1; then
+    rev="$(jq -r '.source_revision // empty' "$manifest" 2>/dev/null)" || return 1
+  else
+    isc_log_error "neither python3 nor jq available to read $manifest"
     return 1
   fi
-  printf '0\n' >&2
+  [[ -n "$rev" ]] || return 1
+  printf '%s\n' "$rev"
+}
+
+# _isc_verify_file_sha256 - verify one file's sha256 against its manifest entry
+# before the file may be sourced.
+# Parameters: $1 - manifest.json path; $2 - file path to verify; $3 - manifest key.
+# Returns: 0 when the digest matches the manifest entry; 1 on mismatch, missing
+#   entry, or unreadable file/manifest (fail closed).
+_isc_verify_file_sha256() {
+  local manifest="$1" file="$2" key="$3" expected actual
+  expected="$(_isc_manifest_expected_sha256 "$manifest" "$key")" || {
+    isc_log_error "manifest $manifest has no usable sha256 entry for $key"
+    return 1
+  }
+  command -v sha256sum >/dev/null 2>&1 || { isc_log_error "sha256sum unavailable"; return 1; }
+  actual="$(sha256sum "$file" 2>/dev/null | awk '{print $1}')"
+  [[ -n "$actual" ]] || { isc_log_error "cannot hash $file"; return 1; }
+  if [[ "${actual,,}" != "${expected,,}" ]]; then
+    isc_log_error "sha256 mismatch for $key: expected $expected, got $actual"
+    return 1
+  fi
+  isc_log_debug "sha256 verified for $key"
   return 0
+}
+
+# Repository identity and download location. The default ref is a pinned full
+# commit SHA — the same value recorded as source_revision in
+# .installer-support/manifest.json — never a mutable branch name, so a pushed
+# change cannot alter what curl|bash executes. Override ISC_FUNCTIONS_REF to
+# select a different ref, or ISC_FUNCTIONS_RAW for a private mirror; either way
+# every downloaded file is still verified against the manifest (fail closed).
+ISC_FUNCTIONS_PINNED_REF="33d7d1306ec15a46ac11523c540008efc132af08"
+ISC_FUNCTIONS_REPO="${ISC_FUNCTIONS_REPO:-linux_installation_scripts_functions}"
+ISC_FUNCTIONS_REF="${ISC_FUNCTIONS_REF:-$ISC_FUNCTIONS_PINNED_REF}"
+ISC_FUNCTIONS_RAW="${ISC_FUNCTIONS_RAW:-https://raw.githubusercontent.com/mikaeltorni/${ISC_FUNCTIONS_REPO}/${ISC_FUNCTIONS_REF}}"
+
+# _isc_resolve_verify_manifest - locate the integrity manifest used to verify
+#   downloads: the vendored copy next to this loader (the trust anchor) when
+#   present, otherwise the manifest at the framework root (the cache),
+#   downloading it from the selected ref first. When the manifest itself was
+#   fetched and the ref is a full commit SHA, the manifest must record the same
+#   revision (fail closed).
+#   Parameters: $1 - cache directory used for the framework download fallback.
+#   Returns: 0 and prints the manifest path; 1 when no usable manifest exists.
+_isc_resolve_verify_manifest() {
+  local cache="$1" verify_manifest="" downloaded_manifest=0 manifest_rev
+  if _isc_find_manifest "${ISC_LOADER_DIR:-}" >/dev/null 2>&1; then
+    verify_manifest="$(_isc_find_manifest "${ISC_LOADER_DIR:-}")"
+    isc_log_debug "verifying downloads against vendored manifest: $verify_manifest"
+  else
+    verify_manifest="$cache/.installer-support/manifest.json"
+    if [[ ! -f "$verify_manifest" || "${ISC_FUNCTIONS_REFRESH:-0}" == "1" ]]; then
+      mkdir -p "$cache/.installer-support" 2>/dev/null \
+        || { isc_log_error "cannot create $cache/.installer-support"; printf '1\n' >&2; return 1; }
+      isc_log_debug "downloading manifest.json from $ISC_FUNCTIONS_RAW"
+      if ! _isc_download "$ISC_FUNCTIONS_RAW/.installer-support/manifest.json" "$verify_manifest"; then
+        rm -f "$verify_manifest"
+        isc_log_error "manifest.json download failed from $ISC_FUNCTIONS_RAW"
+        echo "ERROR: could not download the integrity manifest (.installer-support/manifest.json); refusing to load unverified framework files." >&2
+        printf '1\n' >&2
+        return 1
+      fi
+      downloaded_manifest=1
+    fi
+  fi
+  [[ -f "$verify_manifest" ]] || { isc_log_error "integrity manifest missing: $verify_manifest"; printf '1\n' >&2; return 1; }
+  # When the manifest itself was fetched from the selected ref and that ref is a
+  # full commit SHA, the manifest must record the same revision (fail closed).
+  if [[ "$downloaded_manifest" == "1" && "${ISC_FUNCTIONS_REF:-}" =~ ^[0-9a-fA-F]{40}$ ]]; then
+    if ! manifest_rev="$(_isc_manifest_source_revision "$verify_manifest")" \
+       || [[ -z "${manifest_rev:-}" ]] \
+       || [[ "${manifest_rev,,}" != "${ISC_FUNCTIONS_REF,,}" ]]; then
+      isc_log_error "manifest source_revision '${manifest_rev:-}' does not match pinned ref ${ISC_FUNCTIONS_REF}"
+      echo "ERROR: integrity manifest revision does not match the pinned ref ${ISC_FUNCTIONS_REF}; aborting." >&2
+      printf '1\n' >&2
+      return 1
+    fi
+  fi
+  printf '%s\n' "$verify_manifest"
 }
 
 # isc_component_lib_dir - echo a directory that contains both component_menu.sh
@@ -186,34 +249,65 @@ isc_component_lib_dir() {
   mkdir -p "$cache" 2>/dev/null || { isc_log_error "cannot create cache dir: $cache"; printf '1\n' >&2; return 1; }
   # Logging, installer helpers, and repeatable_fields.py are downloaded opportunistically
   # (they are not part of the existence gate above) so older checkouts without
-  # them still resolve.
-  for f in component_logging.sh installer_helpers.sh safe_system_action.sh tmux_background_output.py repeatable_fields.py installation_config.py installation_config.sh component_menu.sh component_runtime.sh; do
+  # them still resolve. The component_menu.sh / component_runtime.sh entry files
+  # are thin facades that source their component_menu_*.sh / component_runtime_*.sh
+  # sibling modules from the same directory, so the whole module set is downloaded.
+  local framework_files=(
+    component_logging.sh installer_helpers.sh safe_system_action.sh
+    tmux_background_output.py repeatable_fields.py installation_config.py
+    installation_config.sh component_menu.sh component_menu_aggregate.sh
+    component_menu_loop.sh component_menu_render.sh component_menu_state.sh
+    component_menu_tty.sh component_runtime.sh component_runtime_bootstrap.sh
+    component_runtime_manifest.sh component_runtime_menu.sh
+    component_runtime_operations.sh component_runtime_receipts.sh
+    component_runtime_state.sh
+  )
+  # Integrity manifest: prefer the vendored copy next to this loader (the trust
+  # anchor); otherwise the manifest at the framework root (the cache) is
+  # downloaded from the selected ref first. No manifest at all means no load.
+  local verify_manifest
+  if ! verify_manifest="$(_isc_resolve_verify_manifest "$cache")"; then
+    printf '1\n' >&2
+    return 1
+  fi
+  # Every framework file is verified against the manifest BEFORE any of them can
+  # be sourced; any mismatch or missing manifest entry aborts the whole load.
+  if ! _isc_fetch_verified_framework_files "$cache" "$verify_manifest" "${framework_files[@]}"; then
+    printf '1\n' >&2
+    return 1
+  fi
+  isc_log_debug "resolved component library from download cache: $cache"
+  printf '%s' "$cache"
+  printf '0\n' >&2
+}
+
+# _isc_fetch_verified_framework_files - download missing framework files into
+#   the cache and sha256-verify each one against the manifest before any of them
+#   can be sourced; any mismatch or missing manifest entry aborts the whole load.
+#   Parameters: $1 - cache directory; $2 - manifest.json path; remaining - file
+#   keys to fetch and verify.
+#   Returns: 0 when every file is present and verified; 1 on any failure.
+_isc_fetch_verified_framework_files() {
+  local cache="$1" verify_manifest="$2" f
+  shift 2
+  for f in "$@"; do
     if [[ ! -f "$cache/$f" || "${ISC_FUNCTIONS_REFRESH:-0}" == "1" ]]; then
       isc_log_debug "downloading $f from $ISC_FUNCTIONS_RAW"
-      if command -v curl >/dev/null 2>&1; then
-        curl -fsSL "$ISC_FUNCTIONS_RAW/$f" -o "$cache/$f" \
-          || { isc_log_error "curl failed for $f"; printf '1\n' >&2; return 1; }
-      elif command -v wget >/dev/null 2>&1; then
-        wget -qO "$cache/$f" "$ISC_FUNCTIONS_RAW/$f" \
-          || { isc_log_error "wget failed for $f"; printf '1\n' >&2; return 1; }
-      else
-        isc_log_error "neither curl nor wget available to download $f"
+      if ! _isc_download "$ISC_FUNCTIONS_RAW/$f" "$cache/$f"; then
+        rm -f "$cache/$f"
+        isc_log_error "download failed for $f"
         printf '1\n' >&2
         return 1
       fi
     fi
-    # Every framework file that may later be sourced from the cache must match
-    # the sha256 pinned in this repository's own support manifest; abort on any
-    # mismatch (fail-closed) and drop the unverified file.
-    if ! _isc_verify_support_file "$cache/$f" "$f"; then
-      rm -f -- "$cache/$f"
+    if ! _isc_verify_file_sha256 "$verify_manifest" "$cache/$f" "$f"; then
+      isc_log_error "integrity check failed for $f — aborting framework load"
+      echo "ERROR: sha256 verification failed for $f against $verify_manifest; no framework file was sourced." >&2
       printf '1\n' >&2
       return 1
     fi
   done
-  isc_log_debug "resolved component library from download cache: $cache"
-  printf '%s' "$cache"
-  printf '0\n' >&2
+  return 0
 }
 
 # isc_activate_components - resolve the framework and source component_runtime.sh
