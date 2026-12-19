@@ -599,16 +599,20 @@ a reported bug; ordinary creation does not require tests before each capability.
 Selected workflow and commit policies own their separate implementation cycles.
 Static content and project test prohibitions use direct verification.
 
-SRP v0.0.90 requires before and after line counts for changed source and test
+SRP v0.0.91 requires before and after line counts for changed source and test
 files reaching 500 lines and functions reaching 80 lines on either side of
 the edit. In large files, put new independent responsibilities in separate
 modules. In long functions, extract independent steps on the changed path.
 Identify the caller and extracted owner or explain what must stay together.
-Size alone never requires a split.
+When a file exceeds 1,000 lines before or after an edit, put each new
+independently maintainable step in another file, even within the same feature.
+Keep only its integration in the large file. Local fixes can stay.
 
-Testing v0.1.125 groups variants that differ only in inputs and expected
+Testing v0.1.126 groups variants that differ only in inputs and expected
 results into one parameterized test or labeled loop. Start independent cases
-fresh and share repeated setup across distinct scenarios. Review nested
+fresh and share repeated setup across distinct scenarios. Put new independent
+scenarios in a sibling test file when the suite mixes concerns or the file
+exceeds 1,000 lines before or after the change. Review nested
 callbacks, mocks and fixtures individually.
 
 SRP establishes parser, operations and applicable validators before the first
