@@ -599,10 +599,17 @@ a reported bug; ordinary creation does not require tests before each capability.
 Selected workflow and commit policies own their separate implementation cycles.
 Static content and project test prohibitions use direct verification.
 
-SRP v0.0.89 asks agents to review responsibility boundaries around 500 lines
-per file or 80 per function and whenever independent concerns mix. Size alone
-never requires splitting. Keep new concerns in focused modules and group tests
-by public behavior. Review nested callbacks, mocks and fixtures individually.
+SRP v0.0.90 requires before and after line counts for changed source and test
+files reaching 500 lines and functions reaching 80 lines on either side of
+the edit. In large files, put new independent responsibilities in separate
+modules. In long functions, extract independent steps on the changed path.
+Identify the caller and extracted owner or explain what must stay together.
+Size alone never requires a split.
+
+Testing v0.1.125 groups variants that differ only in inputs and expected
+results into one parameterized test or labeled loop. Start independent cases
+fresh and share repeated setup across distinct scenarios. Review nested
+callbacks, mocks and fixtures individually.
 
 SRP establishes parser, operations and applicable validators before the first
 application write, including a supplied mixed entrypoint's first repair. The
