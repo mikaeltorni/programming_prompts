@@ -66,7 +66,7 @@ This includes helpers extracted while extending a function. Allow integration
 such as imports, registration, calls and using results. Check for new decisions
 inside callbacks and call arguments. Allow local fixes to existing behavior.
 Trace the calls and cite the specific decisions that can change independently.
-A generic ownership claim
+A generic ownership claim cannot excuse mixed work.
 A typed callback needs no raw parser.
 
 For each changed file or function meeting its threshold before or after,
