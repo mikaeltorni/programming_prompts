@@ -1,8 +1,8 @@
 ---
 name: testing
 description: >-
-  v0.1.124 — Write focused tests for the requested behavior, run them, and fix
-  failures before reporting completion.
+  v0.1.125 — Cover public behavior, consolidate repeated scenarios, run the
+  relevant suite and repair failures.
 ---
 
 # Testing
@@ -25,18 +25,25 @@ when allowed. This maintenance has no application testing requirement of its
 own. Test any requested changes to application behavior through their normal
 cycle.
 
-Group tests by the public behavior they protect. Before extending a large
-suite, locate its nearest cases and reusable fixtures. Add related variants
-to a compact table with useful failure labels. Give an independent behavior
-its own discoverable sibling test file when the existing suite mixes concerns.
-Share repeated setup through small isolated fixtures. Keep expected outcomes
-visible in the cases and keep dependent calls in one scenario. Apply selected
-function policies to every test, stub and nested helper from its first draft.
+Before adding a test, read the nearest case and its fixtures. Compare the
+setup, public actions and assertions with the proposed case.
+
+- If only inputs and expected results differ, extend the existing table or
+  convert the matching test and new variant into one parameterized test or
+  labeled loop. For example, open and search through the same public UI path
+  for each query and expected label. Do not copy that sequence into another
+  test. Start each independent case fresh and identify the case on failure.
+- If the actions or outcomes need distinct checks, keep separate scenarios.
+  Share repeated nontrivial setup through a small fixture or helper. Keep
+  dependent calls together and expected results visible in the cases.
+- Put independent behavior in a discoverable sibling test file when the
+  existing suite mixes concerns. Apply selected function policies to tests,
+  stubs and nested helpers from their first draft.
 
 For an audit, collect related findings and coverage gaps before writing checks.
 Run focused checks while changing the responsible owner, then the cumulative
-relevant suite at the
-Feature/batch checkpoint. Rerun only after a relevant edit, failure or new evidence;
+relevant suite at the Feature/batch checkpoint.
+Rerun only after a relevant edit, failure or new evidence;
 a passing result survives read-only review, plan updates, commits and merges.
 Do not repeat the same suite in the live checkout when delivered source and test
 contents are identical; inspect those contents and perform only any necessary
@@ -71,7 +78,9 @@ Write or update runnable tests through the public interface:
 - For a reported bug, save and run a regression reproducing it before the fix.
   Keep that regression with the existing tests.
 
-Before the final run, locate each required command's successful assertion and any
+Before the final run, compare new cases with their nearest existing tests.
+Consolidate repeated sequences, retaining all distinct assertions. Leave
+unrelated cases alone. Locate each required command's success assertion and any
 explicitly required input/result variants in the saved tests. Then locate the
 malformed-input assertions and state checks. Add gaps even if the suite is green.
 Run the full relevant suite after the last edit. Confirm it collected real tests and passed;

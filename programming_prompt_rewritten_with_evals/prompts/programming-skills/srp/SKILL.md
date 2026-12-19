@@ -1,38 +1,49 @@
 ---
 name: srp
 description: >-
-  v0.0.89 — Keep modules and functions focused as they grow. Parse raw input
-  once, call validators from operations and share equivalent decisions.
+  v0.0.90 — Measure growth and extract independent work before extending large files.
+  Parse raw input once, call validators from operations and share equivalent decisions.
 ---
 
 # Single responsibility from the first edit
 
-Before writing, locate the existing owner and its callers. For each file you
-expect to grow, identify what changes together. Inspect the surrounding
-functions and sibling modules even when the insertion point is obvious.
+Before editing, find the existing owner, its callers and sibling modules.
+Measure the source and test files and functions you will change.
+Use the actual checkout before your edits, including existing local changes.
+For generated or shared copies, work at the maintained source.
 
-Treat a file around 500 lines, a function around 80 lines, or a second
-independent responsibility at any size as a signal to review the boundary.
-Consider projected size for new work too. These are review cues, never quotas.
-Distinguish inherited size from added behavior. Edit the maintained source of
-generated or shared copies.
+**Separate work that can change independently.** Ask what could change while
+the caller's job stays the same. A key binding can change independently of
+confirmation rules or how a job gets queued. Let the handler route the key
+and call the operation that owns the transition. A typed callback with no
+raw input needs no parser.
 
-Keep a cohesive fix local. When adding an independent concern to a large file,
-use its existing module or put the new behavior in a focused sibling from the
-first draft. For example, a UI callback can collect input, call a decision
-function and render its result. Keep persistence and process execution behind
-their own interfaces. Pass only needed values, keep state with one owner and
-preserve public imports, packaging and installed entrypoints. A typed callback
-with no raw input needs no parser. In a long function, look for a step with
-a clear input and result. Extract it when it changes independently. Keep the sequence
-visible in the caller and avoid passing the entire controller to the helper.
+Apply these rules from the first draft, including when projected growth
+crosses a threshold. Both can apply to the same change.
 
-Review the largest changed functions and files against their starting versions.
-Trace each new path to the owner actually called. Move mixed work and its
-directly related helpers together, remove superseded paths and leave unrelated
-legacy code alone. Avoid numbered file chunks, catch-all utilities, pass-through
-layers and compressed code. If a reviewed file stays large, briefly explain
-which responsibility holds the changed code together.
+- **File of 500 lines or more:** put a new independent responsibility in its
+  existing module or a focused sibling. Leave only the necessary integration
+  in the large file. Another method in the same class does not separate modules.
+- **Function or method of 80 lines or more:** before extending a path or
+  adding a branch, extract any independent step on that path into a
+  callable with explicit inputs and a result or effect. Call it from the
+  original path. Avoid passing the whole controller or capturing all its state.
+
+Keep cohesive edits together. Size alone never requires a split. Preserve
+public imports, state ownership, packaging and installed entrypoints. Move
+only directly related code, remove superseded paths and avoid numbered
+chunks, catch-all utilities, forwarding wrappers and compressed formatting.
+
+Before committing or handing off, compare the saved diff with the baseline.
+Report each changed source or test file at 500+ lines and each changed
+function at 80+ lines. Count physical lines, including the full definition
+from signature through body. Include items meeting the threshold on either
+side of the change, even after a reduction. Give
+the path, function where applicable and actual before → after line counts
+(zero for a new or removed item). Name the extracted owner and call site,
+or explain specifically why the changed steps must stay together. A generic
+label like “orchestration” cannot justify leaving independent work inline.
+State any unavailable baseline instead of guessing.
 
 ## Parsing, validation, operations and dispatch
 
