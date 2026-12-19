@@ -1,7 +1,7 @@
 ---
 name: testing
 description: >-
-  v0.1.125 — Cover public behavior, consolidate repeated scenarios, run the
+  v0.1.126 — Cover public behavior, consolidate repeated scenarios, run the
   relevant suite and repair failures.
 ---
 
@@ -36,9 +36,11 @@ setup, public actions and assertions with the proposed case.
 - If the actions or outcomes need distinct checks, keep separate scenarios.
   Share repeated nontrivial setup through a small fixture or helper. Keep
   dependent calls together and expected results visible in the cases.
-- Put independent behavior in a discoverable sibling test file when the
-  existing suite mixes concerns. Apply selected function policies to tests,
-  stubs and nested helpers from their first draft.
+- When a suite mixes concerns or a test file exceeds 1,000 lines before or
+  after the edit, put new independent scenarios in a focused, discoverable
+  sibling test file. Reuse shared fixtures. Keep a new row in the existing
+  table when it exercises the same scenario. Apply selected function policies
+  to tests, stubs and nested helpers from their first draft.
 
 For an audit, collect related findings and coverage gaps before writing checks.
 Run focused checks while changing the responsible owner, then the cumulative
