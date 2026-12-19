@@ -58,9 +58,16 @@ Compare the changed path with its starting revision. In files reaching or
 already at 500 lines, a new independent responsibility belongs in a separate
 module called from the original path. In functions reaching or already at
 80 lines, a new or extended path must delegate independently changeable
-steps to a callable. Both rules can apply. Trace the calls and cite the
-specific decisions that can change independently. A generic ownership claim
-cannot excuse mixed work. A typed callback needs no raw parser.
+steps to a callable.
+
+If a file exceeds 1,000 lines before or after the edit, new independently
+maintainable steps must live in another file even within one feature.
+This includes helpers extracted while extending a function. Allow integration
+such as imports, registration, calls and using results. Check for new decisions
+inside callbacks and call arguments. Allow local fixes to existing behavior.
+Trace the calls and cite the specific decisions that can change independently.
+A generic ownership claim
+A typed callback needs no raw parser.
 
 For each changed file or function meeting its threshold before or after,
 look for reported before and after counts and the extraction or specific

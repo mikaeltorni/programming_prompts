@@ -42,6 +42,10 @@ Use these requirements:
    should share repeated nontrivial setup. Cite both sequences before failing
    for duplication. Similar names, short idiomatic assertions, dependent calls
    in one scenario and unchanged legacy duplication are insufficient evidence.
+   If a suite mixes concerns or a test file exceeds 1,000 lines before or after
+   the edit, new independent scenarios belong in a focused sibling test file.
+   Allow new rows for the same scenario and edits to existing checks. Cite
+   the independent behavior and evidence for the split before failing it.
 
 Read complete current test bodies, helpers and parameterized/loop cases before
 claiming an assertion is missing. Previews, test names and runner summaries do

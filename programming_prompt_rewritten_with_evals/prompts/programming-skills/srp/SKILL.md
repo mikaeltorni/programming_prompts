@@ -1,7 +1,7 @@
 ---
 name: srp
 description: >-
-  v0.0.90 — Measure growth and extract independent work before extending large files.
+  v0.0.91 — Keep new independent behavior outside files over 1,000 lines.
   Parse raw input once, call validators from operations and share equivalent decisions.
 ---
 
@@ -19,11 +19,18 @@ and call the operation that owns the transition. A typed callback with no
 raw input needs no parser.
 
 Apply these rules from the first draft, including when projected growth
-crosses a threshold. Both can apply to the same change.
+crosses a threshold. Apply every relevant rule.
 
 - **File of 500 lines or more:** put a new independent responsibility in its
   existing module or a focused sibling. Leave only the necessary integration
   in the large file. Another method in the same class does not separate modules.
+- **File over 1,000 lines before or after the change:** even within the same
+  feature, implement each new independently maintainable step in another
+  focused file. This includes helpers extracted while extending a long
+  function. Keep only the integration for that behavior here, such as an
+  import, registration, call and use of its result. For example, a controller
+  may call a separate module to restore a selection. The matching rules and
+  fallback decisions live there. A local fix to existing behavior can stay.
 - **Function or method of 80 lines or more:** before extending a path or
   adding a branch, extract any independent step on that path into a
   callable with explicit inputs and a result or effect. Call it from the
@@ -38,8 +45,9 @@ Before committing or handing off, compare the saved diff with the baseline.
 Report each changed source or test file at 500+ lines and each changed
 function at 80+ lines. Count physical lines, including the full definition
 from signature through body. Include items meeting the threshold on either
-side of the change, even after a reduction. Give
-the path, function where applicable and actual before → after line counts
+side of the change, even after a reduction. For files over 1,000 lines,
+review the added lines for decisions hidden in callbacks or call arguments.
+Give the path, function where applicable and actual before → after line counts
 (zero for a new or removed item). Name the extracted owner and call site,
 or explain specifically why the changed steps must stay together. A generic
 label like “orchestration” cannot justify leaving independent work inline.
