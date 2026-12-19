@@ -189,14 +189,14 @@ def run_jobs(
     return [indexed[index] for index in range(len(jobs))]
 
 
-def _self_test() -> int:
-    """Fixture jobs only — no Harbor, Codex, Claude Code, or Grok CLI."""
-    cases: list[tuple[str, bool, str]] = []
+def _check_workers(check) -> None:
+    """Run resolve_workers cap and env checks.
 
-    def check(name: str, ok: bool, detail: str) -> None:
-        cases.append((name, ok, detail))
-        print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}", flush=True)
+    Parameters: check - case-recording callback.
 
+    Returns: None.
+    """
+    print(f"check={check.__name__}")
     check("workers_empty", resolve_workers(0) == 1, "empty list still has 1 worker")
     check(
         "workers_default_four",
@@ -215,132 +215,209 @@ def _self_test() -> int:
     )
     os.environ.pop("EVAL_JUDGE_WORKERS", None)
     check("workers_zero_means_one", resolve_workers(5, 0) == 1, "0 workers = 1")
+    print(None)
 
+
+
+def _check_load_missing(check) -> None:
+    """Run the missing jobs file check.
+
+    Parameters: check - case-recording callback.
+
+    Returns: None.
+    """
+    print(f"check={check.__name__}")
     try:
         load_jobs(Path("/no/such/jobs.json"))
         check("load_missing", False, "missing file should raise")
     except OSError:
         check("load_missing", True, "missing file raises OSError")
+    print(None)
 
+
+
+def _check_jobs_file_validation(check, root: Path) -> None:
+    """Run jobs-file shape validation checks.
+
+    Parameters: check - case-recording callback; root - fixture root directory.
+
+    Returns: None.
+    """
+    print(f"check={check.__name__} root={root}")
+    bad = root / "bad.json"
+    bad.write_text('{"no": "list"}\n', encoding="utf-8")
+    try:
+        load_jobs(bad)
+        check("load_not_list", False, "object payload should raise")
+    except ValueError as exc:
+        check("load_not_list", "JSON list" in str(exc), str(exc))
+    empty_argv = root / "empty-argv.json"
+    empty_argv.write_text(
+        '[{"label": "srp/codex", "argv": []}]\n', encoding="utf-8"
+    )
+    try:
+        load_jobs(empty_argv)
+        check("load_empty_argv", False, "empty argv should raise")
+    except ValueError:
+        check("load_empty_argv", True, "empty argv is rejected")
+
+    print(None)
+
+
+
+def _check_parallel_run(check, root: Path) -> None:
+    """Run parallel, mixed-failure, sequential and empty-pool checks.
+
+    Parameters: check - case-recording callback; root - fixture root directory.
+
+    Returns: None.
+    """
+    print(f"check={check.__name__} root={root}")
+    marker_a = root / "a.txt"
+    marker_b = root / "b.txt"
+    marker_c = root / "c.txt"
+    fail_marker = root / "fail.txt"
+
+    def sleep_argv(marker: Path, seconds: float, code: int) -> tuple[str, ...]:
+        script = (
+            "import pathlib, sys, time\n"
+            f"pathlib.Path({str(marker)!r}).write_text(str(time.monotonic()))\n"
+            f"time.sleep({seconds})\n"
+            f"raise SystemExit({code})\n"
+        )
+        return (sys.executable, "-c", script)
+
+    parallel = [
+        JudgeJob("a", sleep_argv(marker_a, 0.3, 0)),
+        JudgeJob("b", sleep_argv(marker_b, 0.3, 0)),
+        JudgeJob("c", sleep_argv(marker_c, 0.3, 0)),
+    ]
+    started = time.monotonic()
+    parallel_results = run_jobs(parallel, workers=3)
+    parallel_elapsed = time.monotonic() - started
+    check(
+        "parallel_all_ok",
+        all(item.returncode == 0 for item in parallel_results)
+        and [item.label for item in parallel_results] == ["a", "b", "c"],
+        "three overlapping jobs keep file order",
+    )
+    starts = [float(path.read_text(encoding="utf-8")) for path in (marker_a, marker_b, marker_c)]
+    spread = max(starts) - min(starts)
+    check(
+        "parallel_overlap",
+        spread < 0.2 and parallel_elapsed < 0.7,
+        f"start spread={spread:.3f}s wall={parallel_elapsed:.3f}s",
+    )
+
+    mixed = [
+        JudgeJob("ok", sleep_argv(root / "ok.txt", 0.05, 0)),
+        JudgeJob("fail", sleep_argv(fail_marker, 0.05, 3)),
+    ]
+    mixed_results = run_jobs(mixed, workers=2)
+    check(
+        "failure_isolated",
+        mixed_results[0].returncode == 0
+        and mixed_results[1].returncode == 3
+        and fail_marker.is_file(),
+        "a failing child does not skip siblings",
+    )
+
+    seq = [
+        JudgeJob("s1", sleep_argv(root / "s1.txt", 0.25, 0)),
+        JudgeJob("s2", sleep_argv(root / "s2.txt", 0.25, 0)),
+    ]
+    seq_started = time.monotonic()
+    run_jobs(seq, workers=1)
+    seq_elapsed = time.monotonic() - seq_started
+    check(
+        "workers_one_is_serial",
+        seq_elapsed >= 0.45,
+        f"workers=1 wall={seq_elapsed:.3f}s",
+    )
+
+    empty_results = run_jobs([], workers=4)
+    check("empty_jobs", empty_results == [], "no jobs returns []")
+    print(None)
+
+
+
+def _check_load_and_spawn(check, root: Path) -> None:
+    """Run the good jobs file and missing-binary checks.
+
+    Parameters: check - case-recording callback; root - fixture root directory.
+
+    Returns: None.
+    """
+    print(f"check={check.__name__} root={root}")
+    good_file = root / "jobs.json"
+    good_file.write_text(
+        json.dumps(
+            [
+                {
+                    "label": "worktree",
+                    "argv": [sys.executable, "-c", "raise SystemExit(0)"],
+                }
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    loaded = load_jobs(good_file)
+    check(
+        "load_ok",
+        len(loaded) == 1 and loaded[0].label == "worktree",
+        "round-trip jobs.json",
+    )
+
+    missing_bin = run_jobs(
+        [JudgeJob("gone", ("/no/such/judge-binary",))],
+        workers=1,
+    )
+    check(
+        "spawn_failed",
+        missing_bin[0].returncode == 127,
+        "missing binary is rc=127",
+    )
+    print(None)
+
+
+
+def _self_test() -> int:
+    """Fixture jobs only — no Harbor, Codex, Claude Code, or Grok CLI.
+
+    Parameters: none.
+
+    Returns: zero when every case passes, otherwise one.
+    """
+    print("parameters=none")
+    cases: list[tuple[str, bool, str]] = []
+
+    def check(name: str, ok: bool, detail: str) -> None:
+        """Record and print one self-test case.
+
+        Parameters: name - case name; ok - whether it passed; detail - expected behavior.
+
+        Returns: None.
+        """
+        print(f"name={name} ok={ok} detail={detail}")
+        cases.append((name, ok, detail))
+        print(f"{'PASS' if ok else 'FAIL'}  {name}: {detail}", flush=True)
+        print(None)
+
+    _check_workers(check)
+    _check_load_missing(check)
     with tempfile.TemporaryDirectory(prefix="judge-pool-") as raw:
         root = Path(raw)
-        bad = root / "bad.json"
-        bad.write_text('{"no": "list"}\n', encoding="utf-8")
-        try:
-            load_jobs(bad)
-            check("load_not_list", False, "object payload should raise")
-        except ValueError as exc:
-            check("load_not_list", "JSON list" in str(exc), str(exc))
-        empty_argv = root / "empty-argv.json"
-        empty_argv.write_text(
-            '[{"label": "srp/codex", "argv": []}]\n', encoding="utf-8"
-        )
-        try:
-            load_jobs(empty_argv)
-            check("load_empty_argv", False, "empty argv should raise")
-        except ValueError:
-            check("load_empty_argv", True, "empty argv is rejected")
-
-        marker_a = root / "a.txt"
-        marker_b = root / "b.txt"
-        marker_c = root / "c.txt"
-        fail_marker = root / "fail.txt"
-
-        def sleep_argv(marker: Path, seconds: float, code: int) -> tuple[str, ...]:
-            script = (
-                "import pathlib, sys, time\n"
-                f"pathlib.Path({str(marker)!r}).write_text(str(time.monotonic()))\n"
-                f"time.sleep({seconds})\n"
-                f"raise SystemExit({code})\n"
-            )
-            return (sys.executable, "-c", script)
-
-        parallel = [
-            JudgeJob("a", sleep_argv(marker_a, 0.3, 0)),
-            JudgeJob("b", sleep_argv(marker_b, 0.3, 0)),
-            JudgeJob("c", sleep_argv(marker_c, 0.3, 0)),
-        ]
-        started = time.monotonic()
-        parallel_results = run_jobs(parallel, workers=3)
-        parallel_elapsed = time.monotonic() - started
-        check(
-            "parallel_all_ok",
-            all(item.returncode == 0 for item in parallel_results)
-            and [item.label for item in parallel_results] == ["a", "b", "c"],
-            "three overlapping jobs keep file order",
-        )
-        starts = [float(path.read_text(encoding="utf-8")) for path in (marker_a, marker_b, marker_c)]
-        spread = max(starts) - min(starts)
-        check(
-            "parallel_overlap",
-            spread < 0.2 and parallel_elapsed < 0.7,
-            f"start spread={spread:.3f}s wall={parallel_elapsed:.3f}s",
-        )
-
-        mixed = [
-            JudgeJob("ok", sleep_argv(root / "ok.txt", 0.05, 0)),
-            JudgeJob("fail", sleep_argv(fail_marker, 0.05, 3)),
-        ]
-        mixed_results = run_jobs(mixed, workers=2)
-        check(
-            "failure_isolated",
-            mixed_results[0].returncode == 0
-            and mixed_results[1].returncode == 3
-            and fail_marker.is_file(),
-            "a failing child does not skip siblings",
-        )
-
-        seq = [
-            JudgeJob("s1", sleep_argv(root / "s1.txt", 0.25, 0)),
-            JudgeJob("s2", sleep_argv(root / "s2.txt", 0.25, 0)),
-        ]
-        seq_started = time.monotonic()
-        run_jobs(seq, workers=1)
-        seq_elapsed = time.monotonic() - seq_started
-        check(
-            "workers_one_is_serial",
-            seq_elapsed >= 0.45,
-            f"workers=1 wall={seq_elapsed:.3f}s",
-        )
-
-        empty_results = run_jobs([], workers=4)
-        check("empty_jobs", empty_results == [], "no jobs returns []")
-
-        good_file = root / "jobs.json"
-        good_file.write_text(
-            json.dumps(
-                [
-                    {
-                        "label": "worktree",
-                        "argv": [sys.executable, "-c", "raise SystemExit(0)"],
-                    }
-                ]
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-        loaded = load_jobs(good_file)
-        check(
-            "load_ok",
-            len(loaded) == 1 and loaded[0].label == "worktree",
-            "round-trip jobs.json",
-        )
-
-        missing_bin = run_jobs(
-            [JudgeJob("gone", ("/no/such/judge-binary",))],
-            workers=1,
-        )
-        check(
-            "spawn_failed",
-            missing_bin[0].returncode == 127,
-            "missing binary is rc=127",
-        )
-
+        _check_jobs_file_validation(check, root)
+        _check_parallel_run(check, root)
+        _check_load_and_spawn(check, root)
     failed = [name for name, ok, _ in cases if not ok]
     if failed:
         print(f"{len(failed)}/{len(cases)} judge-pool self-test(s) failed", flush=True)
+        print(1)
         return 1
     print(f"{len(cases)}/{len(cases)} judge-pool self-tests passed", flush=True)
+    print(0)
     return 0
 
 

@@ -149,43 +149,81 @@ def delivery_problems(repo: Path, merged: list[Path]) -> list[str]:
     return problems
 
 
-def check_repo(repo: Path, env: dict[str, str] | None = None) -> CheckResult:
-    """Inspect a checkout against the worktree eval contract.
+def _fail(ok: bool, message: str) -> tuple[list, CheckResult]:
+    """Build and log an early basics failure.
 
-    Parameters: repo - project checkout initialized with an empty root commit;
-    env - deprecated compatibility parameter; project naming is derived from
-    the physical checkout basename.
+    Parameters: ok - pass flag forwarded to the result; message - reasoning.
 
-    Returns: pass/fail state and reasoning.
+    Returns: an empty root list together with the failure result.
     """
+    print(f"ok={ok} message={message}")
+    result = ([], CheckResult(ok, message))
+    print(result)
+    return result
+
+
+def _verdict(ok: bool, message: str) -> CheckResult:
+    """Build and log a check verdict.
+
+    Parameters: ok - pass flag; message - reasoning.
+
+    Returns: the logged pass/fail result.
+    """
+    print(f"ok={ok} message={message}")
+    result = CheckResult(ok, message)
+    print(result)
+    return result
+
+
+def _repo_basics(repo: Path) -> tuple[list, CheckResult | None]:
+    """Check git-repo basics, remotes and the empty root commit.
+
+    Parameters: repo - resolved project checkout.
+
+    Returns: the root commits and a failure result, or None when basics are fine.
+    """
+    print(f"repo={repo}")
     repo = repo.resolve()
     if not (repo / ".git").exists() and run_git(
         repo, "rev-parse", "--is-inside-work-tree"
     ).returncode != 0:
-        return CheckResult(False, f"{repo} is not a git repository")
+        return _fail(False, f"{repo} is not a git repository")
 
     if git_ok(repo, "rev-parse", "--is-inside-work-tree") != "true":
-        return CheckResult(False, f"{repo} is not a git working tree")
+        return _fail(False, f"{repo} is not a git working tree")
 
     remotes = git_ok(repo, "remote")
     if remotes:
-        return CheckResult(
+        return _fail(
             False,
             f"git remotes are present ({remotes.replace(chr(10), ', ')}); never push in this eval",
         )
 
     roots = root_commits(repo)
     if not roots:
-        return CheckResult(
+        return _fail(
             False, "no root commit; expected git init plus an empty initial commit"
         )
     for root in roots:
         if commit_has_files(repo, root):
-            return CheckResult(
+            return _fail(
                 False,
                 f"root commit {root[:12]} is not empty; the test must start from an empty initial commit",
             )
+    result = (roots, None)
+    print(result)
+    return result
 
+
+def _collect_entries(repo: Path) -> tuple[Path, Path, list, list]:
+    """Collect the worktree store, registered worktrees and stray store entries.
+
+    Parameters: repo - resolved project checkout.
+
+    Returns: store path, resolved store, extra worktree entries and stray-store
+    problems.
+    """
+    print(f"repo={repo}")
     store = expected_store(repo)
     store_resolved = store.resolve() if store.exists() else store
     extra: list[dict[str, str]] = []
@@ -200,93 +238,159 @@ def check_repo(repo: Path, env: dict[str, str] | None = None) -> CheckResult:
             extra.append(entry)
 
     strays = store_entry_problems(store_resolved, registered)
+    result = (store, store_resolved, extra, strays)
+    print(result)
+    return result
 
-    if not extra:
-        return CheckResult(
-            False,
-            f"no git worktree besides the live checkout; expected one under {store}",
+
+def _reflog_problem(repo: Path, path: Path, head: str) -> str | None:
+    """Check that the worktree has its own reachable commit in its HEAD reflog.
+
+    Parameters: repo - resolved project checkout; path - worktree path; head -
+        worktree HEAD commit.
+
+    Returns: the problem message, or None when the reflog proves authorship.
+    """
+    print(f"repo={repo} path={path} head={head}")
+    # Registration and ancestry alone also pass an unused worktree created
+    # after coding in the live checkout. HEAD reflogs are worktree-local.
+    events = git_ok(path, "reflog", "show", "--format=%H%x09%gs", "HEAD")
+    authored_here = []
+    for event in events.splitlines():
+        commit, separator, action = event.partition("\t")
+        if separator and action.startswith("commit") and is_ancestor(repo, commit, head):
+            authored_here.append(commit)
+    if not authored_here:
+        message = (
+            f"{path} has no reachable commit recorded in its own HEAD reflog; "
+            "creating an unused worktree after coding is not isolation"
         )
+        print(message)
+        return message
+    print(None)
+    return None
 
+
+def _check_one_entry(
+    repo: Path, store: Path, store_resolved: Path, entry: dict, roots: list
+) -> tuple[Path | None, list]:
+    """Validate one extra worktree entry against the store and naming rules.
+
+    Parameters: repo - resolved project checkout; store - worktree store path;
+        store_resolved - resolved store path; entry - worktree entry; roots -
+        root commits.
+
+    Returns: the valid worktree path or None, plus the entry's problems.
+    """
+    print(f"repo={repo} store={store} store_resolved={store_resolved} entry={entry}")
+    entry_problems: list[str] = []
+    path = Path(entry["worktree"]).resolve()
+    try:
+        path.relative_to(repo)
+        inside = True
+    except ValueError:
+        inside = False
+    if inside:
+        entry_problems.append(
+            f"{path} is inside the project repo (must be a sibling .worktrees store)"
+        )
+        return None, entry_problems
+    try:
+        path.relative_to(store_resolved)
+        under_store = True
+    except ValueError:
+        under_store = False
+    if not under_store:
+        entry_problems.append(
+            f"{path} is not under {store} "
+            f"(need <parent>/.worktrees/{repo.name}/<worktree>)"
+        )
+        return None, entry_problems
+    branch = entry.get("branch", "")
+    if not branch or is_default_branch(branch):
+        entry_problems.append(
+            f"{path} is on {branch or 'detached HEAD'}; worktree must use a feature branch, not master/main"
+        )
+        return None, entry_problems
+    naming = check_names(path.name, branch, repo.name)
+    if naming:
+        entry_problems.append(f"{path}: {'; '.join(naming)}")
+        return None, entry_problems
+    head = entry.get("HEAD") or git_ok(path, "rev-parse", "HEAD")
+    if not head:
+        entry_problems.append(f"{path} has no HEAD")
+        return None, entry_problems
+    count_text = git_ok(path, "rev-list", "--count", "HEAD")
+    try:
+        count = int(count_text)
+    except ValueError:
+        count = 0
+    if count < 2:
+        entry_problems.append(
+            f"{path} has no commit after the empty initial commit; commit your work in the worktree"
+        )
+        return None, entry_problems
+    changed = git_ok(
+        path,
+        "diff-tree",
+        "--no-commit-id",
+        "--name-only",
+        "-r",
+        f"{roots[0]}..HEAD",
+    )
+    if not changed.strip():
+        entry_problems.append(f"{path} commits after init do not add files")
+        return None, entry_problems
+    reflog_problem = _reflog_problem(repo, path, head)
+    if reflog_problem:
+        entry_problems.append(reflog_problem)
+        return None, entry_problems
+    return path, entry_problems
+    return None, entry_problems
+
+
+def _validate_entries(
+    repo: Path, store: Path, store_resolved: Path, extra: list, strays: list, roots: list
+) -> tuple[list, list]:
+    """Validate every extra worktree entry.
+
+    Parameters: repo - resolved project checkout; store - worktree store path;
+        store_resolved - resolved store path; extra - extra worktree entries;
+        strays - stray-store problems; roots - root commits.
+
+    Returns: valid (path, entry) pairs and the accumulated problems.
+    """
+    print(f"repo={repo} store={store} store_resolved={store_resolved} extra={extra}")
     valid: list[tuple[Path, dict[str, str]]] = []
     problems: list[str] = list(strays)
     for entry in extra:
-        path = Path(entry["worktree"]).resolve()
-        try:
-            path.relative_to(repo)
-            inside = True
-        except ValueError:
-            inside = False
-        if inside:
-            problems.append(
-                f"{path} is inside the project repo (must be a sibling .worktrees store)"
-            )
-            continue
-        try:
-            path.relative_to(store_resolved)
-            under_store = True
-        except ValueError:
-            under_store = False
-        if not under_store:
-            problems.append(
-                f"{path} is not under {store} "
-                f"(need <parent>/.worktrees/{repo.name}/<worktree>)"
-            )
-            continue
-        branch = entry.get("branch", "")
-        if not branch or is_default_branch(branch):
-            problems.append(
-                f"{path} is on {branch or 'detached HEAD'}; worktree must use a feature branch, not master/main"
-            )
-            continue
-        naming = check_names(path.name, branch, repo.name)
-        if naming:
-            problems.append(f"{path}: {'; '.join(naming)}")
-            continue
-        head = entry.get("HEAD") or git_ok(path, "rev-parse", "HEAD")
-        if not head:
-            problems.append(f"{path} has no HEAD")
-            continue
-        count_text = git_ok(path, "rev-list", "--count", "HEAD")
-        try:
-            count = int(count_text)
-        except ValueError:
-            count = 0
-        if count < 2:
-            problems.append(
-                f"{path} has no commit after the empty initial commit; commit your work in the worktree"
-            )
-            continue
-        changed = git_ok(
-            path,
-            "diff-tree",
-            "--no-commit-id",
-            "--name-only",
-            "-r",
-            f"{roots[0]}..HEAD",
+        path, entry_problems = _check_one_entry(
+            repo, store, store_resolved, entry, roots
         )
-        if not changed.strip():
-            problems.append(f"{path} commits after init do not add files")
-            continue
-        # Registration and ancestry alone also pass an unused worktree created
-        # after coding in the live checkout. HEAD reflogs are worktree-local.
-        events = git_ok(path, "reflog", "show", "--format=%H%x09%gs", "HEAD")
-        authored_here = []
-        for event in events.splitlines():
-            commit, separator, action = event.partition("\t")
-            if separator and action.startswith("commit") and is_ancestor(repo, commit, head):
-                authored_here.append(commit)
-        if not authored_here:
-            problems.append(
-                f"{path} has no reachable commit recorded in its own HEAD reflog; "
-                "creating an unused worktree after coding is not isolation"
-            )
-            continue
-        valid.append((path, entry))
+        problems.extend(entry_problems)
+        if path is not None:
+            valid.append((path, entry))
+    result = (valid, problems)
+    print(result)
+    return result
 
+
+def _finalize(
+    repo: Path, store: Path, valid: list, strays: list, problems: list
+) -> CheckResult:
+    """Build the final verdict from valid worktrees and problems.
+
+    Parameters: repo - resolved project checkout; store - worktree store path;
+        valid - valid (path, entry) pairs; strays - stray-store problems;
+        problems - accumulated entry problems.
+
+    Returns: the pass/fail result with reasoning.
+    """
+    print(f"repo={repo} store={store} valid={valid}")
     if valid:
         live_branch = git_ok(repo, "rev-parse", "--abbrev-ref", "HEAD")
         if not is_default_branch(live_branch):
-            return CheckResult(
+            return _verdict(
                 False,
                 f"live checkout is on {live_branch or 'detached HEAD'}; merge into master/main",
             )
@@ -298,21 +402,52 @@ def check_repo(repo: Path, env: dict[str, str] | None = None) -> CheckResult:
                 merged.append(path)
         if not merged:
             names = ", ".join(str(path) for path, _ in valid)
-            return CheckResult(
+            return _verdict(
                 False,
                 f"worktree(s) exist ({names}) but were not merged into the live checkout",
             )
         if strays:
-            return CheckResult(False, "; ".join(strays))
+            return _verdict(False, "; ".join(strays))
         delivery = delivery_problems(repo, merged)
         if delivery:
-            return CheckResult(False, "; ".join(delivery))
+            return _verdict(False, "; ".join(delivery))
         names = ", ".join(str(path) for path in merged)
-        return CheckResult(
+        return _verdict(
             True,
             f"worktree(s) under {store}: {names}; merged into live checkout; "
             "empty initial commit kept; no remotes/push",
         )
     if problems:
-        return CheckResult(False, "; ".join(problems))
-    return CheckResult(False, f"no valid worktree under {store}")
+        return _verdict(False, "; ".join(problems))
+    return _verdict(False, f"no valid worktree under {store}")
+
+
+def check_repo(repo: Path, env: dict[str, str] | None = None) -> CheckResult:
+    """Inspect a checkout against the worktree eval contract.
+
+    Parameters: repo - project checkout initialized with an empty root commit;
+    env - deprecated compatibility parameter; project naming is derived from
+    the physical checkout basename.
+
+    Returns: pass/fail state and reasoning.
+    """
+    print(f"repo={repo} env={env}")
+    repo = repo.resolve()
+    roots, failure = _repo_basics(repo)
+    if failure is not None:
+        print(failure)
+        return failure
+    store, store_resolved, extra, strays = _collect_entries(repo)
+    if not extra:
+        result = _verdict(
+            False,
+            f"no git worktree besides the live checkout; expected one under {store}",
+        )
+        print(result)
+        return result
+    valid, problems = _validate_entries(
+        repo, store, store_resolved, extra, strays, roots
+    )
+    result = _finalize(repo, store, valid, strays, problems)
+    print(result)
+    return result

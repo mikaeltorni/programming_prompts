@@ -8,6 +8,7 @@ score admits non-inspection or cites a path that is not in the workspace.
 from __future__ import annotations
 
 import fcntl
+from functools import partial
 import json
 import os
 import re
@@ -309,6 +310,61 @@ def _retain_codex_sessions(home: Path, prefix: Path | None) -> None:
     print(None)
 
 
+def _install_codex_transport(backend: str, directory: str, merged: dict) -> None:
+    """Install the scoped Codex prompt-transport bootstrap when applicable.
+
+    Parameters: backend - Codex or Claude backend; directory - temporary
+        bootstrap directory; merged - child process environment.
+
+    Returns: None; other backends stay unchanged.
+    """
+    print(f"backend={backend} directory={directory} merged_keys={sorted(merged)}")
+    if backend == "codex":
+        bootstrap = Path(directory) / "sitecustomize.py"
+        bootstrap.write_text(
+            "import os, sys\n"
+            "if os.path.basename(sys.argv[0]) == 'rewardkit':\n"
+            "    from llm_judge.transport import install_codex_prompt_transport\n"
+            "    install_codex_prompt_transport()\n",
+            encoding="utf-8",
+        )
+        merged["ACC_JUDGE_PROMPT_DIR"] = directory
+        merged["PYTHONPATH"] = os.pathsep.join(filter(None, [
+            directory, str(Path(__file__).resolve().parent.parent),
+            merged.get("PYTHONPATH", ""),
+        ]))
+    print(None)
+
+
+def _run_rewardkit_process(cmd: list, timeout: int, merged: dict) -> subprocess.CompletedProcess:
+    """Run the rewardkit child with its original deadline and full cleanup.
+
+    Parameters: cmd - rewardkit argv; timeout - shared wall budget in seconds;
+        merged - child process environment.
+
+    Returns: the completed process; raises TimeoutExpired after killing the group.
+    """
+    print(f"cmd={cmd} timeout={timeout} merged_keys={sorted(merged)}")
+    process = subprocess.Popen(
+        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, env=merged, start_new_session=True,
+    )
+    try:
+        stdout, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        # Stop the native CLI too; killing only rewardkit left its
+        # descendants retrying and adding load after the call was void.
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        stdout, stderr = process.communicate()
+        raise subprocess.TimeoutExpired(cmd, timeout, output=stdout, stderr=stderr)
+    proc = subprocess.CompletedProcess(cmd, process.returncode, stdout, stderr)
+    print(proc)
+    return proc
+
+
 def run_rewardkit(
     *,
     work: Path,
@@ -354,36 +410,8 @@ def run_rewardkit(
     # backend adapter before it builds argv; the CLI shim alone is too late
     # for Linux's per-argument size limit. Other backends stay unchanged.
     with tempfile.TemporaryDirectory(prefix="rewardkit-transport-") as directory:
-        if backend == "codex":
-            bootstrap = Path(directory) / "sitecustomize.py"
-            bootstrap.write_text(
-                "import os, sys\n"
-                "if os.path.basename(sys.argv[0]) == 'rewardkit':\n"
-                "    from llm_judge.transport import install_codex_prompt_transport\n"
-                "    install_codex_prompt_transport()\n",
-                encoding="utf-8",
-            )
-            merged["ACC_JUDGE_PROMPT_DIR"] = directory
-            merged["PYTHONPATH"] = os.pathsep.join(filter(None, [
-                directory, str(Path(__file__).resolve().parent.parent),
-                merged.get("PYTHONPATH", ""),
-            ]))
-        process = subprocess.Popen(
-            cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, env=merged, start_new_session=True,
-        )
-        try:
-            stdout, stderr = process.communicate(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            # Stop the native CLI too; killing only rewardkit left its
-            # descendants retrying and adding load after the call was void.
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            stdout, stderr = process.communicate()
-            raise subprocess.TimeoutExpired(cmd, timeout, output=stdout, stderr=stderr)
-        proc = subprocess.CompletedProcess(cmd, process.returncode, stdout, stderr)
+        _install_codex_transport(backend, directory, merged)
+        proc = _run_rewardkit_process(cmd, timeout, merged)
     if proc.returncode != 0:
         err = _rewardkit_error_excerpt(proc.stderr or proc.stdout or "")
         log(f"rewardkit judge failed rc={proc.returncode}: {err}")
@@ -391,6 +419,8 @@ def run_rewardkit(
             proc.returncode, cmd, output=proc.stdout, stderr=proc.stderr
         )
     print(None)
+
+
 
 
 def expand_testing_criteria(judge_name: str, criteria: list[dict[str, str]],
@@ -444,6 +474,70 @@ def combine_semantic_cases(criteria: list[dict[str, str]], expanded: list[dict[s
     return combined
 
 
+def _question_batches(judge_dir: Path, criteria: list) -> list:
+    """Group criteria into question batches using the judge's batch sizes.
+
+    Parameters: judge_dir - skill judge configuration; criteria - requested
+        binary criteria.
+
+    Returns: (scope, family, part, entries) batches.
+    """
+    print(f"judge_dir={judge_dir} criteria={criteria}")
+    groups: dict[tuple[str, str], list[dict[str, str]]] = {}
+    for entry in criteria:
+        groups.setdefault((entry.get("evidence_scope", ""), entry.get("question_family", "")), []).append(entry)
+    batch_sizes = tomllib.loads((judge_dir / "judge.toml").read_text()).get("question_batch_sizes", {})
+    question_batches = []
+    for (scope, family), entries in groups.items():
+        limit = batch_sizes.get(family, len(entries))
+        if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
+            raise ValueError("Question batch size must be a positive integer")
+        for offset in range(0, len(entries), limit):
+            question_batches.append((scope, family, offset // limit, entries[offset:offset + limit]))
+    print(question_batches)
+    return question_batches
+
+
+def _run_question_batches(question_batches: list, *, agent: str, judge_dir: Path, workspace: Path,
+                          files: list, model: str, effort: str, timeout: int,
+                          criteria: list, invoke, evidence_prefix) -> tuple:
+    """Run every question batch within the shared wall budget and combine rows.
+
+    Parameters: question_batches - prepared batches; agent - eval backend;
+        judge_dir - skill judge configuration; workspace - submission root;
+        files - current Python paths; model - model ID; effort - reasoning effort;
+        timeout - shared wall budget; criteria - requested criteria; invoke -
+        optional backend injection; evidence_prefix - optional archive prefix.
+
+    Returns: raw batch evidence and criterion rows in their original order.
+    """
+    print(f"question_batches={question_batches} agent={agent} timeout={timeout}")
+    started = time.monotonic()
+    batches = []
+    combined = []
+    for scope, family, part, entries in question_batches:
+        remaining = int(timeout - (time.monotonic() - started))
+        if remaining <= 0:
+            raise TimeoutError("Judge evidence batches exhausted their shared wall budget")
+        parent, scoped = scoped_judge_directory(judge_dir, entries)
+        suffix = scope + ("-" + family if family else "") + (f"-part-{part + 1}" if part else "")
+        prefix = evidence_prefix.with_name(evidence_prefix.name + "-" + suffix) if evidence_prefix else None
+        try:
+            raw, rows = score_with_rewardkit(
+                agent=agent, judge_dir=scoped, workspace=workspace, files=files,
+                model=model, effort=effort, timeout=remaining, criteria=entries,
+                invoke=invoke, evidence_prefix=prefix,
+            )
+            batches.append({"scope": scope, "family": family, "part": part, "raw": raw})
+            combined.extend(rows)
+        finally:
+            shutil.rmtree(parent, ignore_errors=True)
+    by_name = {row["name"]: row for row in combined}
+    result = json.dumps({"batches": batches}), [by_name[entry["name"]] for entry in criteria]
+    print(result)
+    return result
+
+
 def score_with_rewardkit(
     *,
     agent: str,
@@ -481,42 +575,38 @@ def score_with_rewardkit(
         result = raw, combine_semantic_cases(criteria, expanded, rows)
         print(result)
         return result
-    groups: dict[tuple[str, str], list[dict[str, str]]] = {}
-    for entry in criteria:
-        groups.setdefault((entry.get("evidence_scope", ""), entry.get("question_family", "")), []).append(entry)
-    batch_sizes = tomllib.loads((judge_dir / "judge.toml").read_text()).get("question_batch_sizes", {})
-    question_batches = []
-    for (scope, family), entries in groups.items():
-        limit = batch_sizes.get(family, len(entries))
-        if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
-            raise ValueError("Question batch size must be a positive integer")
-        for offset in range(0, len(entries), limit):
-            question_batches.append((scope, family, offset // limit, entries[offset:offset + limit]))
+    question_batches = _question_batches(judge_dir, criteria)
     if len(question_batches) > 1:
-        started = time.monotonic()
-        batches = []
-        combined = []
-        for scope, family, part, entries in question_batches:
-            remaining = int(timeout - (time.monotonic() - started))
-            if remaining <= 0:
-                raise TimeoutError("Judge evidence batches exhausted their shared wall budget")
-            parent, scoped = scoped_judge_directory(judge_dir, entries)
-            suffix = scope + ("-" + family if family else "") + (f"-part-{part + 1}" if part else "")
-            prefix = evidence_prefix.with_name(evidence_prefix.name + "-" + suffix) if evidence_prefix else None
-            try:
-                raw, rows = score_with_rewardkit(
-                    agent=agent, judge_dir=scoped, workspace=workspace, files=files,
-                    model=model, effort=effort, timeout=remaining, criteria=entries,
-                    invoke=invoke, evidence_prefix=prefix,
-                )
-                batches.append({"scope": scope, "family": family, "part": part, "raw": raw})
-                combined.extend(rows)
-            finally:
-                shutil.rmtree(parent, ignore_errors=True)
-        by_name = {row["name"]: row for row in combined}
-        result = json.dumps({"batches": batches}), [by_name[entry["name"]] for entry in criteria]
+        result = _run_question_batches(
+            question_batches, agent=agent, judge_dir=judge_dir, workspace=workspace,
+            files=files, model=model, effort=effort, timeout=timeout,
+            criteria=criteria, invoke=invoke, evidence_prefix=evidence_prefix,
+        )
         print(result)
         return result
+    result = _score_single_batch(
+        agent=agent, judge_dir=judge_dir, workspace=workspace, files=files,
+        model=model, effort=effort, timeout=timeout, criteria=criteria,
+        invoke=invoke, evidence_prefix=evidence_prefix,
+    )
+    print(result)
+    return result
+
+
+def _score_single_batch(*, agent: str, judge_dir: Path, workspace: Path, files: list,
+                        model: str, effort: str, timeout: int, criteria: list,
+                        invoke, evidence_prefix) -> tuple:
+    """Pin and run one question batch, retrying once when the score is unusable.
+
+    Parameters: agent - eval backend; judge_dir - skill judge configuration;
+        workspace - submission root; files - current Python paths; model - model ID;
+        effort - reasoning effort; timeout - shared wall budget; criteria -
+        requested binary criteria; invoke - optional backend injection;
+        evidence_prefix - optional archive prefix.
+
+    Returns: backend evidence and criterion rows in their original order.
+    """
+    print(f"agent={agent} judge_dir={judge_dir} model={model} effort={effort} timeout={timeout}")
     template, _, _ = load_judge_dir(judge_dir)
     trusted_policy = None
     if judge_dir.name == "prompt_engineering":
@@ -528,80 +618,9 @@ def score_with_rewardkit(
     listed_keys = listed_python_keys(files, workspace)
     overlay: dict[str, str] = {}
 
-    def attempt(reason: str | None, timeout_s: int) -> tuple[str, list[dict[str, Any]]]:
-        """Run one pinned backend attempt and retain its full evidence.
-
-        Parameters: reason - optional retry issue; timeout_s - remaining attempt budget.
-        Returns: raw backend evidence and parsed criterion rows.
-        """
-        print(f"reason={reason} timeout_s={timeout_s}")
-        work = write_pinned_judge_dir(judge_dir, workspace, files, reason)
-        tmp_out = work / "reward.json"
-        try:
-            _retain_judge_artifact(
-                work / "prompt.md", evidence_prefix,
-                "-prompt-retry.md" if reason else "-prompt.md",
-            )
-            runner(
-                work=work,
-                output=tmp_out,
-                backend=backend,
-                model=model,
-                workspace=workspace,
-                timeout=timeout_s,
-                env=overlay or None,
-            )
-            details = load_rewardkit_details(tmp_out)
-            _retain_judge_artifact(
-                tmp_out.with_name("reward-details.json"), evidence_prefix,
-                "-raw-rewardkit-retry.json" if reason else "-raw-rewardkit.json",
-            )
-            rows = rows_from_rewardkit_details(details, criteria)
-            raw = json.dumps(details)[:8000]
-            result = raw, rows
-            print(result)
-            return result
-        finally:
-            shutil.rmtree(work, ignore_errors=True)
-
-    def with_homes() -> tuple[str, list[dict[str, Any]]]:
-        """Invoke an isolated judge with canonical prompt policy when applicable.
-
-        Parameters: none.
-        Returns: reliable backend evidence and parsed criterion rows.
-        """
-        print("parameters=none")
-        if agent == "cc":
-            home, token = setup_claude_home()
-            overlay.update(claude_judge_env(home, token))
-            try:
-                with overlay_environ(overlay), claude_effort_on_path(effort):
-                    result = run_until_reliable(
-                        listed_keys=listed_keys, timeout=timeout, attempt=attempt,
-                        judge_name=judge_dir.name, python_files=files, request_text=template,
-                        workflow_issues=(workflow_plan_structure(workspace)["issues"]
-                                         if judge_dir.name == "workflow" else None),
-                    )
-                    print(result)
-                    return result
-            finally:
-                shutil.rmtree(home, ignore_errors=True)
-        home = setup_codex_home(effort, developer_instructions=trusted_policy)
-        overlay["CODEX_HOME"] = str(home)
-        try:
-            with overlay_environ(overlay), codex_reasoning_on_path():
-                result = run_until_reliable(
-                    listed_keys=listed_keys, timeout=timeout, attempt=attempt,
-                    judge_name=judge_dir.name, python_files=files, request_text=template,
-                    workflow_issues=(workflow_plan_structure(workspace)["issues"]
-                                     if judge_dir.name == "workflow" else None),
-                )
-                print(result)
-                return result
-        finally:
-            _retain_codex_sessions(home, evidence_prefix)
-            shutil.rmtree(home, ignore_errors=True)
-
+    attempt = partial(_pinned_attempt, judge_dir=judge_dir, workspace=workspace,
+                   files=files, backend=backend, model=model, overlay=overlay,
+                   evidence_prefix=evidence_prefix, runner=runner, criteria=criteria)
     if invoke is not None:
         result = run_until_reliable(
             listed_keys=listed_keys, timeout=timeout, attempt=attempt,
@@ -611,6 +630,119 @@ def score_with_rewardkit(
         )
         print(result)
         return result
-    result = with_homes()
+    result = _with_judge_homes(
+        agent=agent, effort=effort, overlay=overlay, listed_keys=listed_keys,
+        timeout=timeout, template=template, judge_dir=judge_dir, files=files,
+        workspace=workspace, trusted_policy=trusted_policy,
+        evidence_prefix=evidence_prefix, attempt=attempt,
+    )
     print(result)
     return result
+
+
+def _pinned_attempt(reason: str | None, timeout_s: int, *, judge_dir: Path, workspace: Path,
+                    files: list, backend: str, model: str, overlay: dict,
+                    evidence_prefix, runner, criteria: list) -> tuple:
+    """Run one pinned backend attempt and retain its full evidence.
+
+    Parameters: reason - optional retry issue; timeout_s - remaining attempt
+        budget; judge_dir - skill judge configuration; workspace - submission
+        root; files - current Python paths; backend - Codex or Claude backend;
+        model - exact model ID; overlay - environment overlay; evidence_prefix -
+        optional archive prefix; runner - backend invocation; criteria -
+        requested binary criteria.
+
+    Returns: raw backend evidence and parsed criterion rows.
+    """
+    print(f"reason={reason} timeout_s={timeout_s}")
+    """Run one pinned backend attempt and retain its full evidence.
+
+    Parameters: reason - optional retry issue; timeout_s - remaining attempt budget.
+    Returns: raw backend evidence and parsed criterion rows.
+    """
+    print(f"reason={reason} timeout_s={timeout_s}")
+    work = write_pinned_judge_dir(judge_dir, workspace, files, reason)
+    tmp_out = work / "reward.json"
+    try:
+        _retain_judge_artifact(
+            work / "prompt.md", evidence_prefix,
+            "-prompt-retry.md" if reason else "-prompt.md",
+        )
+        runner(
+            work=work,
+            output=tmp_out,
+            backend=backend,
+            model=model,
+            workspace=workspace,
+            timeout=timeout_s,
+            env=overlay or None,
+        )
+        details = load_rewardkit_details(tmp_out)
+        _retain_judge_artifact(
+            tmp_out.with_name("reward-details.json"), evidence_prefix,
+            "-raw-rewardkit-retry.json" if reason else "-raw-rewardkit.json",
+        )
+        rows = rows_from_rewardkit_details(details, criteria)
+        raw = json.dumps(details)[:8000]
+        result = raw, rows
+        print(result)
+        return result
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+
+def _with_judge_homes(*, agent: str, effort: str, overlay: dict, listed_keys: set,
+                      timeout: int, template: str, judge_dir: Path, files: list,
+                      workspace: Path, trusted_policy, evidence_prefix, attempt) -> tuple:
+    """Invoke an isolated judge home with the canonical prompt policy when applicable.
+
+    Parameters: agent - eval backend; effort - reasoning effort; overlay -
+        environment overlay; listed_keys - listed Python keys; timeout - shared
+        wall budget; template - judge instructions; judge_dir - skill judge
+        configuration; files - current Python paths; workspace - submission root;
+        trusted_policy - optional trusted policy; evidence_prefix - optional
+        archive prefix; attempt - pinned attempt callback.
+
+    Returns: reliable backend evidence and parsed criterion rows.
+    """
+    print(f"agent={agent} effort={effort} timeout={timeout}")
+    """Invoke an isolated judge with canonical prompt policy when applicable.
+
+    Parameters: none.
+    Returns: reliable backend evidence and parsed criterion rows.
+    """
+    print("parameters=none")
+    if agent == "cc":
+        home, token = setup_claude_home()
+        overlay.update(claude_judge_env(home, token))
+        try:
+            with overlay_environ(overlay), claude_effort_on_path(effort):
+                result = run_until_reliable(
+                    listed_keys=listed_keys, timeout=timeout, attempt=attempt,
+                    judge_name=judge_dir.name, python_files=files, request_text=template,
+                    workflow_issues=(workflow_plan_structure(workspace)["issues"]
+                                     if judge_dir.name == "workflow" else None),
+                )
+                print(result)
+                return result
+        finally:
+            shutil.rmtree(home, ignore_errors=True)
+    home = setup_codex_home(effort, developer_instructions=trusted_policy)
+    overlay["CODEX_HOME"] = str(home)
+    try:
+        with overlay_environ(overlay), codex_reasoning_on_path():
+            result = run_until_reliable(
+                listed_keys=listed_keys, timeout=timeout, attempt=attempt,
+                judge_name=judge_dir.name, python_files=files, request_text=template,
+                workflow_issues=(workflow_plan_structure(workspace)["issues"]
+                                 if judge_dir.name == "workflow" else None),
+            )
+            print(result)
+            return result
+    finally:
+        _retain_codex_sessions(home, evidence_prefix)
+        shutil.rmtree(home, ignore_errors=True)
+
+
+

@@ -77,24 +77,14 @@ def _job_skill_names(job: Job) -> set[str]:
     return {token for token in _job_skills_csv(job).split(",") if token}
 
 
-def _self_test() -> int:
-    """Run fixture checks without opening real terminals.
+def _check_monitors(record) -> tuple:
+    """Run xrandr parsing and monitor-point checks.
 
-    Parameters: none.
+    Parameters: record - case-recording callback.
 
-    Returns: zero when every case passes, otherwise one.
+    Returns: the monitors and the name map, or the catalog triple.
     """
-    cases: list[tuple[str, bool, str]] = []
-
-    def record(name: str, ok: bool, detail: str) -> None:
-        """Record one fixture result.
-
-        Parameters: name - case name; ok - pass state; detail - diagnostic text.
-
-        Returns: None.
-        """
-        cases.append((name, ok, detail))
-
+    print(f"record={record.__name__}")
     xrandr = """
 Screen 0: minimum 8 x 8, current 6000 x 5006, maximum 32767 x 32767
 HDMI-0 connected 2160x3840+3840+1166 right (normal left inverted right x axis y axis) 632mm x 360mm
@@ -130,6 +120,19 @@ HDMI-1 disconnected (normal left inverted right x axis y axis)
         monitor_for_point(monitors, 4000, 2000).name == "HDMI-0",
         "portrait output",
     )
+    result = (monitors, by_name)
+    print(result)
+    return result
+
+
+def _check_cascade(record, monitors: list, by_name: dict) -> None:
+    """Run cascade placement checks.
+
+    Parameters: record - case-recording callback; monitors - parsed fixture monitors; by_name - by_name.
+
+    Returns: None.
+    """
+    print(f"record={record.__name__} monitors={monitors} by_name={by_name}")
     dp4 = by_name["DP-4"]
     tiles = cascade_rects(dp4, 9)
     record("cascade_count", len(tiles) == 9, str(len(tiles)))
@@ -165,6 +168,17 @@ HDMI-1 disconnected (normal left inverted right x axis y axis)
         and (tiles[0].x != tiles[1].x or tiles[0].y != tiles[1].y),
         "windows are staggered",
     )
+    print(None)
+
+
+def _check_catalog(record) -> tuple:
+    """Run shipped-preset catalog, default-skill and empty-matrix checks.
+
+    Parameters: record - case-recording callback.
+
+    Returns: the monitors and the name map, or the catalog triple.
+    """
+    print(f"record={record.__name__}")
     catalog = shipped_presets()
     catalog_names = [item.name for item in catalog]
     default_names = tuple(
@@ -204,7 +218,19 @@ HDMI-1 disconnected (normal left inverted right x axis y axis)
         record("empty_matrix", False, "should have raised")
     except ValueError:
         record("empty_matrix", True, "need at least one harness")
+    result = (catalog, catalog_names, expected_stems)
+    print(result)
+    return result
 
+
+def _check_matrix(record, catalog: list) -> None:
+    """Run the shipped preset matrix checks.
+
+    Parameters: record - case-recording callback; catalog - shipped preset catalog.
+
+    Returns: None.
+    """
+    print(f"record={record.__name__} catalog={catalog}")
     def matrix_issues(
         preset: Preset, harnesses: Sequence[str], *, baseline: bool
     ) -> str:
@@ -262,6 +288,17 @@ HDMI-1 disconnected (normal left inverted right x axis y axis)
             problems = matrix_issues(preset_item, harnesses, baseline=baseline)
             record(preset_item.name, not problems, problems or "ok")
 
+    print(None)
+
+
+def _check_disk(record, catalog: list, expected_stems: set) -> None:
+    """Run preset disk and harness-coverage checks.
+
+    Parameters: record - case-recording callback; catalog - shipped preset catalog; expected_stems - expected_stems.
+
+    Returns: None.
+    """
+    print(f"record={record.__name__} catalog={catalog} expected_stems={expected_stems}")
     disk_stems = {path.stem for path in PRESETS_DIR.glob("*.json")}
     record(
         "catalog_on_disk",
@@ -307,6 +344,17 @@ HDMI-1 disconnected (normal left inverted right x axis y axis)
             harness in seen_harnesses,
             harness,
         )
+    print(None)
+
+
+def _check_listings(record, catalog: list, catalog_names: list) -> None:
+    """Run preset menu listing checks.
+
+    Parameters: record - case-recording callback; catalog - shipped preset catalog; catalog_names - shipped preset names.
+
+    Returns: None.
+    """
+    print(f"record={record.__name__} catalog={catalog} catalog_names={catalog_names}")
     listed = [path.stem for path in list_preset_files(PRESETS_DIR)]
     record(
         "catalog_menu_order",
@@ -334,7 +382,17 @@ HDMI-1 disconnected (normal left inverted right x axis y axis)
         "[3 coding × judges=codex,cc,grok]" in three_listing,
         three_listing,
     )
+    print(None)
 
+
+def _check_preset_parse(record) -> tuple:
+    """Run preset file parsing and command-line validation checks.
+
+    Parameters: record - case-recording callback.
+
+    Returns: the monitors and the name map, or the catalog triple.
+    """
+    print(f"record={record.__name__}")
     preset: Preset | None = None
     try:
         preset = load_preset_file(
@@ -372,6 +430,19 @@ HDMI-1 disconnected (normal left inverted right x axis y axis)
     except ValueError:
         record("reject_non_runner", True, "only run_benchmark.sh")
 
+    result = (preset, parsed)
+    print(result)
+    return result
+
+
+def _check_fake_launch(record, monitors: list, preset) -> None:
+    """Run fake-display launch, spawn and menu recall checks.
+
+    Parameters: record - case-recording callback; monitors - parsed fixture monitors; preset - preset.
+
+    Returns: None.
+    """
+    print(f"record={record.__name__} monitors={monitors} preset={preset}")
     fake = FakeDisplay(monitors, (1920, 3200))
     if preset is not None:
         launched = launch_preset(preset, fake, dry_run=False)
@@ -409,7 +480,17 @@ HDMI-1 disconnected (normal left inverted right x axis y axis)
     else:
         record("fake_monitor", False, "shipped preset missing")
     record("slug", slugify("Positive All!") == "positive-all", slugify("Positive All!"))
+    print(None)
 
+
+def _check_preset_tempdir(record, catalog_names: list, parsed: list) -> None:
+    """Run the temporary preset catalog check.
+
+    Parameters: record - case-recording callback; catalog_names - shipped preset names; parsed - parsed.
+
+    Returns: None.
+    """
+    print(f"record={record.__name__} catalog_names={catalog_names} parsed={parsed}")
     with tempfile.TemporaryDirectory(prefix="harbor-presets-") as raw:
         folder = Path(raw)
         saved = save_preset(
@@ -454,12 +535,47 @@ HDMI-1 disconnected (normal left inverted right x axis y axis)
             str(listed_temp),
         )
 
+    print(None)
+
+
+def _self_test() -> int:
+    """Run fixture checks without opening real terminals.
+
+    Parameters: none.
+
+    Returns: zero when every case passes, otherwise one.
+    """
+    print("parameters=none")
+    cases: list[tuple[str, bool, str]] = []
+
+    def record(name: str, ok: bool, detail: str) -> None:
+        """Record one fixture result.
+
+        Parameters: name - case name; ok - pass state; detail - diagnostic text.
+
+        Returns: None.
+        """
+        print(f"name={name} ok={ok} detail={detail}")
+        cases.append((name, ok, detail))
+        print(None)
+
+    monitors, by_name = _check_monitors(record)
+    _check_cascade(record, monitors, by_name)
+    catalog, catalog_names, expected_stems = _check_catalog(record)
+    _check_matrix(record, catalog)
+    _check_disk(record, catalog, expected_stems)
+    _check_listings(record, catalog, catalog_names)
+    preset, parsed = _check_preset_parse(record)
+    _check_fake_launch(record, monitors, preset)
+    _check_preset_tempdir(record, catalog_names, parsed)
     failed = [(name, message) for name, ok, message in cases if not ok]
     for name, ok, message in cases:
         status = "PASS" if ok else "FAIL"
         print(f"{status}  {name}: {message}", flush=True)
     if failed:
         print(f"{len(failed)}/{len(cases)} launch_benchmarks case(s) failed", flush=True)
+        print(1)
         return 1
     print(f"{len(cases)}/{len(cases)} launch_benchmarks cases passed", flush=True)
+    print(0)
     return 0

@@ -100,9 +100,32 @@ def format_native_tool_records(label: str, records: list[tuple[int, dict]], pres
     """
     print(f"label={label} records={records} preserve_tail={preserve_tail}")
     budget = 80000 if preserve_tail else _NATIVE_CONTEXT_BYTES
-    blocks = []
-    used = 0
-    raw_limit = None
+    rendered = _render_record_blocks(label, records, preserve_tail)
+    tail = _select_tail(rendered, budget, preserve_tail)
+    blocks, used, raw_limit = _select_prefix(rendered, tail, budget)
+    if tail:
+        blocks.append((raw_limit, {}))
+        raw_limit = None
+        blocks.extend(tail)
+        used += sum(len(block.encode("utf-8")) for block, _ in tail)
+    remaining = budget - used
+    lines_out = _append_decoded_displays(blocks, remaining)
+    if raw_limit:
+        lines_out.append(raw_limit)
+    result = "\n\n".join(lines_out)
+    print(result)
+    return result
+
+
+def _render_record_blocks(label: str, records: list[tuple[int, dict]], preserve_tail: bool) -> list:
+    """Render each native record into a provenance block.
+
+    Parameters: label - session path relative to the agent log root; records -
+        converted native records; preserve_tail - compact oversized outputs.
+
+    Returns: (block, fields) pairs in chronological order.
+    """
+    print(f"label={label} records={records} preserve_tail={preserve_tail}")
     rendered = []
     for number, fields in records:
         displayed_fields = dict(fields)
@@ -123,6 +146,19 @@ def format_native_tool_records(label: str, records: list[tuple[int, dict]], pres
             for key, value in displayed_fields.items()
         )
         rendered.append((block, fields))
+    print(rendered)
+    return rendered
+
+
+def _select_tail(rendered: list, budget: int, preserve_tail: bool) -> list:
+    """Retain final records within half the budget when the tail exceeds it.
+
+    Parameters: rendered - (block, fields) pairs; budget - inline byte budget;
+        preserve_tail - whether tail retention is enabled.
+
+    Returns: the retained tail pairs.
+    """
+    print(f"rendered={rendered} budget={budget} preserve_tail={preserve_tail}")
     tail = []
     if preserve_tail and sum(len(block.encode("utf-8")) for block, _ in rendered) > budget:
         tail_size = 0
@@ -132,6 +168,22 @@ def format_native_tool_records(label: str, records: list[tuple[int, dict]], pres
                 break
             tail.insert(0, (block, fields))
             tail_size += size
+    print(tail)
+    return tail
+
+
+def _select_prefix(rendered: list, tail: list, budget: int) -> tuple[list, int, str | None]:
+    """Keep leading records that fit the remaining prefix budget.
+
+    Parameters: rendered - (block, fields) pairs; tail - retained tail pairs;
+        budget - inline byte budget.
+
+    Returns: kept prefix pairs, used bytes and the omission notice (or None).
+    """
+    print(f"rendered={rendered} tail={tail} budget={budget}")
+    blocks = []
+    used = 0
+    raw_limit = None
     prefix_budget = budget - sum(len(block.encode("utf-8")) for block, _ in tail)
     for block, fields in rendered:
         size = len(block.encode("utf-8"))
@@ -142,12 +194,19 @@ def format_native_tool_records(label: str, records: list[tuple[int, dict]], pres
             break
         used += size
         blocks.append((block, fields))
-    if tail:
-        blocks.append((raw_limit, {}))
-        raw_limit = None
-        blocks.extend(tail)
-        used += sum(len(block.encode("utf-8")) for block, _ in tail)
-    remaining = budget - used
+    result = (blocks, used, raw_limit)
+    print(result)
+    return result
+
+
+def _append_decoded_displays(blocks: list, remaining: int) -> list:
+    """Append decoded multiline string displays while budget remains.
+
+    Parameters: blocks - (block, fields) pairs; remaining - leftover byte budget.
+
+    Returns: the final rendered lines.
+    """
+    print(f"blocks={blocks} remaining={remaining}")
     lines = []
     decoded_limit = False
     for block, fields in blocks:
@@ -168,11 +227,8 @@ def format_native_tool_records(label: str, records: list[tuple[int, dict]], pres
                     block += "\n[Decoded string display budget reached; original inputs remain available.]"
                     decoded_limit = True
         lines.append(block)
-    if raw_limit:
-        lines.append(raw_limit)
-    result = "\n\n".join(lines)
-    print(result)
-    return result
+    print(lines)
+    return lines
 
 
 def native_tool_context(logs_root: Path, preserve_tail: bool = False) -> str:
