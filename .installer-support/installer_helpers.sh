@@ -8,8 +8,10 @@
 # resolve and source this file via isc_load_helpers (component_loader.sh) instead
 # of vendoring a copy, so a fix here reaches every standalone installer.
 #
-# Contract: the caller must define TARGET_USER, TARGET_HOME, RUNTIME_DIR,
-# USER_BUS, and DISPLAY_VAL before invoking run_as_target/ensure_session_bus.
+# Contract: callers may define TARGET_USER, TARGET_HOME, RUNTIME_DIR,
+# USER_BUS, and DISPLAY_VAL before invoking run_as_target/ensure_session_bus;
+# run_as_target defaults any unset one for the invoking (or sudo-invoked) user,
+# so user-mode installs stay sudo-free.
 # A repository may still define repo-specific helpers (e.g. desktop-file lookup)
 # in its own lib; this file holds only what was duplicated everywhere.
 #
@@ -256,6 +258,14 @@ apt_install() {
 #   Args: $@ - command and arguments. Returns: the command's exit status.
 run_as_target() {
   isc_log_debug "run_as_target: $*"
+  # Sudo-free user-mode installs may not define the target session variables;
+  # default them to the invoking (or sudo-invoked) user so run_as_target never
+  # aborts on an unbound variable under set -u.
+  TARGET_USER="${TARGET_USER:-${SUDO_USER:-$(id -un)}}"
+  TARGET_HOME="${TARGET_HOME:-$(getent passwd "$TARGET_USER" | cut -d: -f6)}"
+  RUNTIME_DIR="${RUNTIME_DIR:-/run/user/$(id -u "$TARGET_USER")}"
+  USER_BUS="${USER_BUS:-unix:path=${RUNTIME_DIR}/bus}"
+  DISPLAY_VAL="${DISPLAY_VAL:-${DISPLAY:-:0}}"
   local command_path="${PATH:-}"
   local system_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
   local path_entry
