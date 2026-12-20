@@ -599,7 +599,7 @@ a reported bug; ordinary creation does not require tests before each capability.
 Selected workflow and commit policies own their separate implementation cycles.
 Static content and project test prohibitions use direct verification.
 
-SRP v0.0.91 requires before and after line counts for changed source and test
+SRP v0.0.92 requires before and after line counts for changed source and test
 files reaching 500 lines and functions reaching 80 lines on either side of
 the edit. In large files, put new independent responsibilities in separate
 modules. In long functions, extract independent steps on the changed path.
@@ -607,6 +607,21 @@ Identify the caller and extracted owner or explain what must stay together.
 When a file exceeds 1,000 lines before or after an edit, put each new
 independently maintainable step in another file, even within the same feature.
 Keep only its integration in the large file. Local fixes can stay.
+Follow wrappers to the implementations they call. Measure moved, private
+and nested functions individually. A renamed body or a numbered chunk still
+needs a clear responsibility. When a request sets a size limit, verify the
+entire requested scope before reporting that every definition meets it.
+
+Logging v0.0.15 applies redaction at every wrapper entry and exit. Protect
+private prompts, command arguments, environments and returned session records
+even when another function already redacts its own output. Return the original
+value after printing a safe summary.
+
+Refresh these policies with `acc pp enable -v2 --skill srp,logging` and inspect
+`acc pp status --skill v2:srp,v2:logging --check`. Check the enable command's
+exit status and compare each printed harness list with the intended targets.
+For an open session, check the harness's loaded instructions or skill versions
+separately. A session can retain an earlier snapshot.
 
 Testing v0.1.126 groups variants that differ only in inputs and expected
 results into one parameterized test or labeled loop. Start independent cases
