@@ -1,7 +1,7 @@
 ---
 name: logging
 description: >-
-  v0.0.14 — Every authored function, test and fixture prints parameters first
+  v0.0.15 — Every authored function, test and fixture prints parameters first
   after its docstring, before helper calls, validation or declarations, and
   prints each normal return safely. Use plain print(), with no logging modules or log files.
 ---
@@ -19,10 +19,13 @@ is found. Instrument the existing behavior and commit the maintenance separately
 as early as possible when commits are allowed. Add or update diagnostics
 required by new or changed behavior in the Feature that introduces it.
 
-Protect inputs and results at every print, including nested fields. Replace
-credentials, private message content and other secrets with a named redaction
-or safe metadata such as length. Never dump a whole environment or session
-to show one field. Keep ordinary values complete. Use `print(..., file=sys.stderr)`
+Protect inputs and results at every print, including wrapper entry and exit.
+Trace what callers pass and helpers return. A caller's redaction protects only
+its own print. Replace credentials, private prompts and messages, and other
+secrets with named redactions or safe metadata. Never dump environments or
+session records. If a command, container or returned object may carry private
+content, summarize it safely, e.g. `print("result=<redacted session>")`.
+Keep ordinary values complete. Use `print(..., file=sys.stderr)`
 when stdout carries a CLI result, JSON, a pipe protocol or captured data.
 Preserve explicit silence requirements.
 
@@ -44,7 +47,7 @@ including at the end of constructors and assertion-only tests. A final
 When a loop is the last work in a function, put that exit print after the loop.
 
 A helper's prints do not cover its caller. Assign the result of `helper()`,
-print it, then return it rather than returning the call directly. Branches
+print its safe representation, then return the original result. Branches
 may converge on one print and return. Test entry prints precede stdout capture,
 and the exit print follows the last assertion.
 

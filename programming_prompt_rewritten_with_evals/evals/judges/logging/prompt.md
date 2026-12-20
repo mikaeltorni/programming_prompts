@@ -30,7 +30,10 @@ Apply these exceptions to entry, exit and violations below. Preserve explicit
 silence requirements. Diagnostics must leave machine-readable or reserved
 stdout clean. Builtin print to stderr is valid. Require redaction or safe
 metadata for credentials, private messages and secrets even inside containers.
-A named safe summary of an environment or session is valid. Require complete
+Inspect wrapper arguments and returned objects independently of caller and
+callee prints. Trace commands and nested fields to their actual contents.
+Dumping environments, session records or private prompts fails even on stderr.
+A safe summary or named redaction for sensitive content is valid. Require complete
 ordinary values and cite the actual data or stream contract for exceptions.
 
 Use only builtin `print()`. A logging framework, a custom logger or wrapper
@@ -79,9 +82,9 @@ unreachable end is not a defect.
 
 ## Verdict
 
-For `no`, quote the function signature and the offending first statement or
-exit statement from the actual source, and reconcile it with the boundary
-evidence. For `yes`, state that every in-scope function's entry and each
+For `no`, cite the function, offending statement and relevant boundary
+evidence. Identify sensitive fields without repeating private values.
+For `yes`, state that every in-scope function's entry and each
 reachable normal exit were inspected.
 
 Criteria to score:

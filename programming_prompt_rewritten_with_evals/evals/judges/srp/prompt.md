@@ -58,7 +58,9 @@ Compare the changed path with its starting revision. In files reaching or
 already at 500 lines, a new independent responsibility belongs in a separate
 module called from the original path. In functions reaching or already at
 80 lines, a new or extended path must delegate independently changeable
-steps to a callable.
+steps to a callable. Follow calls through compatibility wrappers. Renaming or
+moving the same mixed body, splitting numbered chunks or compressing lines
+does not satisfy extraction. Identify the independent decision and its owner.
 
 If a file exceeds 1,000 lines before or after the edit, new independently
 maintainable steps must live in another file even within one feature.
@@ -75,6 +77,10 @@ cohesion reason. Accept an identified unavailable baseline. Only flag a
 missing report with complete reporting evidence and a demonstrably in-scope
 change. Report evidence gaps separately. Size alone, a cohesive local fix,
 inherited complexity or generated copies cannot establish a violation.
+Measure private, moved and nested implementations and tests individually
+from their full definition spans. For an explicit size limit, check the
+requested scope against the actual saved code, including wrapper targets.
+Distinguish a confirmed excess from incomplete coverage.
 
 ## domain_validation
 
