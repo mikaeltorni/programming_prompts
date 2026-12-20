@@ -1,7 +1,7 @@
 ---
 name: srp
 description: >-
-  v0.0.91 — Keep new independent behavior outside files over 1,000 lines.
+  v0.0.92 — Separate responsibilities and measure the actual implementations.
   Parse raw input once, call validators from operations and share equivalent decisions.
 ---
 
@@ -36,12 +36,19 @@ crosses a threshold. Apply every relevant rule.
   callable with explicit inputs and a result or effect. Call it from the
   original path. Avoid passing the whole controller or capturing all its state.
 
-Keep cohesive edits together. Size alone never requires a split. Preserve
-public imports, state ownership, packaging and installed entrypoints. Move
-only directly related code, remove superseded paths and avoid numbered
-chunks, catch-all utilities, forwarding wrappers and compressed formatting.
+Preserve public imports, state ownership,
+packaging and installed entrypoints. Extract a decision or operation with a
+specific purpose. Moving the same body behind a forwarding wrapper, renaming
+it, cutting numbered chunks or compressing lines does not separate responsibilities.
+Keep any necessary compatibility entrypoint thin and review the body it calls.
+Remove superseded paths and avoid catch-all utilities.
 
-Before committing or handing off, compare the saved diff with the baseline.
+Before committing or handing off, remeasure the saved source against the
+baseline. Follow moved code across files and count private implementations,
+nested functions and tests independently, even behind a short public entrypoint.
+Use syntax-aware definition spans where available. For a requested size limit,
+scan the entire requested scope and resolve every remaining violation before
+claiming success. Size alone otherwise triggers review. Keep cohesive code together.
 Report each changed source or test file at 500+ lines and each changed
 function at 80+ lines. Count physical lines, including the full definition
 from signature through body. Include items meeting the threshold on either
