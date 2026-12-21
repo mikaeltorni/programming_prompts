@@ -1,8 +1,8 @@
 ---
 name: workflow
 description: >-
-  v0.2.46 — Report investigation as the first ACC phase, plan from evidence,
-  and set up worktrees for planned codebase changes that require isolation.
+  v0.2.47 — Investigate first, plan from evidence and record separate checks,
+  code and commit rows for each feature and maintenance task in ACC.
 ---
 
 # Programming workflow
@@ -69,7 +69,8 @@ the commits they identify.
    Mark Investigate complete before starting Plan.
 2. **Plan.** Save and read back a scoped plan based on the investigation. Name
    the owners, findings, intended edit targets and evidence needed to finish.
-   Mark Plan complete when the implementation and delivery actions are concrete. Save the plan
+   Before marking Plan complete, match each requested capability and scheduled
+   maintenance task to its own coding cycle below. Save the whole known queue
    before setting up a worktree or starting implementation checks or edits.
 3. **Establish worktree.** If the plan calls for codebase edits and the selected
    worktree policy applies, create and verify the editing checkout now. Reuse an
@@ -185,15 +186,27 @@ Selected companions, or none.
 | 1 | Investigate | - | - | Name the read-only discovery action. | in_progress | Record observed findings. |
 ```
 
-Tasks has exactly those five rows and four columns. Microsteps has those seven columns,
-unique positive Step numbers, and `pending`, `in_progress`, `complete` or `skipped`
-statuses. Keep at most one microstep in_progress. Each Feature has consecutive
-Stage `3.1`, `3.2`, `3.3` rows, as does each scheduled maintenance task. These
-are the saved stage identifiers. ACC numbers displayed features after the
-three startup phases. Other
-phases use `-` for Feature/Stage. Name actual files/checks in Action and
-observed results in Evidence. Keep each table row on one physical line and
-escape literal pipes.
+Keep exactly five Tasks rows and four columns. Microsteps has seven columns
+and unique positive Step numbers. Use `pending`, `in_progress`, `complete` or
+`skipped`, with at most one active microstep. Outside Write code, use `-` for
+Feature and Stage. Keep each row on one line and escape literal pipes.
+
+Keep one Write code row in Tasks. In Microsteps, repeat this group for each
+Feature and maintenance task, using a distinct descriptive key per group.
+Use fresh Step numbers, name the actual checks, files and delivery in Action,
+and record observed results in Evidence.
+
+```markdown
+| 4 | Write code | export | 3.1 | Check export through the CLI | pending | - |
+| 5 | Write code | export | 3.2 | Implement export in export.py | pending | - |
+| 6 | Write code | export | 3.3 | Commit and deliver export | pending | - |
+```
+
+For the next group advance Step, change the key and reuse Stage `3.1`, `3.2`,
+`3.3` in order. Keep skipped stages with reasons. ACC groups the bar by stage
+and numbers features separately. On readback, check each key has three
+consecutive rows with Action immediately after Stage. Repair missing keys,
+combined stages or extra cells in place, preserving statuses and evidence.
 
 ## Complete each feature
 
