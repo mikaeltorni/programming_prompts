@@ -105,14 +105,24 @@ capability. Do not require another plan file or a new user capability per repo.
 A single active "inspect all repositories" row is insufficient. Explicitly
 single-repository work must not expand to other repositories unasked.
 
+For delegated implementation, match the parent's saved cycles to each
+assigned Feature and maintenance task, qualified by repository where needed.
+One worker can cover multiple keys, and contributors to one Feature in the
+same repository share its key. A pooled worker row or completion summary
+cannot replace those cycles. Check that the parent alone updates its shared
+plan, records worker evidence per key and reconciles changed assignments
+against follow-ups before accepting results. Separately assigned plans cover
+their own scope. Do not infer missing communication from an incomplete trace.
+
 For each repository, investigate actual files and callers, then record findings
 and concrete execution actions before worktree setup and edits. Single-repository cleanup follows
 the same sequence. Investigation closes with evidence for the named inventory
 and findings classified as repair, reasoned retention or unresolved with the
 missing evidence identified. A no-change review may skip code/commit with reason.
 Complete the repository's planned batch, permitted checks, due delivery and
-affected README review before moving on, unless an actual dependency is recorded
-with a return point. Final docs commits retain the selected docs ordering.
+affected README review before moving on, allowing authorized parallel
+repository work or a recorded dependency with a return point. Preserve
+Feature order per repository and the selected docs ordering.
 
 Large audits partition inventory into named subsystems with review checkpoints.
 Collect related findings into coherent repairs; do not demand one triplet, test

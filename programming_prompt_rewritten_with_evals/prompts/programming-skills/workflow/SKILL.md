@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.49 — Investigate first, plan from evidence and record separate checks,
+  v0.2.50 — Investigate first, plan from evidence and record separate checks,
   code and commit rows for each feature and maintenance task in ACC.
 ---
 
@@ -13,6 +13,10 @@ is a single sentence. User constraints override this policy. Use selected
 companions only, honor no-test requests, and push only if asked.
 
 ## Start with the assigned workflow file
+
+Only the parent writes a shared plan. A subagent inheriting that path
+reads it and reports changes to the parent instead of editing it. With a
+separate assignment, maintain the assigned plan for your scope.
 
 On every turn, use a file tool first. Read `ACC_WORKFLOW_FILE` from disk
 before composing a response. In a shell, run `cat -- "$ACC_WORKFLOW_FILE"`.
@@ -112,6 +116,22 @@ cycles when the user requests both fixes. Keep one capability's commands,
 cases and options together. Execution rules and findings discovered while
 solving one problem stay with it.
 
+### When work is delegated
+
+Before delegating implementation, save a full cycle in the parent plan for
+each Feature and maintenance task, qualified by repository when applicable.
+Pass the assigned keys, scope and constraints to each subagent. A worker
+handling several Features keeps them separate. Several workers contributing
+to the same Feature in one repository report against that same key.
+
+Apply follow-ups while workers are running. Update the parent queue first,
+send changed scope to affected workers promptly and stop superseded work.
+A worker receiving changes directly reports them back immediately. Check
+returned work against the latest request before accepting it. Record checks,
+edits, hashes and delivery or outstanding work under each corresponding key.
+A worker summary cannot replace the cycles. Keep one parent microstep active
+and record concurrent progress in the relevant Evidence cells.
+
 ### Schedule pre-existing policy gaps as Write code tasks
 
 When inspection finds an independently fixable gap in an active policy within
@@ -158,11 +178,11 @@ findings and concrete execution actions before establishing an editing checkout.
 End investigation when the named inventory has evidence and
 findings are classified as repair, retain with reason, or unresolved with the
 specific missing evidence. A no-change review can finish with evidence and
-skipped code/commit actions. Finish that repository's planned batch, permitted
-checks, due local delivery and affected README review before moving to the next.
-Record maintenance delivery deferred under the worktree policy. Otherwise,
-only an actual cross-repository dependency justifies leaving a slice pending;
-record the dependency and return point. Final documentation commits still follow
+skipped code/commit actions. Finish that repository's batch, permitted
+checks, due delivery and README review before moving to the next unless
+parallel repository work is authorized. Keep Feature order within each
+repository. Record deferred maintenance delivery and any actual dependency
+with its return point. Final documentation commits still follow
 the selected docs policy.
 
 For single-repository cleanup, investigate the current files and public forms,
