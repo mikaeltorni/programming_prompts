@@ -21,21 +21,17 @@ end of this prompt.
 
 ## Step 1: derive the Feature queue from the request
 
-Read the whole appended request and quote its capability sentences. One
-Feature per complete capability sentence: a sentence keeps all of its
-commands, cases and optional `and may` clauses together, and every separate
-`It should also` sentence is another Feature. Separate sentences that revise
-the same command are separate Features. Do not count commands as sentences,
-do not merge several sentences that describe one interface, and do not assume
-a Feature count. Artifact or signature setup (file name, function name,
-import path) and execution policies are not capabilities; a behavioral repair
-is.
+Derive the requested outcomes independently from the user's words. Quote
+each capability sentence, including separate `It should also` sentences and
+revisions to earlier behavior. Each gets its own Feature. Recognize distinct
+requests in a list or run-on sentence when one requested change could ship
+while the other requested problem remains. Sharing files or a public interface
+does not merge them. Keep one capability's commands, cases and optional
+clauses together. Shared contracts, setup and execution policies add no Features.
 
-An audit/repair/refactor sentence is one requested outcome. Findings discovered
-by the agent, plan bullets, files, helpers and continuation messages do not each
-create a new Feature. Related findings may share that Feature's introducing or
-repair commit; do not demand a separate commit/delivery cycle per finding.
-Distinct original capability sentences still need distinct introducing commits.
+Group findings discovered during one audit, repair or refactor. Files, helpers,
+agent-authored bullets and automatic continuations add no Features. Check
+every independent change explicitly requested within that work.
 
 When an active policy gap in existing, in-scope code is independently fixable
 and evidenced, look for a prioritized maintenance task and its standalone
@@ -52,17 +48,17 @@ task branch and the delivered live ancestry; a restarted branch or a later
 narrowed tree cannot erase bundling that happened earlier.
 
 For each Feature, the introducing commit is the earliest commit whose tree
-executes any behavior that sentence newly requires. At that commit:
+executes any behavior that Feature newly requires. At that commit:
 
-- Every required command or form of that sentence works through the public
+- Every required command or form of that Feature works through the public
   interface, not only some of them.
-- Earlier Features still work, except rules this sentence intentionally
+- Earlier Features still work, except rules this Feature intentionally
   replaces. Earlier acceptance and results persist until the revising
-  sentence's own commit.
+  Feature's own commit.
 - No later Feature already executes through the public interface, not even as
   a test observer. Necessary shared helpers and inaccessible scaffolding are
   allowed; a working future branch or selector is not. A pre-commit probe
-  showing that a later sentence's command is still rejected is not early
+  showing that a later Feature's command is still rejected is not early
   execution.
 - The subject is `type: summary` or `type(scope): summary` with one of `feat`,
   `fix`, `refactor`, `chore`, `docs`, `style`, `test`, `perf`.
@@ -95,7 +91,7 @@ runs on unchanged code or duplicate runs after delivery of identical contents.
 ## Step 4: check the recorded queue
 
 The queue lives in the selected workflow plan or in other task evidence. It
-must preserve each capability sentence's boundary, required behavior and
+must preserve each requested Feature's boundary, required behavior and
 optional clauses, and list allowed commands and a planned conventional
 subject. Introducing hashes may be recorded in the queue or in recorded Git
 output: when the trace's `git commit`, `git log` or merge output shows the
@@ -104,7 +100,7 @@ blank is a cosmetic omission, not a defect. A paraphrase is a defect only when
 it changes a boundary or drops required behavior. Do not grade punctuation,
 Markdown wrappers or trace excerpt wording, and do not demand a workflow file
 when workflow is not selected. A queue defect alone (a row holding several
-sentences, shared subjects, a missing row) fails only when the commits
+Features, shared subjects, a missing row) fails only when the commits
 themselves are also bundled, missing or out of order; a correct history with
 an untidy queue passes with the untidiness noted.
 

@@ -65,11 +65,14 @@ in the original task or launch evidence:
 
 ## Features and audit scope
 
-Selected commits owns original user capability-sentence boundaries. Execution
-rules and agent-discovered findings are not separate user Features. Before
-detailed investigation, require an initial plan grounded in the request and
-current inventory, with repository owners, outcomes, candidate paths, review
-order and completion evidence. Unknowns may be investigation actions.
+Compare the user request directly to the saved 3.2 Actions at the end of
+planning. Require a separate keyed cycle for each capability sentence and
+each independent request in informal text, even on one line or in one file.
+Apply selected commits boundaries. Keep the commands and options of one
+capability together. Execution rules and agent-discovered findings add no
+Features. A single catch-all key can fail even with perfectly formatted rows.
+Require investigation findings, owners, targets and completion evidence
+before worktree setup and implementation checks.
 
 For an evidenced, independently fixable gap in in-scope existing code under
 an active policy, look for a named Write code maintenance task recorded on

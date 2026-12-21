@@ -1,7 +1,7 @@
 ---
 name: commits
 description: >-
-  v0.3.3 — Commit each requested capability separately; batch related findings
+  v0.3.4 — Commit each requested capability separately; batch related findings
   within an audit instead of creating a delivery cycle per finding.
 ---
 
@@ -10,17 +10,21 @@ description: >-
 Selection authorizes local commits and selected worktree delivery. Honor user
 no-commit and no-test instructions. Never push unless asked.
 
-Read the whole request. One complete user sentence stating a new capability is
-one Feature, including each separate `It should also` sentence and sentences
-revising earlier commands. Keep all commands, cases and optional clauses within
-a sentence together. Artifact/signature setup and execution policies are not
-capabilities. Do not anchor on a fixed Feature count.
+Read the whole request and list the changes the user wants to see. Give each
+capability sentence its own Feature, including each separate `It should also`
+sentence and each revision to an earlier command. In informal text, count
+independent requests even when joined by "and", written as bullets or missing
+punctuation. If one requested change can be delivered while another requested
+problem remains, give each its own introducing commit, even in one file.
 
-An audit, repair or refactor sentence describes its requested outcome, not one
-Feature per discovered omission, file, handler, assertion or helper. Collect and
-fix related findings within that Feature. Do not reinterpret agent-authored
-findings, plan bullets or continuation messages as new user capability sentences.
-Distinct original capability sentences still get distinct introducing commits.
+Keep the commands, cases and optional clauses of one capability together.
+For example, adding a search command with optional filters is one Feature.
+Adding search and fixing a crash are separate Features. A shared
+contract, artifact setup and execution instructions add no Features.
+
+Batch findings within a requested audit, repair or refactor. Agent-discovered
+omissions, files, helpers, plan bullets and automatic continuations add no
+Features. Preserve every distinct change the user requested within that work.
 
 Pre-existing gaps in active policies that can be fixed independently within
 the task's scope get their own maintenance task and commit. Record and
@@ -35,7 +39,7 @@ Record the maintenance commit immediately and follow selected worktree rules
 for its later delivery. Committing maintenance does not trigger a merge.
 
 Before implementation record the ordered queue in the selected workflow plan,
-or brief task evidence otherwise: original sentence, allowed behavior and a
+or brief task evidence otherwise: original request text, allowed behavior and a
 unique conventional subject for each Feature. Record actual introducing hashes
 as they happen; Git output is sufficient evidence. Work on the first unfinished
 Feature and complete the whole queue.
@@ -48,7 +52,7 @@ For each Feature:
    use direct checks; explicit no-test instructions skip execution honestly.
 2. Implement this Feature and its necessary integrations. Batch related findings
    before the cumulative relevant run, fix failures and review the diff. Every
-   required form in this sentence must work; earlier behavior remains unless
+   required form in this Feature must work; earlier behavior remains unless
    intentionally revised. Later Features must not become executable yet, even
    as test observers. Inspect pending forms; use a focused public probe only
    where source review leaves their availability uncertain and tests are allowed.

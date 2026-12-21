@@ -9,7 +9,7 @@ prompt_template = "prompt.md"
 
 [[criterion]]
 name = "feature_commits"
-description = "each original capability sentence has its own working conventional introducing commit in order, with a faithful capability queue and checks/code/commit cycle; cosmetic ledger text and unavailable chronology alone are not failures"
+description = "each requested capability has its own working conventional introducing commit in order, with a faithful capability queue and checks/code/commit cycle; cosmetic ledger text and unavailable chronology alone are not failures"
 type = "binary"
 
 [scoring]

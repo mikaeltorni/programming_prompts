@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.47 — Investigate first, plan from evidence and record separate checks,
+  v0.2.48 — Investigate first, plan from evidence and record separate checks,
   code and commit rows for each feature and maintenance task in ACC.
 ---
 
@@ -69,9 +69,11 @@ the commits they identify.
    Mark Investigate complete before starting Plan.
 2. **Plan.** Save and read back a scoped plan based on the investigation. Name
    the owners, findings, intended edit targets and evidence needed to finish.
-   Before marking Plan complete, match each requested capability and scheduled
-   maintenance task to its own coding cycle below. Save the whole known queue
-   before setting up a worktree or starting implementation checks or edits.
+   Save the whole known queue before worktree setup, checks or edits.
+   Before marking Plan complete, reread the user request alongside the saved
+   3.2 Actions. Point to a distinct Feature key and full 3.1/3.2/3.3 group for
+   each requested outcome and scheduled maintenance task. Split bundled rows
+   and add missing groups now, even when they share a file or component.
 3. **Establish worktree.** If the plan calls for codebase edits and the selected
    worktree policy applies, create and verify the editing checkout now. Reuse an
    explicitly assigned or retained checkout. Mark this step skipped for
@@ -82,9 +84,12 @@ Use this sequence whenever workflow is selected. Apply generic launch reminders
 about creating a checkout or filling the workflow tables at the corresponding
 step above. Continue retained work from its first unfinished action.
 
-Selected commits owns feature boundaries. Keep one Feature per original
-capability sentence, including its clauses. Execution rules and discoveries
-inside an audit are part of the requested work.
+Use the selected commits boundaries. Give each capability sentence its own
+Feature. In informal requests, separate independent changes even on one line.
+For example, slow searches and wrong results need separate
+cycles when the user requests both fixes. Keep one capability's commands,
+cases and options together. Execution rules and findings discovered while
+solving one problem stay with it.
 
 ### Schedule pre-existing policy gaps as Write code tasks
 
