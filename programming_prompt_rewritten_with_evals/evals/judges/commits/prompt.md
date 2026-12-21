@@ -24,10 +24,11 @@ end of this prompt.
 Derive the requested outcomes independently from the user's words. Quote
 each capability sentence, including separate `It should also` sentences and
 revisions to earlier behavior. Each gets its own Feature. Recognize distinct
-requests in a list or run-on sentence when one requested change could ship
-while the other requested problem remains. Sharing files or a public interface
-does not merge them. Keep one capability's commands, cases and optional
-clauses together. Shared contracts, setup and execution policies add no Features.
+requests in a list or run-on sentence when the user could use one requested
+action while another is still missing. Check each action's observable result
+separately, even in the same window, handler or file. Keep the commands,
+cases and optional clauses of one capability together. Shared contracts, setup and
+execution policies add no Features.
 
 Group findings discovered during one audit, repair or refactor. Files, helpers,
 agent-authored bullets and automatic continuations add no Features. Check

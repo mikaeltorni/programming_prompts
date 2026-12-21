@@ -1,7 +1,7 @@
 ---
 name: commits
 description: >-
-  v0.3.5 — Commit each requested capability separately; batch related findings
+  v0.3.6 — Commit each requested capability separately; batch related findings
   within an audit instead of creating a delivery cycle per finding.
 ---
 
@@ -10,17 +10,17 @@ description: >-
 Selection authorizes local commits and selected worktree delivery. Honor user
 no-commit and no-test instructions. Never push unless asked.
 
-Read the whole request and list the changes the user wants to see. Give each
-capability sentence its own Feature, including each separate `It should also`
-sentence and each revision to an earlier command. In informal text, count
-independent requests even when joined by "and", written as bullets or missing
-punctuation. If one requested change can be delivered while another requested
-problem remains, give each its own introducing commit, even in one file.
+Identify each requested action and what the user can observe when it works.
+Each capability sentence gets its own Feature and introducing commit, including
+each separate `It should also` sentence and revisions to earlier commands.
+Split independent requests in bullets or informal text even on one line.
+If the user could use one requested action while another is still missing,
+commit them separately, even in the same window, handler or file.
 
-Keep the commands, cases and optional clauses of one capability together.
-For example, adding a search command with optional filters is one Feature.
-Adding search and fixing a crash are separate Features. A shared
-contract, artifact setup and execution instructions add no Features.
+For example, sorting a list and exporting it can ship independently. The
+sort directions, options and input cases of a single sort command stay
+together. Keep all commands specified as forms of one capability together.
+Shared contracts, artifact setup and execution instructions add no Features.
 
 Batch findings within a requested audit, repair or refactor. Agent-discovered
 omissions, files, helpers, plan bullets and automatic continuations add no
