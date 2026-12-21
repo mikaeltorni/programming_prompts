@@ -426,10 +426,13 @@ codebase edits and the selected worktree policy applies. Then complete each
 Feature's checks, code, commit and delivery before writing documentation.
 Selected companion policies add their contracts. See the
 [workflow policy](programming_prompt_rewritten_with_evals/prompts/programming-skills/workflow/SKILL.md).
-With `commits`, each complete capability sentence defines one Feature, keeping
-its commands and optional clauses together. Findings discovered during an audit
-belong to that requested Feature: they do not each start another cycle. Finish
-the entire queue.
+Give each capability sentence a separate Feature. Split independent requests
+even when they share a line or component. For example, “fix search speed and
+correct the result order” gets a cycle for each fix. A search command and
+its optional filters stay together. Findings discovered during an audit stay
+with that audit. Before leaving Plan, match every requested outcome to its
+own set of checks, code and commit rows. With `commits` selected, each Feature
+has a distinct introducing commit.
 
 When an active policy exposes an independently fixable gap in existing code,
 add a Write code maintenance task and commit it early. Missing comments and
@@ -453,9 +456,15 @@ Multi-repository work keeps one ordered repository queue in the launch plan,
 with separate scoped tasks, retained checkouts, review inventory, checks or
 exceptions, delivery and documentation status per repository. Use repository-qualified
 Feature keys for each owner's 3.1/3.2/3.3 slice of the original capability. Finish
-the planned repository batch and affected README review before moving on; a real
-cross-repository dependency records a return point. Final documentation commits
-still follow the selected docs policy.
+each repository and its README review in order unless parallel work is
+authorized. Record a return point for cross-repository dependencies.
+
+When delegating implementation, the parent saves the cycles before assigning
+work. It alone updates the shared plan. Subagents report results for each
+assigned key. A worker covering several Features keeps their checks, edits
+and hashes separate. Workers contributing to the same Feature in one repository
+share a key. The parent forwards changed requirements to affected workers and
+checks returned work against the latest request.
 
 Large audits partition inventory into named subsystems with review checkpoints.
 Collect related findings and deliver coherent batches. Investigation ends with
@@ -500,11 +509,18 @@ in the second cycle. Read the first unfinished step and record results and hashe
 Complete due delivery before advancing. Record deferred maintenance delivery
 with the completed commit step.
 
-When an idle prompt starts an ACC turn, the agent fills the newly assigned
-file and consults the adjacent `*.previous.md` archive when earlier context
-is needed. During active work, the agent incorporates follow-ups in the
-current plan and preserves its progress. Automatic continuation and recovery
-reuse the current plan and resume its first unfinished action.
+Read the assigned plan on every turn. An idle prompt with a blank assignment
+starts fresh tables, with earlier context in the adjacent `*.previous.md`
+archive. Recovery resumes the first unfinished action in the retained checkout.
+
+During active work, record each follow-up immediately in the current plan.
+A new capability or a requested revision to committed work gets a fresh key
+and all three coding rows, even during delivery or documentation. Reopen
+affected phases, finish the new cycles and then revisit documentation.
+A clarification to unfinished work updates its existing rows. Preserve
+prior evidence and hashes, mark cancelled work skipped with a reason and
+keep a single microstep active. Questions and plain continuations add no
+coding work. Check the latest requests again before each commit and handoff.
 
 Keep the plan and its archives outside the source checkout. Stage code and
 checks by explicit path, then record the actual new HEAD in the plan after
@@ -521,24 +537,10 @@ that action with a reason. Skip both actions when docs is unselected. An already
 record its inspection and skip the unnecessary commit. ACC shows these actions
 in Todo/Completed and the active docs caption, so the docs commit remains visible
 while pending and running.
-Read the authoritative saved plan at the start of **every turn**, including
-explicit continue/resume, automatic goal continuation, reboot or context recovery,
-questions, status requests and approval replies. A continuation resumes the
-first unfinished microstep in the retained checkout and preserves completed
-evidence and hashes. Keep only one microstep active. A status question adds no
-implementation authorization and does not cancel an already active goal; a
-completed response does not complete an unfinished task. ACC owns a separate
-indicator for question/continuation activity, so no extra agent-authored question table is
-required. A distinct implementation task after completion archives the old plan;
-questions and continuations retain it.
 
-Implementation follow-ups update this plan, preserving unfinished work or
-archiving a completed plan beside it. Reuse the verified task checkout.
-During an active turn, reread the assigned plan when a user message arrives.
-Add new evidence about the current task to its active row and preserve earlier
-evidence, the current status, and the checkout. Answer a status-only question
-without editing the plan. Add implementation work to the existing queue at the
-assigned path.
+ACC displays question and continuation activity separately. Record a question
+during active work in the relevant Evidence cell. For a status-only request
+about a retained plan, answer from its existing evidence.
 
 Agent Command Center consumes this schema for its progress display. For
 multi-repository work, use `repository/feature` as the Feature key and list
@@ -1155,10 +1157,10 @@ The testing judge inspects recorded execution; it does not run or edit submissio
 The new single-criterion detail schema differs from historical expanded testing
 results; do not claim direct per-criterion comparability or rescore old archives.
 
-Testing completes each behavior sentence's saved checks → baseline → implementation
-→ cumulative pass before saving the next sentence's checks. Commands joined in one
-sentence stay together. Saving every capability's checks up front is a bundled
-cycle; a baseline failing on the current missing behavior is expected.
+Testing completes each Feature's saved checks → baseline → implementation
+→ cumulative pass before saving the next Feature's checks. Commands belonging
+to one capability stay together. Saving every capability's checks up front
+bundles the cycles. A baseline failure on the current missing behavior is expected.
 
 Mutable rejection checks establish state through successful public mutations and
 immediately assert public values and required history inside each rejection loop.
