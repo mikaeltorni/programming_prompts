@@ -488,9 +488,15 @@ five `Tasks` rows with Investigate active and Plan pending. Draft and read back
 the plan after investigation and before worktree setup or Feature checks.
 The tracker displays Investigate, Plan, Establish worktree, Write code, and
 Write documentation in that order. The `Microsteps` columns are Step, Phase,
-Feature, Stage, Action, Status, and Evidence. Each Feature or maintenance task
-has consecutive 3.1, 3.2, 3.3 stage IDs. ACC displays the first Feature as
-4.1, 4.2, and 4.3. Read the first unfinished step and record actual results and hashes.
+Feature, Stage, Action, Status, and Evidence. Keep one Write code row in
+`Tasks`. In `Microsteps`, give each Feature or maintenance task a distinct key
+and three consecutive rows for checks (3.1), code (3.2) and commit (3.3).
+Read back each group. ACC skips rows with an extra cell between Stage and
+Action, a missing Feature key or combined stages.
+
+The progress bar groups all coding cycles into one three-part block.
+The label identifies the current cycle. For example, 5.2 means implementation
+in the second cycle. Read the first unfinished step and record results and hashes.
 Complete due delivery before advancing. Record deferred maintenance delivery
 with the completed commit step.
 
