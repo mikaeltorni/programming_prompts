@@ -133,7 +133,7 @@ order and stop at the first failure; record that gate as the reason.
 ### Reading the notes store
 
 On this machine the notes store is the JSON document the
-`phrase_automation` notes app owns (`PHRASE_AUTOMATION_NOTES_FILE`, default
+`phrase_automation` notes app owns (`KBW_NOTES_FILE`, default
 `~/projects/notes/notes.json`). Its collections carry the lifecycle:
 `current_notes`, `in_progress_notes`, `blocked_notes`, `scheduled_notes` and
 `used_notes` are living work; `done_notes` is finished work; a note with
@@ -232,7 +232,7 @@ git -C "$REPO" rev-list --count "$PRIMARY..$BRANCH"
 tmux list-windows -a -F '#{window_name}'
 
 # G6 — referenced by living work? (read-only)
-rg --fixed-strings "$WT_NAME" "${PHRASE_AUTOMATION_NOTES_FILE:-$HOME/projects/notes/notes.json}"
+rg --fixed-strings "$WT_NAME" "${KBW_NOTES_FILE:-$HOME/projects/notes/notes.json}"
 ```
 
 Prefer `rg` over `grep` for searching, and prefer porcelain/plumbing Git output
