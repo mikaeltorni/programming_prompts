@@ -1,7 +1,7 @@
 ---
 name: commits
 description: >-
-  v0.3.4 — Commit each requested capability separately; batch related findings
+  v0.3.5 — Commit each requested capability separately; batch related findings
   within an audit instead of creating a delivery cycle per finding.
 ---
 
@@ -43,6 +43,13 @@ or brief task evidence otherwise: original request text, allowed behavior and a
 unique conventional subject for each Feature. Record actual introducing hashes
 as they happen; Git output is sufficient evidence. Work on the first unfinished
 Feature and complete the whole queue.
+
+Recheck the queue on every user follow-up, including during commit, delivery
+or documentation. Queue each added capability and each requested change to
+committed or delivered behavior for its own cycle and commit. Keep the current commit
+scoped to its Feature. A clarification or replacement of unfinished work
+updates that Feature. Preserve earlier hashes and skip superseded pending
+work. Questions and plain resumes add no Features.
 
 For each Feature:
 

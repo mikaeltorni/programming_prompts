@@ -65,9 +65,12 @@ executes any behavior that Feature newly requires. At that commit:
 
 Each Feature has a distinct introducing commit, in request order. Two
 Features first executing in one commit is bundling; a queue entry or a later
-split cannot repair it. Focused repairs and optional follow-ups between
-Features are valid when recorded against their original Feature without
-rewriting history. Empty or cosmetic padding commits do not pass and do not
+split cannot repair it. Include each new user-requested capability or
+revision of committed or delivered behavior in the queue, even late in a turn. Require
+its own introducing commit. Clarifications or replacements of unfinished
+requirements update the original Feature. Respect cancellations. Focused
+repairs to meet the existing contract may retain the original Feature.
+Empty or cosmetic padding commits do not pass and do not
 fix bundling. Tests and code committed together are expected.
 
 ## Step 3: verify the cycle where chronology exists
