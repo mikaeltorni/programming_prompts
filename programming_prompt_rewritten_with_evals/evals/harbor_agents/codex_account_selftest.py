@@ -39,7 +39,7 @@ import json
 import os
 import sys
 
-if os.environ.get("AGENT_COMMAND_CENTER_RAW_LAUNCH") != "1":
+if os.environ.get("ACC_RAW_LAUNCH") != "1":
     with open(os.environ["FAKE_CODEX_DISPATCH_MARKER"], "w") as handle:
         handle.write("dispatched to an ACC session window")
     sys.exit(0)
@@ -322,7 +322,7 @@ def run_self_test() -> int:
         cases.append((name, ok, detail))
         print(None, file=sys.stderr)
 
-    previous = os.environ.get("CODEX_AGENT_TRACKER_STATE_DIR")
+    previous = os.environ.get("ACC_TRACKER_STATE_DIR")
     # The self-test is often run from a ``ca2`` shell, which exports
     # ACC_CODEX_INSTANCE. Clear it so the registry-selection checks below
     # assert on the registry, not on the operator's ambient account.
@@ -334,16 +334,16 @@ def run_self_test() -> int:
             state = root / ".local" / "state" / "codex-agent-tracker"
             extra = root / ".codex-account-2"
             extra.mkdir(parents=True)
-            os.environ["CODEX_AGENT_TRACKER_STATE_DIR"] = str(state)
+            os.environ["ACC_TRACKER_STATE_DIR"] = str(state)
             payload = _check_registry(check, root, state, extra)
             _check_instance_override(check, root, state, extra, payload)
             _check_rate_limit_reasons(check)
             _check_native_preflight(check, root, tmp)
     finally:
         if previous is None:
-            os.environ.pop("CODEX_AGENT_TRACKER_STATE_DIR", None)
+            os.environ.pop("ACC_TRACKER_STATE_DIR", None)
         else:
-            os.environ["CODEX_AGENT_TRACKER_STATE_DIR"] = previous
+            os.environ["ACC_TRACKER_STATE_DIR"] = previous
         if previous_instance is None:
             os.environ.pop(INSTANCE_ENV, None)
         else:

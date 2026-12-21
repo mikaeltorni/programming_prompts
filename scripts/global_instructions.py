@@ -233,7 +233,7 @@ def main(argv: list[str] | None = None) -> int:
     """Build a native file or a Harbor transport bundle with explicit selection."""
     parser = argparse.ArgumentParser(description=__doc__)
     checkout = Path(__file__).resolve().parents[1]
-    default_root = os.environ.get("PROGRAMMING_PROMPTS_DIR") or (checkout if (checkout / "skills").is_dir() else Path.home() / "projects/programming_prompts")
+    default_root = os.environ.get("PP_DIR") or (checkout if (checkout / "skills").is_dir() else Path.home() / "projects/programming_prompts")
     parser.add_argument("--source-root", type=Path, default=Path(default_root))
     parser.add_argument("--skills", help="comma-separated skill names; empty selects none")
     parser.add_argument("--list", action="store_true", help="list family-qualified source names")

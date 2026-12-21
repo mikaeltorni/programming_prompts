@@ -54,8 +54,8 @@ PREFLIGHT_TIMEOUT_SECONDS = 15.0
 # inert on machines without ACC, so the benchmark keeps running in the terminal
 # it was started from.
 NATIVE_CODEX_ENV = {
-    "AGENT_COMMAND_CENTER_RAW_LAUNCH": "1",
-    "CODEX_AGENT_SKIP_TRACKER": "1",
+    "ACC_RAW_LAUNCH": "1",
+    "ACC_SKIP_TRACKER": "1",
     "ATTS_SUPPRESS_ANNOUNCEMENTS": "1",
 }
 
@@ -300,10 +300,10 @@ def tracker_state_dir(home: Path | None = None) -> Path:
 
     Returns: Directory that should contain ``codex-instances.json``.
     """
-    override = (os.environ.get("CODEX_AGENT_TRACKER_STATE_DIR") or "").strip()
+    override = (os.environ.get("ACC_TRACKER_STATE_DIR") or "").strip()
     if override:
         return Path(override)
-    preferred = (os.environ.get("AGENT_COMMAND_CENTER_STATE_DIR") or "").strip()
+    preferred = (os.environ.get("ACC_STATE_DIR") or "").strip()
     if preferred:
         return Path(preferred)
     root = home or Path.home()

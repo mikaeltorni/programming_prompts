@@ -321,7 +321,7 @@ def _check_tracker_env(check) -> None:
     print(f"check={check}", file=sys.stderr)
     import os
     import tempfile
-    previous = os.environ.get("CODEX_AGENT_TRACKER_STATE_DIR")
+    previous = os.environ.get("ACC_TRACKER_STATE_DIR")
     try:
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp) / "tracker"
@@ -341,7 +341,7 @@ def _check_tracker_env(check) -> None:
                 ),
                 encoding="utf-8",
             )
-            os.environ["CODEX_AGENT_TRACKER_STATE_DIR"] = str(state)
+            os.environ["ACC_TRACKER_STATE_DIR"] = str(state)
             (extra / "models_cache.json").write_text('{"models": []}')
             serialized = json.loads(
                 mounts_json("codex", home=extra.parent, network_mode="private")
@@ -365,9 +365,9 @@ def _check_tracker_env(check) -> None:
             )
     finally:
         if previous is None:
-            os.environ.pop("CODEX_AGENT_TRACKER_STATE_DIR", None)
+            os.environ.pop("ACC_TRACKER_STATE_DIR", None)
         else:
-            os.environ["CODEX_AGENT_TRACKER_STATE_DIR"] = previous
+            os.environ["ACC_TRACKER_STATE_DIR"] = previous
     print(None, file=sys.stderr)
 
 
