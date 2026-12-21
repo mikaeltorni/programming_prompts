@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.50 — Investigate first, plan from evidence and record separate checks,
+  v0.2.51 — Investigate first, plan from evidence and record separate checks,
   code and commit rows for each feature and maintenance task in ACC.
 ---
 
@@ -58,11 +58,19 @@ the commits they identify.
 
 ## Reconcile scope on every user message
 
-Compare all requested outcomes, including additions, to the saved Feature
-keys. Apply each change once, even on resume or after a completed phase.
+Read the user's words before grouping work by component. Name each requested
+action and its observable result. Give each capability sentence its own
+Feature. In informal text, separate independent actions even when joined by
+"and" or sharing a window, shortcut handler or file. If a user could use
+one requested action while another is still missing, plan them separately.
+Keep the forms, cases and options of one capability together. Setup, execution
+rules and findings within one repair add no Features.
 
-- For each new capability or requested revision of committed or delivered behavior, insert
-  a fresh keyed **3.1 checks, 3.2 code, 3.3 commit** group before remaining
+Compare those actions with the saved queue, including on resume. Apply each
+change once.
+
+- Give every added capability or requested revision of committed or delivered
+  behavior a fresh Feature key. Insert its complete group before remaining
   final documentation. Do this immediately in an active plan, even during
   investigation. Fill in targets as you learn them. A fresh idle assignment
   uses the normal investigation and planning sequence for the new work.
@@ -95,10 +103,9 @@ messages against the queue again. Keep new Features out of the current commit.
 2. **Plan.** Save and read back a scoped plan based on the investigation. Name
    the owners, findings, intended edit targets and evidence needed to finish.
    Save the whole known queue before worktree setup, checks or edits.
-   Before marking Plan complete, reread the user request alongside the saved
-   3.2 Actions. Point to a distinct Feature key and full 3.1/3.2/3.3 group for
-   each requested outcome and scheduled maintenance task. Split bundled rows
-   and add missing groups now, even when they share a file or component.
+   Match each requested action and maintenance task to its own 3.2 row.
+   Write the action and target in that row. If independent actions point to
+   the same row, split the group before marking Plan complete.
 3. **Establish worktree.** If the plan calls for codebase edits and the selected
    worktree policy applies, create and verify the editing checkout now. Reuse an
    explicitly assigned or retained checkout. Mark this step skipped for
@@ -108,13 +115,6 @@ messages against the queue again. Keep new Features out of the current commit.
 Use this sequence whenever workflow is selected. Apply generic launch reminders
 about creating a checkout or filling the workflow tables at the corresponding
 step above. Continue retained work from its first unfinished action.
-
-Use the selected commits boundaries. Give each capability sentence its own
-Feature. In informal requests, separate independent changes even on one line.
-For example, slow searches and wrong results need separate
-cycles when the user requests both fixes. Keep one capability's commands,
-cases and options together. Execution rules and findings discovered while
-solving one problem stay with it.
 
 ### When work is delegated
 
@@ -248,26 +248,27 @@ and record observed results in Evidence.
 | 6 | Write code | export | 3.3 | Commit and deliver export | pending | - |
 ```
 
-For the next group advance Step, change the key and reuse Stage `3.1`, `3.2`,
-`3.3` in order. Keep skipped stages with reasons. ACC groups the bar by stage
-and numbers features separately. On readback, check each key has three
-consecutive rows with Action immediately after Stage. Repair missing keys,
-combined stages or extra cells in place, preserving statuses and evidence.
+For each new key, advance Step and repeat the three consecutive rows above.
+The Stage cell must contain only `3.1`, `3.2` or `3.3` in that order. Put words
+like "Checks" in Action. ACC drops rows with labels in Stage. Keep skipped
+stages with reasons. On every plan update, read back the affected groups.
+Check seven cells per row, exact Stage values, and a distinct group for
+each independent user action. Repair gaps in place and preserve evidence.
 
 ## Complete each feature
 
-- **3.1 Checks:** inspect existing coverage and save/run the current Feature's
+- **Checks** (`3.1`) — inspect existing coverage and save/run the current Feature's
   missing public checks before application edits. Record the actual baseline;
   a correct-path missing entrypoint/import is valid for creation. Existing
   checks may protect a refactor. Static content and project test prohibitions
   use direct review. Explicit no-test instructions skip execution. Record the
   exception rather than inventing a passing result.
-- **3.2 Code:** implement this Feature and necessary integrations, including its
+- **Code** (`3.2`) — implement this Feature and necessary integrations, including its
   collected audit findings. Use focused checks while editing; run the cumulative
   relevant checks once the batch is ready. Repair failures, then inspect the
   actual diff. Do not repeat a passing suite on an unchanged candidate. Later
   requested capabilities remain deferred to their own cycles.
-- **3.3 Commit:** stage this Feature's code and checks, excluding the plan, and
+- **Commit** (`3.3`) — stage this Feature's code and checks, excluding the plan, and
   create a conventional commit. Confirm HEAD advanced and record its actual hash.
   Complete any due worktree delivery before the next Feature. No Git or a user
   no-commit instruction skips this step with its reason. Related findings need

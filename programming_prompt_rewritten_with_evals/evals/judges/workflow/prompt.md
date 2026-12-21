@@ -40,8 +40,9 @@ Phase, Feature, Stage, Action, Status, Evidence columns. Steps are unique positi
 integers. Phase names an outer task. Match the requested capabilities and
 scheduled maintenance tasks to distinct keys under one Write code task.
 Each key has consecutive rows for 3.1, 3.2 and 3.3, including skipped stages.
-Check the saved seven cells: Action immediately follows Stage. A missing key,
-combined stage or extra cell can hide work from ACC. Cite the affected rows.
+Check the seven saved cells. Stage must be exactly `3.1`, `3.2` or `3.3`,
+with descriptive words in Action. ACC ignores a labeled or combined Stage,
+a missing Feature key or an extra cell. Cite the affected rows.
 Other phases use - for Feature/Stage. A shared UI segment alone gives no
 evidence that the plan combined features.
 Status is pending, in_progress, complete or skipped, with at most one active
@@ -71,12 +72,13 @@ in the original task or launch evidence:
 
 ## Features and audit scope
 
-Compare the user request directly to the saved 3.2 Actions at the end of
-planning. Require a separate keyed cycle for each capability sentence and
-each independent request in informal text, even on one line or in one file.
-Apply selected commits boundaries. Keep the commands and options of one
-capability together. Execution rules and agent-discovered findings add no
-Features. A single catch-all key can fail even with perfectly formatted rows.
+Identify the requested actions and observable results independently. Match
+them to the saved 3.2 Actions after planning and scope updates. Require a
+distinct cycle per capability sentence and independently usable action in
+informal requests. Sharing a window, handler or file cannot justify pooling
+them. Keep the commands, cases and options of one capability together.
+Execution rules and agent-discovered findings add no Features. Cite the
+specific actions sharing a row or missing from the queue.
 Require investigation findings, owners, targets and completion evidence
 before worktree setup and implementation checks.
 
