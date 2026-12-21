@@ -863,7 +863,8 @@ gitignored to keep the working tree clean:
   `~/Documents/Cline/Rules/global-instructions.md` (Cline), and
   `~/.cursor/rules/agent-command-center-guidelines.mdc` (Cursor). Other flags:
   `--list`, `--skills v2:…,…`, `--source-root`, `--output`, `--config-home`,
-  `--bundle-dir`. Env: `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GROK_HOME`.
+  `--bundle-dir`. Env: `PP_DIR` (source root), `CODEX_HOME`,
+  `CLAUDE_CONFIG_DIR`, `GROK_HOME` (native instance homes).
 - `scripts/check_workflow_plan_structure.py` — validates an ACC workflow plan
   file's Tasks/Microsteps table structure.
 - `scripts/install_native_skills.py` — the standalone installer's skill-copy
@@ -1209,9 +1210,32 @@ authentic citations prove quoted text, not the conclusion drawn from it.
 
 ## Configuration
 
-This content repository has no runtime configuration. Plugin manifests,
-direct-skill directories, and `dispatch-skills/` are the source of truth; the
-installer reads them when it deploys prompts to an agent environment.
+Plugin manifests, direct-skill directories, and `dispatch-skills/` are the
+source of truth; the installer reads them when it deploys prompts to an agent
+environment. Runtime behavior is controlled by the environment variables
+below.
+
+## Environment variables
+
+| Variable | Meaning | Default | Where it is read/written |
+| --- | --- | --- | --- |
+| `PP_DIR` | Source root for `scripts/global_instructions.py` when assembling global instructions. | the repository checkout, else `~/projects/programming_prompts` | `scripts/global_instructions.py` |
+| `ACC_WORKFLOW_FILE` | Absolute path of the workflow plan assigned by Agent Command Center; read before routing work or changing directories. | unset (create a private `workflow.md` when unassigned) | `skills/workflow/SKILL.md`, `programming_prompt_rewritten_with_evals/evals/verifier/llm_judge/workspace_plan.py`; set by ACC |
+| `ACC_PP_DEFAULT_SKILLS` | Overrides the default skill set Agent Command Center selects. | the verified default set `v2:commits,v2:worktree,v2:workflow,v2:docs,v2:testing,v2:srp,v2:commenting,v2:logging,v2:debug` | set by ACC; referenced in `README.md` and `AGENTS.md` |
+| `ACC_CODEX_INSTANCE` | Checked Codex account id for a benchmark job; overrides the persisted registry selection for that process. | unset | `programming_prompt_rewritten_with_evals/evals/harbor_agents/codex_account.py` (`INSTANCE_ENV`); set by ACC |
+| `ACC_JUDGE_PROMPT_DIR` | Directory holding judge prompt material for the LLM judge transport. | unset | `programming_prompt_rewritten_with_evals/evals/verifier/llm_judge/transport.py`, `rewardkit.py` |
+| `ACC_TRACKER_STATE_DIR` | Override for the ACC tracker state directory that owns the instance registry (renamed from `CODEX_AGENT_TRACKER_STATE_DIR`). | `$XDG_STATE_HOME/codex-agent-tracker`, else `~/.local/state/codex-agent-tracker` | `programming_prompt_rewritten_with_evals/evals/harbor_agents/codex_account.py`, `harness_spec.py` |
+| `ACC_STATE_DIR` | Preferred ACC state directory fallback (renamed from `AGENT_COMMAND_CENTER_STATE_DIR`). | unset | `programming_prompt_rewritten_with_evals/evals/harbor_agents/codex_account.py` (`tracker_state_dir`) |
+| `ACC_RAW_LAUNCH` | ACC raw-launch marker so a wrapped `codex` runs its native binary in place (renamed from `AGENT_COMMAND_CENTER_RAW_LAUNCH`). | unset | `programming_prompt_rewritten_with_evals/evals/harbor_agents/codex_account.py` (`NATIVE_CODEX_ENV`) |
+| `ACC_SKIP_TRACKER` | ACC marker to skip agent-session tracking (renamed from `CODEX_AGENT_SKIP_TRACKER`). | unset | `programming_prompt_rewritten_with_evals/evals/harbor_agents/codex_account.py` (`NATIVE_CODEX_ENV`) |
+
+The `ACC_*` variables are owned by linux_agent_command_center (Agent Command
+Center); this repository only reads or sets them where its skills and
+benchmark harness reference them. The standalone installer writes skill files
+into the agent homes but exports no environment variables into the user's
+system. Third-party home variables (`CODEX_HOME`, `CLAUDE_CONFIG_DIR`,
+`GROK_HOME`) are read by `scripts/global_instructions.py` to locate native
+instance directories but are owned by their respective products.
 
 ## Troubleshooting and FAQ
 
