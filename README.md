@@ -426,13 +426,13 @@ codebase edits and the selected worktree policy applies. Then complete each
 Feature's checks, code, commit and delivery before writing documentation.
 Selected companion policies add their contracts. See the
 [workflow policy](programming_prompt_rewritten_with_evals/prompts/programming-skills/workflow/SKILL.md).
-Give each capability sentence a separate Feature. Split independent requests
-even when they share a line or component. For example, “fix search speed and
-correct the result order” gets a cycle for each fix. A search command and
-its optional filters stay together. Findings discovered during an audit stay
-with that audit. Before leaving Plan, match every requested outcome to its
-own set of checks, code and commit rows. With `commits` selected, each Feature
-has a distinct introducing commit.
+Give each capability sentence a separate Feature. If someone could use one
+requested action while another is still missing, plan them separately, even
+when they share a line or window. For example, sorting a list and exporting
+it get separate cycles. Sort directions and input cases stay together.
+Keep audit findings with the audit. Before leaving Plan, match each requested
+outcome to its own checks, code and commit rows. With `commits` selected,
+each Feature has a distinct introducing commit.
 
 When an active policy exposes an independently fixable gap in existing code,
 add a Write code maintenance task and commit it early. Missing comments and
@@ -499,9 +499,11 @@ The tracker displays Investigate, Plan, Establish worktree, Write code, and
 Write documentation in that order. The `Microsteps` columns are Step, Phase,
 Feature, Stage, Action, Status, and Evidence. Keep one Write code row in
 `Tasks`. In `Microsteps`, give each Feature or maintenance task a distinct key
-and three consecutive rows for checks (3.1), code (3.2) and commit (3.3).
-Read back each group. ACC skips rows with an extra cell between Stage and
-Action, a missing Feature key or combined stages.
+and three consecutive rows for checks, code and commit. Use exactly `3.1`,
+`3.2` and `3.3` in Stage. Put the description in Action. ACC skips rows with
+labels such as `3.1 Checks` in Stage, an extra cell between Stage and Action,
+a missing Feature key or combined stages. Read back each group and check
+that every independent request has its own key.
 
 The progress bar groups all coding cycles into one three-part block.
 The label identifies the current cycle. For example, 5.2 means implementation
