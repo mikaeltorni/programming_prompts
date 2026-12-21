@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.48 — Investigate first, plan from evidence and record separate checks,
+  v0.2.49 — Investigate first, plan from evidence and record separate checks,
   code and commit rows for each feature and maintenance task in ACC.
 ---
 
@@ -20,13 +20,11 @@ If the file is empty and the user refers to earlier work, find and read the
 archive before asking for any missing context. In a shell, list it with
 `ls -t -- "${ACC_WORKFLOW_FILE%.md}".*.previous.md` and read the relevant result.
 
-- **Active follow-up.** When the message is delivered during an ongoing turn,
-  immediately edit the same file. Append a short description of the message
-  to the active action's Evidence cell. Use a relevant action if none is
-  active. Extend the queue for changed requirements. Keep earlier work and
-  the current checkout. A question during work still requires this edit
-  before you answer. The latest sibling `.request.json` can confirm steering
-  when its `steering` field is true.
+- **Active follow-up.** On receipt, reread the same plan. Briefly summarize the message
+  in the active or relevant row's Evidence and reconcile scope below before
+  continuing or answering, even while waiting for a command. Keep the checkout
+  and earlier work. A sibling `.request.json` with `steering` true confirms
+  active delivery. A user need not say "new task" or request a plan update.
 - **New prompt from idle.** ACC opens an empty file and archives the previous
   plan beside it as `*.previous.md`. Even for a follow-up in the same conversation,
   save and read back the initial tables with Investigate active before searching
@@ -36,7 +34,7 @@ archive before asking for any missing context. In a shell, list it with
   needs, then record one Plan action and skip inapplicable phases. Carry
   forward unfinished actions, checkout details and evidence on explicit resume.
 - **Automatic continuation, recovery or approval reply.** Read the retained
-  plan and continue its first unfinished action in the same checkout. When a
+  plan, reconcile new instructions and resume in the same checkout. When a
   retained-plan question asks only for status, read it and answer that question.
 
 Use a file tool to save and read back the required edit before the final
@@ -48,14 +46,37 @@ work to another repository. ACC stores it in external tracker state. Read the
 launch directory, resolve a linked checkout to its original live root, and
 track each implementation repository's live checkout and task worktree.
 
-Use the actual plan to answer questions about it. A question adds no
-implementation authorization.
-
 Without an ACC assignment, use `workflow.md` in a private directory created
 with `mktemp -d /tmp/acc-workflow.XXXXXXXX` for a new task and retain it for
 continuations. Create the parent directory if needed and keep plans and archives
 outside source checkouts. Record hashes after committing and keep them out of
 the commits they identify.
+
+## Reconcile scope on every user message
+
+Compare all requested outcomes, including additions, to the saved Feature
+keys. Apply each change once, even on resume or after a completed phase.
+
+- For each new capability or requested revision of committed or delivered behavior, insert
+  a fresh keyed **3.1 checks, 3.2 code, 3.3 commit** group before remaining
+  final documentation. Do this immediately in an active plan, even during
+  investigation. Fill in targets as you learn them. A fresh idle assignment
+  uses the normal investigation and planning sequence for the new work.
+  An Evidence note, reused completed key or lone 3.2 row is insufficient.
+- A clarification or replacement of an unfinished requirement updates its
+  existing group. Reopen affected checks or implementation if invalidated.
+  Mark cancelled pending work skipped with the reason. Preserve prior
+  evidence, hashes and unrelated progress. A question, new evidence about
+  the same defect or a plain continuation adds no implementation scope.
+- Keep unaffected work in progress. For added work, reopen any required
+  skipped setup and return completed or skipped Write code to pending or in_progress.
+  If already documenting or handing off, pause documentation, finish the
+  added cycles, then revisit affected docs. Keep completed documentation
+  history and schedule fresh actions where needed. Keep one microstep active.
+
+Save and read back changed rows and outer statuses before resuming the first
+unfinished action. Before each commit and final reply, check the latest user
+messages against the queue again. Keep new Features out of the current commit.
 
 ## Investigate, plan, then set up a worktree when needed
 
@@ -235,7 +256,7 @@ combined stages or extra cells in place, preserving statuses and evidence.
 Update the responsible row at meaningful stage transitions and read back the
 changed cells. Keep investigations, findings and command results inside that
 row's evidence or inventory; do not append another triplet for each discovery,
-command or goal continuation. Read only the active rows and relevant inventory
+command or automatic continuation. Read only the active rows and relevant inventory
 when updating a large plan; avoid repeatedly dumping its full history.
 
 ## Documentation and handoff
@@ -249,6 +270,6 @@ no Git or a user no-commit instruction skips only its commit with the reason.
 After all requested Feature cycles finish, mark Write code complete, then update
 the README if needed. Existing accurate documentation needs no cosmetic edit or
 empty commit. Record that inspection and skip a needless docs commit. Before
-handoff reconcile the original request, inventory, delivered files, actual hashes
+handoff reconcile the current scope, inventory, delivered files, actual hashes
 and all applicable rows. State verification limits. Complete the task when this
 evidence proves the requested result; do not manufacture new work to keep auditing.

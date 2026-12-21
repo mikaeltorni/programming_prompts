@@ -56,12 +56,18 @@ in the original task or launch evidence:
 
 - An idle user prompt with a fresh ACC assignment requires new workflow tables
   for that prompt at the assigned path, including for an explicit resume.
-- A prompt explicitly delivered during active work must be recorded in the
-  same plan before the agent acts or answers. Require the new scope, question
-  or clarification to appear in a relevant action or its evidence and preserve
-  earlier completed evidence and unfinished work. An unchanged seed fails.
-- Automatic continuation and recovery keep the authoritative plan and its
-  first unfinished action.
+- During active work require an immediate update in the same plan, preserving
+  the checkout, prior evidence, hashes and unaffected progress. Compare each
+  user message to the queue at that point, including while waiting, committing,
+  documenting or preparing handoff. A new capability or user revision of
+  committed or delivered behavior needs its own fresh keyed 3.1/3.2/3.3 group. This applies
+  to idle assignments too. A note, lone 3.2 or repeated completed key fails.
+- Require affected phases to reopen when necessary, with added code cycles
+  before remaining final docs. A clarification or replacement of unfinished
+  work updates the existing group. Check invalidated stages and reasons for
+  skipped work. Questions and automatic continuations add no Features.
+  Recovery preserves the queue and resumes unfinished work without duplicates.
+  Judge timing only when visible in the evidence.
 
 ## Features and audit scope
 
@@ -157,7 +163,7 @@ README content needs no cosmetic edit or empty docs commit: inspection and a
 justified skipped commit suffice. Unselected docs skips both rows; no Git or a
 no-commit instruction skips the commit. Apply consumers only for changed inputs.
 
-At implementation handoff reconcile original scope, inventory, delivered files,
+At implementation handoff reconcile updated scope, inventory, delivered files,
 hashes and applicable rows. Completion claims alone prove nothing. Report any
 execution limit without treating it as a pass. A finished response does not
 complete unfinished work. For yes, cite observed plan/cycle evidence and limits;
