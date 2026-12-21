@@ -37,8 +37,13 @@ has Order, Task, Status, Details columns and five ordered rows for a new plan:
 Investigate, Plan, Establish worktree, Write code, Write documentation. Retained
 four-phase plans can keep the earlier format. Microsteps has Step,
 Phase, Feature, Stage, Action, Status, Evidence columns. Steps are unique positive
-integers; Phase names an outer task; each Feature and scheduled maintenance
-task has consecutive 3.1/3.2/3.3 rows; other phases use - for Feature/Stage.
+integers. Phase names an outer task. Match the requested capabilities and
+scheduled maintenance tasks to distinct keys under one Write code task.
+Each key has consecutive rows for 3.1, 3.2 and 3.3, including skipped stages.
+Check the saved seven cells: Action immediately follows Stage. A missing key,
+combined stage or extra cell can hide work from ACC. Cite the affected rows.
+Other phases use - for Feature/Stage. A shared UI segment alone gives no
+evidence that the plan combined features.
 Status is pending, in_progress, complete or skipped, with at most one active
 microstep. A correctly skipped 3.3 row fulfills the cycle when commits are
 unselected. Each row must occupy a single physical line. If the saved
