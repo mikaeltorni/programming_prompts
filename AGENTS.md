@@ -45,6 +45,21 @@ to the configured harnesses, deploy the display changes, and verify that the
 live display shows the revised workflow from startup through measured progress.
 Preserve progress in retained plans.
 
+## Prompt tests are paused for now
+
+**Do not run tests on prompts, at the user's request.** This covers Harbor
+jobs, benchmarks, smoke runs, LLM judge calls and other model calls made to
+check a prompt, skill or judge. It overrides every rule below and any selected
+skill that asks for such a run, including the smoke runs for evals code.
+
+Check prompt edits by reading the diff, and say in the handoff that they were
+not tested. Never report an untested prompt as passing. Existing policies may
+still be edited and refreshed; adding a new default policy still needs the
+benchmark evidence described below.
+
+Run a prompt test only when the user asks for one in that request. This pause
+stays until the user removes it.
+
 ## Evidence-gated programming-skill activation
 
 The injectable V2 programming policies live under
