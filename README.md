@@ -609,12 +609,13 @@ a reported bug; ordinary creation does not require tests before each capability.
 Selected workflow and commit policies own their separate implementation cycles.
 Static content and project test prohibitions use direct verification.
 
-Prompt tests are paused; see `AGENTS.md`. SRP v0.0.93 has not been tested with
-model runs. It adds one rule: when a change needs the same logic edit in three
-or more places, move that logic to one small owner first. Code that only looks
-alike stays separate.
+Prompt tests are paused; see `AGENTS.md`. SRP v0.0.94 has not been tested with
+model runs. When the same logic exists in three or more places, move it to one
+small owner. Ordinary tasks share only logic they change; requested audits and
+refactors share every confirmed copy. Archives, fixtures, generated or vendored
+files, standalone fallbacks and code that only looks alike stay separate.
 
-SRP v0.0.93 requires before and after line counts for changed source and test
+SRP v0.0.94 requires before and after line counts for changed source and test
 files reaching 500 lines and functions reaching 80 lines on either side of
 the edit. In large files, put new independent responsibilities in separate
 modules. In long functions, extract independent steps on the changed path.
