@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.51 — Investigate first, plan from evidence and record separate checks,
+  v0.2.52 — Investigate first, plan from evidence and record separate checks,
   code and commit rows for each feature and maintenance task in ACC.
 ---
 
@@ -14,9 +14,9 @@ companions only, honor no-test requests, and push only if asked.
 
 ## Start with the assigned workflow file
 
-Only the parent writes a shared plan. A subagent inheriting that path
-reads it and reports changes to the parent instead of editing it. With a
-separate assignment, maintain the assigned plan for your scope.
+Only the parent writes `ACC_WORKFLOW_FILE`. A subagent never edits that file,
+even when it inherits the path. It creates and maintains the separate plan file
+its parent assigned; see [When work is delegated](#when-work-is-delegated).
 
 On every turn, use a file tool first. Read `ACC_WORKFLOW_FILE` from disk
 before composing a response. In a shell, run `cat -- "$ACC_WORKFLOW_FILE"`.
@@ -118,19 +118,50 @@ step above. Continue retained work from its first unfinished action.
 
 ### When work is delegated
 
-Before delegating implementation, save a full cycle in the parent plan for
-each Feature and maintenance task, qualified by repository when applicable.
-Pass the assigned keys, scope and constraints to each subagent. A worker
-handling several Features keeps them separate. Several workers contributing
-to the same Feature in one repository report against that same key.
+The parent and every subagent each keep their own plan. ACC reads the subagent
+plans beside the parent's file and shows every subagent's three steps live.
 
-Apply follow-ups while workers are running. Update the parent queue first,
-send changed scope to affected workers promptly and stop superseded work.
-A worker receiving changes directly reports them back immediately. Check
-returned work against the latest request before accepting it. Record checks,
-edits, hashes and delivery or outstanding work under each corresponding key.
-A worker summary cannot replace the cycles. Keep one parent microstep active
-and record concurrent progress in the relevant Evidence cells.
+**Parent, before launching.** Finish Investigate and Plan for the delegated scope,
+then mark Write code `in_progress`. Work that subagents edit belongs in Write code,
+even when the request calls it an audit. Save separate `3.1`, `3.2` and `3.3` rows
+for each delegated Feature or maintenance task, using a `repository/feature` key.
+Give no two running subagents the same key. Put this block in every subagent's
+prompt with the absolute path and keys filled in. Do not pass a shell variable:
+
+```text
+Your plan file: <ACC_WORKFLOW_FILE without .md>.agents/<short-task-name>.md
+Your Feature keys: <repository/feature>, ...
+Create the parent directory and this file before other work. Never edit the
+parent's workflow file. Use this format, with three rows for every Feature key:
+
+## Microsteps
+| Step | Phase | Feature | Stage | Action | Status | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Write code | app/export | 3.1 | Inspect code and run baseline checks | in_progress | - |
+| 2 | Write code | app/export | 3.2 | Implement export in export.py | pending | - |
+| 3 | Write code | app/export | 3.3 | Commit export | pending | - |
+
+## Edited worktrees
+- `/absolute/worktree/root`
+
+Save the file each time a step starts or finishes, before you continue. Keep one
+row in_progress while working. Write the real result or commit hash in Evidence.
+If a step does not apply, mark it skipped with the reason. List a worktree after
+your first edit in it. Before your final report, leave no row pending or in_progress.
+```
+
+**Parent, while subagents run.** Do not copy their progress into the parent plan;
+their rows replace the parent's rows for the same key on screen. When the scope
+changes, update the parent queue, message the affected subagent with the new keys
+and have it add three rows for each. Give a subagent that is already running
+without a plan file this same block by message.
+
+A completion notice or subagent message continues the current plan. Never start a
+new plan for one. Read the subagent's plan file, check its result against the latest
+request, then record the verified hashes and delivery in the parent's matching rows.
+Keep review and merge work in separate parent rows under a `repository/merge` key,
+so the subagent's rows do not hide it. If a subagent stops early, mark its unfinished
+rows `skipped` with the reason, or assign its plan file to a replacement.
 
 ### Schedule pre-existing policy gaps as Write code tasks
 
