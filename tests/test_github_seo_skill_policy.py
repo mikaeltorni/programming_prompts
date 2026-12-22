@@ -14,19 +14,18 @@ from pathlib import Path
 
 import pytest
 
+from dispatch_skill_rubric import (
+    CATEGORY_PATTERN,
+    CRITERION_PATTERN,
+    PENALTY_PATTERN,
+    TOTAL_POINTS,
+    criteria_with_descriptions,
+    normalized_text,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DISPATCH_DIR = REPO_ROOT / "dispatch-skills"
 SEO_SKILL_PATH = DISPATCH_DIR / "github-seo" / "SKILL.md"
-
-# "### A. Repository identity and metadata — 15"
-CATEGORY_PATTERN = re.compile(r"^### ([A-Z])\. (.+?) — (\d+)$", re.MULTILINE)
-# "- **A1 (3) About description.** ..."
-CRITERION_PATTERN = re.compile(r"^- \*\*([A-Z])(\d+) \((\d+)\)", re.MULTILINE)
-# "| P1 | Keyword stuffing ... | −5 |"
-PENALTY_PATTERN = re.compile(r"^\| (P\d+) \| (.+?) \| −(\d+) \|$", re.MULTILINE)
-
-TOTAL_POINTS = 100
 
 
 def skill_text() -> str:
@@ -40,31 +39,7 @@ def normalized_skill_text() -> str:
     Line wrapping in the prompt would otherwise break substring assertions on
     sentences that span two lines.
     """
-    return " ".join(skill_text().split())
-
-
-def seo_criteria_with_descriptions() -> list[tuple[str, int, int, str]]:
-    """Return every rubric criterion as ``(letter, index, points, description)``.
-
-    A criterion bullet may wrap over several lines, so each description runs
-    from its own ``- **X1 (n) ...`` marker to the start of the next bullet or
-    heading, with whitespace collapsed for stable substring assertions.
-    """
-    text = skill_text()
-    criteria: list[tuple[str, int, int, str]] = []
-    matches = list(CRITERION_PATTERN.finditer(text))
-
-    for position, match in enumerate(matches):
-        end = matches[position + 1].start() if position + 1 < len(matches) else len(text)
-        body = text[match.start():end]
-        heading = re.search(r"^#{2,3} ", body, re.MULTILINE)
-        if heading:
-            body = body[: heading.start()]
-        criteria.append(
-            (match.group(1), int(match.group(2)), int(match.group(3)), " ".join(body.split()))
-        )
-
-    return criteria
+    return normalized_text(skill_text())
 
 
 def dispatch_skill_paths() -> list[Path]:
@@ -198,7 +173,7 @@ def test_seo_rubric_awards_no_points_for_continuous_integration():
     GitHub Actions workflow to every repository it audited. CI is out of scope
     for this project family, so no criterion description may reward it.
     """
-    for _, _, _, description in seo_criteria_with_descriptions():
+    for _, _, _, description in criteria_with_descriptions(skill_text()):
         assert "CI workflow" not in description
         assert "CI status" not in description
 
