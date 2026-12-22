@@ -1,7 +1,7 @@
 ---
 name: srp
 description: >-
-  v0.0.92 — Separate responsibilities and measure the actual implementations.
+  v0.0.93 — Separate responsibilities and measure the actual implementations.
   Parse raw input once, call validators from operations and share equivalent decisions.
 ---
 
@@ -42,6 +42,20 @@ specific purpose. Moving the same body behind a forwarding wrapper, renaming
 it, cutting numbered chunks or compressing lines does not separate responsibilities.
 Keep any necessary compatibility entrypoint thin and review the body it calls.
 Remove superseded paths and avoid catch-all utilities.
+
+**Make one decision in one place.** If a change needs the same logic edit in
+three or more places, stop before repeating it. Move that logic to one owner,
+then make the change there. For example, when many scripts paste the same
+module-loading block, use normal imports or one small loader function instead
+of patching every copy. When splitting a file, do not paste shared setup into
+each new module.
+
+Keep the shared piece small: prefer a plain function in an existing module.
+Do not add a class, framework, options or flags just to merge copies. Leave
+code separate when it only looks alike, may change for different reasons, or
+would be harder to read when shared. Repeated imports, calls to the shared
+function, and one or two short copies are fine. If copies must stay, name them
+and say why in the handoff.
 
 Before committing or handing off, remeasure the saved source against the
 baseline. Follow moved code across files and count private implementations,
