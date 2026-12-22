@@ -218,6 +218,18 @@ def workflow_plan_structure(workspace: Path) -> dict:
 
 
 
+def workflow_plan_issues(judge_name: str, workspace: Path) -> list[str] | None:
+    """Select the plan issues that apply to one judge.
+
+    Parameters: judge_name - selected skill judge; workspace - physical launch-project directory.
+    Returns: concrete plan issues for the workflow judge, or None for every other judge.
+    """
+    print(f"judge_name={judge_name} workspace={workspace}")
+    result = workflow_plan_structure(workspace)["issues"] if judge_name == "workflow" else None
+    print(result)
+    return result
+
+
 def workspace_workflow_plan_context(workspace: Path) -> str:
     """Inline the authoritative live-root plan and its provenance facts.
 

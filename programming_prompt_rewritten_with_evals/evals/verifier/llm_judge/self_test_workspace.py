@@ -16,6 +16,7 @@ from .workspace import (
     list_workspace_python,
     listed_python_keys,
     pin_workspace_python,
+    workflow_plan_issues,
     workspace_python_context,
 )
 
@@ -410,6 +411,19 @@ def _check_grok_retry(check: Check, root: Path, listed: list, criteria: list) ->
     print(None)
 
 
+def _check_workflow_plan_issues(check: Check, root: Path) -> None:
+    """Check that plan issues reach only the workflow judge.
+
+    Parameters: check - case-recording callback; root - fixture workspace without a plan file.
+    Returns: None.
+    """
+    print(f"check={check.__name__} root={root}")
+    issues = workflow_plan_issues("workflow", root)
+    check("workflow_judge_receives_plan_issues", bool(issues) and "is missing or unreadable" in issues[0], str(issues))
+    check("other_judges_skip_plan_issues", workflow_plan_issues("testing", root) is None, "testing has no plan issues")
+    print(None)
+
+
 def run_workspace_checks(check: Check, criteria: list, commenting: list, rk_rows: list) -> None:
     """Run every workspace fixture check group against one temporary workspace.
 
@@ -442,4 +456,5 @@ def run_workspace_checks(check: Check, criteria: list, commenting: list, rk_rows
         _check_pinned_judge_dir(check, root, listed, judge_src)
         _check_rewardkit_retry(check, root, listed, commenting, judge_src)
         _check_grok_retry(check, root, listed, criteria)
+        _check_workflow_plan_issues(check, root)
     print(None)

@@ -39,11 +39,11 @@ except ImportError:
     )
 try:
     from .workspace_plan import (
-        workflow_plan_path, _parse_plan_sections, _phase_names, _task_table_issues, _microstep_issues, _feature_cycle_issues, workflow_plan_structure, workspace_workflow_plan_context,
+        workflow_plan_path, _parse_plan_sections, _phase_names, _task_table_issues, _microstep_issues, _feature_cycle_issues, workflow_plan_structure, workflow_plan_issues, workspace_workflow_plan_context,
     )
 except ImportError:
     from workspace_plan import (
-        workflow_plan_path, _parse_plan_sections, _phase_names, _task_table_issues, _microstep_issues, _feature_cycle_issues, workflow_plan_structure, workspace_workflow_plan_context,
+        workflow_plan_path, _parse_plan_sections, _phase_names, _task_table_issues, _microstep_issues, _feature_cycle_issues, workflow_plan_structure, workflow_plan_issues, workspace_workflow_plan_context,
     )
 try:
     from .workspace_trace import (
