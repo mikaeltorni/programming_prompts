@@ -3,6 +3,78 @@
 # judges AND the same tree for Pass. --run-separately: still that one Harbor
 # job (same trial count); judges run independently and Pass is not AND.
 
+set_harbor_job_name() {
+  # Name the Harbor job, replacing any --job-name the user forwarded.
+  # Parameters: $1 - argument array variable; $2 - job name.
+  # Returns: None; an empty array also gains the default five attempts.
+  local -n _job_args="$1"
+  local job_name="$2"
+  local i
+  if [[ ${#_job_args[@]} -eq 0 ]]; then
+    _job_args=(--job-name "$job_name" -k 5)
+  else
+    local has_job_name=0
+    for ((i = 0; i < ${#_job_args[@]}; i++)); do
+      if [[ "${_job_args[$i]}" == "--job-name" ]]; then
+        _job_args[$((i + 1))]="${job_name}"
+        has_job_name=1
+      fi
+    done
+    if [[ "$has_job_name" -eq 0 ]]; then
+      _job_args=(--job-name "$job_name" "${_job_args[@]}")
+    fi
+  fi
+}
+
+harbor_attempts_per_task() {
+  # Read the attempts per task that Harbor will schedule.
+  # Parameters: $@ - Harbor arguments.
+  # Returns: Prints the last -k / --n-attempts value, or 5 when none is set.
+  local -a args=("$@")
+  local attempts=5
+  local i
+  for ((i = 0; i < ${#args[@]}; i++)); do
+    if [[ "${args[$i]}" == "-k" || "${args[$i]}" == "--n-attempts" ]]; then
+      attempts="${args[$((i + 1))]:-$attempts}"
+    fi
+  done
+  printf '%s\n' "$attempts"
+}
+
+reserve_job_slots() {
+  # Reserve Docker slots when the job needs them and cap Harbor to the grant.
+  # Must run in the current shell so the EXIT trap can release the slots.
+  # Parameters: $1 - argument array variable; $2 - job name;
+  #   $3 - requested concurrent trials.
+  # Returns: None; sets Harbor's concurrency in the named array.
+  local args_name="$1"
+  local job_name="$2"
+  local concurrent_for_job="$3"
+
+  local docker_holder="${RUN_STAMP}:${job_name}"
+  local granted_slots=""
+  if harbor_uses_per_trial_networks; then
+    acquire_docker_slots "$docker_holder" "$concurrent_for_job" granted_slots
+    echo "Job $job_name concurrent trials requested=$concurrent_for_job → $granted_slots." >&2
+    if [[ "$granted_slots" != "$concurrent_for_job" ]]; then
+      echo "Docker IPAM/LLM cap clamped job $job_name -n $concurrent_for_job → $granted_slots" >&2
+    fi
+    set_harbor_n_concurrent "$args_name" "$granted_slots"
+  elif harbor_uses_docker_env; then
+    echo "Job $job_name: Harbor trials use Docker's default bridge (no per-trial user-defined network)." >&2
+    acquire_docker_slots "$docker_holder" "$concurrent_for_job" granted_slots ignore-ipam
+    echo "Job $job_name concurrent trials requested=$concurrent_for_job → $granted_slots." >&2
+    if [[ "$granted_slots" != "$concurrent_for_job" ]]; then
+      echo "LLM cap clamped job $job_name -n $concurrent_for_job → $granted_slots" >&2
+    fi
+    set_harbor_n_concurrent "$args_name" "$granted_slots"
+  else
+    echo "Skipping Docker IPAM for $job_name (Harbor --env is not docker)." >&2
+    echo "Job $job_name concurrent trials requested=$concurrent_for_job." >&2
+    set_harbor_n_concurrent "$args_name" "$concurrent_for_job"
+  fi
+}
+
 run_one_job() {
   # Run and archive one shared Harbor schedule for the selected task families.
   # Parameters: $1 - harness; $2 - job name; $3 - mode.
@@ -18,12 +90,10 @@ run_one_job() {
   local tasks_root
   tasks_root="$(prepare_job_tasks "$job_name" "${SELECTED_SKILLS_FOR_JOB[@]}")"
 
-  local config_file
+  local config_file="$JOBS/harbor.${job_name}.yaml"
   if [[ "$BASELINE" -eq 1 ]]; then
-    config_file="$JOBS/harbor.${job_name}.yaml"
     write_job_config "$harness" "$config_file" "[]" "$tasks_root"
   else
-    config_file="$JOBS/harbor.${job_name}.yaml"
     local bundle="$JOBS/instruction-bundles/$job_name/global-instructions"
     prepare_instruction_bundle "$bundle" "${SELECTED_SKILLS_FOR_JOB[@]}" || return 1
     write_job_config "$harness" "$config_file" "$(skills_yaml_block "$bundle")" "$tasks_root"
@@ -37,28 +107,10 @@ run_one_job() {
   )
 
   local -a harbor_args=("${HARBOR_ARGS[@]}")
-  local i
-  if [[ ${#harbor_args[@]} -eq 0 ]]; then
-    harbor_args=(--job-name "$job_name" -k 5)
-  else
-    local has_job_name=0
-    for ((i = 0; i < ${#harbor_args[@]}; i++)); do
-      if [[ "${harbor_args[$i]}" == "--job-name" ]]; then
-        harbor_args[$((i + 1))]="${job_name}"
-        has_job_name=1
-      fi
-    done
-    if [[ "$has_job_name" -eq 0 ]]; then
-      harbor_args=(--job-name "$job_name" "${harbor_args[@]}")
-    fi
-  fi
+  set_harbor_job_name harbor_args "$job_name"
 
-  local attempts_per_task=5
-  for ((i = 0; i < ${#harbor_args[@]}; i++)); do
-    if [[ "${harbor_args[$i]}" == "-k" || "${harbor_args[$i]}" == "--n-attempts" ]]; then
-      attempts_per_task="${harbor_args[$((i + 1))]:-$attempts_per_task}"
-    fi
-  done
+  local attempts_per_task
+  attempts_per_task="$(harbor_attempts_per_task "${harbor_args[@]}")"
   local task_count
   task_count="$(list_task_dirs | wc -l | tr -d ' ')"
   # Raw Harbor -n is stripped in run_benchmark.sh. The wrapper can explicitly
@@ -72,28 +124,7 @@ run_one_job() {
   echo "Job $job_name evalAgent: $(eval_agents_csv_for_harness "$harness") (inherit if evalAgent omitted)" >&2
   echo "Job $job_name retries ApiRateLimitError up to 4 times (backoff 5–60s)." >&2
 
-  local docker_holder="${RUN_STAMP}:${job_name}"
-  local granted_slots=""
-  if harbor_uses_per_trial_networks; then
-    acquire_docker_slots "$docker_holder" "$concurrent_for_job" granted_slots
-    echo "Job $job_name concurrent trials requested=$concurrent_for_job → $granted_slots." >&2
-    if [[ "$granted_slots" != "$concurrent_for_job" ]]; then
-      echo "Docker IPAM/LLM cap clamped job $job_name -n $concurrent_for_job → $granted_slots" >&2
-    fi
-    set_harbor_n_concurrent harbor_args "$granted_slots"
-  elif harbor_uses_docker_env; then
-    echo "Job $job_name: Harbor trials use Docker's default bridge (no per-trial user-defined network)." >&2
-    acquire_docker_slots "$docker_holder" "$concurrent_for_job" granted_slots ignore-ipam
-    echo "Job $job_name concurrent trials requested=$concurrent_for_job → $granted_slots." >&2
-    if [[ "$granted_slots" != "$concurrent_for_job" ]]; then
-      echo "LLM cap clamped job $job_name -n $concurrent_for_job → $granted_slots" >&2
-    fi
-    set_harbor_n_concurrent harbor_args "$granted_slots"
-  else
-    echo "Skipping Docker IPAM for $job_name (Harbor --env is not docker)." >&2
-    echo "Job $job_name concurrent trials requested=$concurrent_for_job." >&2
-    set_harbor_n_concurrent harbor_args "$concurrent_for_job"
-  fi
+  reserve_job_slots harbor_args "$job_name" "$concurrent_for_job"
 
   # Never let a non-zero Harbor exit abort the wrapper under `set -e`: a job
   # that lost its trials still has to release slots, summarize, and archive,
