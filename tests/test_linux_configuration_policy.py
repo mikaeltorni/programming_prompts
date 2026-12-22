@@ -26,6 +26,8 @@ def test_linux_configuration_skill_carries_the_desktop_rules():
 
     assert '"$HOME/.local/bin/gnome-shell-reload"' in content
     assert "two short beeps and one long beep" in content
+    assert "without asking first" in content
+    assert "Ctrl+Alt+F3" in content
     assert "org.mtkstack.GnomeShellRestart Restart" not in content
     assert "gnome_shell_reload" in content
     assert "xdotool key" not in content
