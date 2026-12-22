@@ -39,7 +39,7 @@ from llm_judge.workspace import (
     listed_python_keys,
     load_judge_dir,
     pin_workspace_python,
-    workflow_plan_structure,
+    workflow_plan_issues,
 )
 
 REWARDKIT_FROM = "harbor-rewardkit@0.1.7"
@@ -625,8 +625,7 @@ def _score_single_batch(*, agent: str, judge_dir: Path, workspace: Path, files: 
         result = run_until_reliable(
             listed_keys=listed_keys, timeout=timeout, attempt=attempt,
             judge_name=judge_dir.name, python_files=files, request_text=template,
-            workflow_issues=(workflow_plan_structure(workspace)["issues"]
-                             if judge_dir.name == "workflow" else None),
+            workflow_issues=workflow_plan_issues(judge_dir.name, workspace),
         )
         print(result)
         return result
@@ -721,8 +720,7 @@ def _with_judge_homes(*, agent: str, effort: str, overlay: dict, listed_keys: se
                 result = run_until_reliable(
                     listed_keys=listed_keys, timeout=timeout, attempt=attempt,
                     judge_name=judge_dir.name, python_files=files, request_text=template,
-                    workflow_issues=(workflow_plan_structure(workspace)["issues"]
-                                     if judge_dir.name == "workflow" else None),
+                    workflow_issues=workflow_plan_issues(judge_dir.name, workspace),
                 )
                 print(result)
                 return result
@@ -735,8 +733,7 @@ def _with_judge_homes(*, agent: str, effort: str, overlay: dict, listed_keys: se
             result = run_until_reliable(
                 listed_keys=listed_keys, timeout=timeout, attempt=attempt,
                 judge_name=judge_dir.name, python_files=files, request_text=template,
-                workflow_issues=(workflow_plan_structure(workspace)["issues"]
-                                 if judge_dir.name == "workflow" else None),
+                workflow_issues=workflow_plan_issues(judge_dir.name, workspace),
             )
             print(result)
             return result
