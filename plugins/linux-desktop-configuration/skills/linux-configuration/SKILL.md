@@ -1,7 +1,7 @@
 ---
 name: linux-configuration
 description: >-
-  v0.0.2 — Apply GNOME desktop and installer changes from the console.
+  v0.0.3 — Apply GNOME desktop and installer changes from the console.
   For extension code on X11, use the installed restart script with its audible warning.
   Covers clean installations, sudo-free installer paths, and session safety.
 ---
@@ -88,7 +88,13 @@ Use the desktop user's D-Bus session.
 
 The script plays two short beeps and one long beep, then requests GNOME's
 in-place restart. Always use the installed script so the user gets the warning.
+The user has approved this command: when loaded extension code must change, or a
+restart is needed to diagnose Shell, run it without asking first. Restart as few
+times as the work needs, because the desktop freezes until Shell is back.
 If audio playback fails, report the error and keep the current Shell running.
+
+If the desktop stays frozen after the restart, the user can switch to a text
+console with Ctrl+Alt+F3 and back with Ctrl+Alt+F2. Report that it happened.
 
 Record Shell's D-Bus owner before and after the command using
 `busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus GetNameOwner s org.gnome.Shell`.
