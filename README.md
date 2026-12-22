@@ -426,6 +426,11 @@ codebase edits and the selected worktree policy applies. Then complete each
 Feature's checks, code, commit and delivery before writing documentation.
 Selected companion policies add their contracts. See the
 [workflow policy](programming_prompt_rewritten_with_evals/prompts/programming-skills/workflow/SKILL.md).
+When work is delegated, each subagent maintains its own plan in
+`<ACC_WORKFLOW_FILE without .md>.agents/<short-task-name>.md`, with separate
+checks, code and commit rows per Feature. The parent assigns the path and keys,
+and ACC shows all subagent plans with the parent's.
+
 Give each capability sentence a separate Feature. If someone could use one
 requested action while another is still missing, plan them separately, even
 when they share a line or window. For example, sorting a list and exporting
