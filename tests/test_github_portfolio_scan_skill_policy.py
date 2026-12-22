@@ -9,22 +9,20 @@ Markdown and pin those invariants.
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
+from dispatch_skill_rubric import (
+    CATEGORY_PATTERN,
+    CRITERION_PATTERN,
+    PENALTY_PATTERN,
+    TOTAL_POINTS,
+    criteria_with_descriptions,
+    normalized_text,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DISPATCH_DIR = REPO_ROOT / "dispatch-skills"
 SKILL_PATH = DISPATCH_DIR / "github-portfolio-scan" / "SKILL.md"
-
-# "### A. Standalone product story — 20"
-CATEGORY_PATTERN = re.compile(r"^### ([A-Z])\. (.+?) — (\d+)$", re.MULTILINE)
-# "- **A1 (5) Definitional sentence.** ..."
-CRITERION_PATTERN = re.compile(r"^- \*\*([A-Z])(\d+) \((\d+)\)", re.MULTILINE)
-# "| P1 | Claims the code does not support | −5 |"
-PENALTY_PATTERN = re.compile(r"^\| (P\d+) \| (.+?) \| −(\d+) \|$", re.MULTILINE)
-
-TOTAL_POINTS = 100
 
 
 def skill_text() -> str:
@@ -34,26 +32,7 @@ def skill_text() -> str:
 
 def normalized_skill_text() -> str:
     """Return the prompt with runs of whitespace collapsed to single spaces."""
-    return " ".join(skill_text().split())
-
-
-def criteria_with_descriptions() -> list[tuple[str, int, int, str]]:
-    """Return every rubric criterion as ``(letter, index, points, description)``."""
-    text = skill_text()
-    criteria: list[tuple[str, int, int, str]] = []
-    matches = list(CRITERION_PATTERN.finditer(text))
-
-    for position, match in enumerate(matches):
-        end = matches[position + 1].start() if position + 1 < len(matches) else len(text)
-        body = text[match.start() : end]
-        heading = re.search(r"^#{2,3} ", body, re.MULTILINE)
-        if heading:
-            body = body[: heading.start()]
-        criteria.append(
-            (match.group(1), int(match.group(2)), int(match.group(3)), " ".join(body.split()))
-        )
-
-    return criteria
+    return normalized_text(skill_text())
 
 
 def test_portfolio_scan_skill_lives_in_the_dispatch_folder():
@@ -123,7 +102,7 @@ def test_portfolio_scan_defers_seo_and_forbids_ci():
 
     assert "run `github-seo` as a separate dispatch" in content
     assert "Never add continuous integration" in content
-    for _, _, _, description in criteria_with_descriptions():
+    for _, _, _, description in criteria_with_descriptions(skill_text()):
         assert "CI workflow" not in description
         assert "topics" not in description.lower() or "GitHub topics" not in description
 
