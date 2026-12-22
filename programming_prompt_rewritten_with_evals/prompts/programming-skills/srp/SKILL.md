@@ -1,7 +1,7 @@
 ---
 name: srp
 description: >-
-  v0.0.93 — Separate responsibilities and measure the actual implementations.
+  v0.0.94 — Separate responsibilities and measure the actual implementations.
   Parse raw input once, call validators from operations and share equivalent decisions.
 ---
 
@@ -43,19 +43,29 @@ it, cutting numbered chunks or compressing lines does not separate responsibilit
 Keep any necessary compatibility entrypoint thin and review the body it calls.
 Remove superseded paths and avoid catch-all utilities.
 
-**Make one decision in one place.** If a change needs the same logic edit in
-three or more places, stop before repeating it. Move that logic to one owner,
-then make the change there. For example, when many scripts paste the same
+**Make one decision in one place.** If the same logic exists, or would exist
+after your change, in three or more places, stop before repeating it. Move that
+logic to one owner, then make the change there. In an ordinary task, share only
+logic the task changes; in a requested audit or refactor, share every confirmed
+copy. For example, when many scripts paste the same
 module-loading block, use normal imports or one small loader function instead
 of patching every copy. When splitting a file, do not paste shared setup into
 each new module.
 
-Keep the shared piece small: prefer a plain function in an existing module.
-Do not add a class, framework, options or flags just to merge copies. Leave
+Keep the shared piece small: prefer a plain function in an existing module,
+or in a focused sibling when the size rules above require one. Do not add a class, framework, options or flags just to merge copies. Leave
 code separate when it only looks alike, may change for different reasons, or
-would be harder to read when shared. Repeated imports, calls to the shared
-function, and one or two short copies are fine. If copies must stay, name them
-and say why in the handoff.
+would be harder to read when shared. Repeated imports and calls to the shared
+function are fine. Two short occurrences in total may stay, except acceptance
+rules, classifications and calculations: share those at the second use, as
+described under "Operations call rule owners".
+
+Leave archived outputs, test fixtures, generated or vendored files, and
+fallbacks that must run standalone as they are. Do not share code between
+separately installed repositories unless one already owns it for the others;
+report that duplication instead. If merging copies would change behavior,
+report the difference instead of merging silently. If other copies must stay,
+name them and say why in the handoff.
 
 Before committing or handing off, remeasure the saved source against the
 baseline. Follow moved code across files and count private implementations,
