@@ -11,7 +11,8 @@ description: >-
 
 Refactor existing code into maintainable modules without changing behavior.
 For each planned feature or extraction, repeat **3.1 Write tests → 3.2 Write
-code → 3.3 Commit** before beginning the next. Characterize behavior first,
+code → 3.3 Run tests → 3.4 Commit** before beginning the next. If the tests fail, debug,
+repair and test again before the commit. Characterize behavior first,
 extract and integrate only that feature, verify, and commit its tests and code
 together. The numbered sections below describe guidance within that repeated
 cycle; do not complete Test First for every extraction before any code.

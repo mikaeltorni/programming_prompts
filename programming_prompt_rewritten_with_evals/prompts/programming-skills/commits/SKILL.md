@@ -1,7 +1,7 @@
 ---
 name: commits
 description: >-
-  v0.3.6 — Commit each requested capability separately; batch related findings
+  v0.3.7 — Commit each requested capability separately; batch related findings
   within an audit instead of creating a delivery cycle per finding.
 ---
 
@@ -63,7 +63,8 @@ For each Feature:
    intentionally revised. Later Features must not become executable yet, even
    as test observers. Inspect pending forms; use a focused public probe only
    where source review leaves their availability uncertain and tests are allowed.
-3. Commit the ready Feature before starting the next Feature's checks or code.
+3. Commit the Feature only after its latest test run passes; on failure debug, repair
+   and test again first. Commit it before starting the next Feature's checks or code.
    Do not interleave another Feature or postpone all commits until the end.
    Stage this code and its checks by explicit path. Run `git commit` as its own
    command with `type: summary` or `type(scope): summary`, using `feat`, `fix`,

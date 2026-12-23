@@ -88,8 +88,8 @@ prints it after each job. To double-check a positive vs baseline pair under
 
 Workflow plans retain four outer stages and seven microstep columns:
 `Step | Phase | Feature | Stage | Action | Status | Evidence`. Each feature
-finishes 3.1 saved checks and baseline, 3.2 implementation and cumulative checks,
-then 3.3 working commit and required delivery before the next feature starts.
+finishes 3.1 saved checks and baseline, 3.2 implementation, 3.3 cumulative
+checks, then 3.4 working commit and required delivery before the next feature starts.
 Documentation follows all feature cycles. The workflow prompt owns the cycle
 with or without companions; those companions add their detailed requirements.
 Default discovery excludes `workflow` and `debug_logs`; both remain explicitly

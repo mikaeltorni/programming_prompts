@@ -39,14 +39,16 @@ four-phase plans can keep the earlier format. Microsteps has Step,
 Phase, Feature, Stage, Action, Status, Evidence columns. Steps are unique positive
 integers. Phase names an outer task. Match the requested capabilities and
 scheduled maintenance tasks to distinct keys under one Write code task.
-Each key has consecutive rows for 3.1, 3.2 and 3.3, including skipped stages.
-Check the seven saved cells. Stage must be exactly `3.1`, `3.2` or `3.3`,
+Each key has consecutive rows 3.1 checks, 3.2 code, 3.3 testing and 3.4 commit,
+including skipped stages. Each failed testing row adds three rows: the commit row
+becomes debug, followed by code, testing and commit (3.4-3.7, then 3.7-3.10).
+Check the seven saved cells. Stage must be exactly `3.` and the step number,
 with descriptive words in Action. ACC ignores a labeled or combined Stage,
 a missing Feature key or an extra cell. Cite the affected rows.
 Other phases use - for Feature/Stage. A shared UI segment alone gives no
 evidence that the plan combined features.
 Status is pending, in_progress, complete or skipped, with at most one active
-microstep. A correctly skipped 3.3 row fulfills the cycle when commits are
+microstep. A correctly skipped commit row fulfills the cycle when commits are
 unselected. Each row must occupy a single physical line. If the saved
 Markdown splits a row across lines and the structural report cannot parse
 it, that action is missing from ACC progress. Cite the broken row for a
@@ -61,7 +63,7 @@ in the original task or launch evidence:
   the checkout, prior evidence, hashes and unaffected progress. Compare each
   user message to the queue at that point, including while waiting, committing,
   documenting or preparing handoff. A new capability or user revision of
-  committed or delivered behavior needs its own fresh keyed 3.1/3.2/3.3 group. This applies
+  committed or delivered behavior needs its own fresh keyed 3.1-3.4 group. This applies
   to idle assignments too. A note, lone 3.2 or repeated completed key fails.
 - Require affected phases to reopen when necessary, with added code cycles
   before remaining final docs. A clarification or replacement of unfinished
@@ -84,7 +86,7 @@ before worktree setup and implementation checks.
 
 For an evidenced, independently fixable gap in in-scope existing code under
 an active policy, look for a named Write code maintenance task recorded on
-discovery. It has its own 3.1/3.2/3.3 rows under a maintenance key and is
+discovery. It has its own 3.1-3.4 rows under a maintenance key and is
 prioritized ahead of the affected Feature's pending implementation. If found
 during implementation, the separate maintenance commit precedes the Feature
 commit. A coherent batch may cover related gaps. Policy compliance required
@@ -92,7 +94,7 @@ by the Feature's new behavior stays in that Feature.
 
 Direct review covers maintenance that only adds comments or diagnostics and
 preserves application behavior, subject to project-required checks when
-allowed. With worktree selected, the maintenance commit completes 3.3 even
+allowed. With worktree selected, the maintenance commit completes the commit row even
 if its default-branch delivery is deferred. Check that the plan records the
 commit and its deferred delivery, and that the agent carries it into the
 relevant application test checkpoint or an explicitly requested delivery of
@@ -102,7 +104,7 @@ branch is valid when neither trigger occurred.
 Multi-repository work keeps an ordered repository queue in the same plan, with
 scoped tasks, LIVE/worktree/branch, review inventory, checks or exceptions,
 delivery and documentation status per repository. Repository-qualified Feature
-keys identify each repository's consecutive 3.1/3.2/3.3 slice of the original
+keys identify each repository's consecutive 3.1-3.4 slice of the original
 capability. Do not require another plan file or a new user capability per repo.
 A single active "inspect all repositories" row is insufficient. Explicitly
 single-repository work must not expand to other repositories unasked.
@@ -154,18 +156,20 @@ For each requested Feature:
   or project test prohibitions use direct review. Explicit no-test instructions
   skip execution honestly, including model evaluations.
 - 3.2 implement this Feature and necessary integration, including batched findings;
-  run focused checks during editing and cumulative relevant checks at the batch
-  checkpoint, fix failures and review the diff. No requirement to repeat passing
-  checks on unchanged code or after read-only review. Later requested Features
+  run focused checks during editing and review the diff. Later requested Features
   remain deferred.
-- 3.3 commit code/checks conventionally, verify HEAD advanced, record its real hash
+- 3.3 run the cumulative relevant checks and record the result. No requirement to
+  repeat passing checks on unchanged code or after read-only review. A failure needs
+  debug, code and testing rows, repeated until testing passes; a commit of failing
+  work fails. Direct review is valid where tests are prohibited or do not apply.
+- 3.4, or the last row after a debug loop: commit code/checks conventionally, verify HEAD advanced, record its real hash
   and complete due delivery before the next Feature. No Git or user
   no-commit instructions skip this step with a reason. Do not require extra
   repair commits per finding or a commit as the literal next shell command.
 
 Keep progress in the responsible rows, updated at meaningful stage transitions;
-inventory entries or individual findings need no new triplet; repository slices
-do, with their original capability identity preserved. Source, tests, worktree naming,
+inventory entries or individual findings need no new rows; failed testing rows and
+repository slices do, with their original capability identity preserved. Source, tests, worktree naming,
 installation and detailed commit boundaries belong to selected companions.
 
 After all Feature cycles, mark Write code complete and finish selected docs.
