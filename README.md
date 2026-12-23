@@ -460,7 +460,7 @@ single-repository cleanup and each repository in a shared queue.
 Multi-repository work keeps one ordered repository queue in the launch plan,
 with separate scoped tasks, retained checkouts, review inventory, checks or
 exceptions, delivery and documentation status per repository. Use repository-qualified
-Feature keys for each owner's 3.1/3.2/3.3 slice of the original capability. Finish
+Feature keys for each owner's 3.1-3.4 slice of the original capability. Finish
 each repository and its README review in order unless parallel work is
 authorized. Record a return point for cross-repository dependencies.
 
@@ -504,13 +504,15 @@ The tracker displays Investigate, Plan, Establish worktree, Write code, and
 Write documentation in that order. The `Microsteps` columns are Step, Phase,
 Feature, Stage, Action, Status, and Evidence. Keep one Write code row in
 `Tasks`. In `Microsteps`, give each Feature or maintenance task a distinct key
-and three consecutive rows for checks, code and commit. Use exactly `3.1`,
-`3.2` and `3.3` in Stage. Put the description in Action. ACC skips rows with
-labels such as `3.1 Checks` in Stage, an extra cell between Stage and Action,
+and four consecutive rows for checks, code, testing and commit. Use exactly
+`3.1`, `3.2`, `3.3` and `3.4` in Stage. If testing fails, `3.4` becomes debugging,
+followed by `3.5` code, `3.6` testing and `3.7` commit. This repeats until the
+tests pass, so failing work is never committed. Put the description in Action.
+ACC skips rows with labels such as `3.1 Checks` in Stage, an extra cell between Stage and Action,
 a missing Feature key or combined stages. Read back each group and check
 that every independent request has its own key.
 
-The progress bar groups all coding cycles into one three-part block.
+The progress bar gives each Feature one block, split into its numbered steps.
 The label identifies the current cycle. For example, 5.2 means implementation
 in the second cycle. Read the first unfinished step and record results and hashes.
 Complete due delivery before advancing. Record deferred maintenance delivery

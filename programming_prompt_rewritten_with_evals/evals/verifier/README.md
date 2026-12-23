@@ -26,7 +26,7 @@ invented paths, or an explicit no verdict contradicting its own reasoning.
 It also inlines the launch-project plan for workflow, commits and testing,
 Git source history for their feature claims, and bounded chronological tool
 evidence for workflow, commits, testing, debug and debug_logs. The plan helper
-exposes four ordered outer rows and seven-column per-feature 3.1/3.2/3.3 cycles;
+exposes four ordered outer rows and seven-column per-feature 3.1-3.4 cycles, with debug loops;
 it does not assign semantic Feature counts. Exact raw transcript excerpts are
 supplied alongside decoded commands so quotations preserve their original
 spacing and escaping. Testing findings can cite authentic source or trace

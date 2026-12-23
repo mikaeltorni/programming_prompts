@@ -31,7 +31,7 @@ Skills live under
 - [`docs`](prompts/programming-skills/docs/SKILL.md) — README.md after the
   code (programmatic judge)
 - [`workflow`](prompts/programming-skills/workflow/SKILL.md) — explicit-only
-  worktree → plan → per-feature 3.1 tests / 3.2 code / 3.3 commit → docs (semantic LLM judge)
+  worktree → plan → per-feature 3.1 tests / 3.2 code / 3.3 testing / 3.4 commit, with a debug loop on failure → docs (semantic LLM judge)
 
 Each real skill has a matching judge in
 [`evals/judges/<skill>/`](evals/judges/). Vague controls reuse the base judge.

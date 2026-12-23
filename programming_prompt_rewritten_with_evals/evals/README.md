@@ -116,7 +116,7 @@ optional-companion decision uses the selection the agent saw.
 Workflow is invoked explicitly when selected. Its five outer phases are
 **Investigate → Plan → Establish worktree → Write code → Write documentation**.
 Set up the worktree when planned codebase edits require isolation. During code,
-finish each capability sentence's **3.1 Write tests → 3.2 Write code → 3.3 Commit**
+finish each capability sentence's **3.1 Write tests → 3.2 Write code → 3.3 Run tests → 3.4 Commit**
 cycle, including delivery, before the next feature's tests. Read the actual saved
 plan at transitions; a passing suite does not close the commit stage.
 
