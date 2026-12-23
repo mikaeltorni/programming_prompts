@@ -1,8 +1,9 @@
 ---
 name: workflow
 description: >-
-  v0.2.52 — Investigate first, plan from evidence and record separate checks,
-  code and commit rows for each feature and maintenance task in ACC.
+  v0.2.53 — Investigate first, plan from evidence and record separate checks, code,
+  testing and commit rows for each feature and maintenance task in ACC, with a debug
+  loop until the tests pass.
 ---
 
 # Programming workflow
@@ -119,11 +120,11 @@ step above. Continue retained work from its first unfinished action.
 ### When work is delegated
 
 The parent and every subagent each keep their own plan. ACC reads the subagent
-plans beside the parent's file and shows every subagent's three steps live.
+plans beside the parent's file and shows every subagent's steps live.
 
 **Parent, before launching.** Finish Investigate and Plan for the delegated scope,
 then mark Write code `in_progress`. Work that subagents edit belongs in Write code,
-even when the request calls it an audit. Save separate `3.1`, `3.2` and `3.3` rows
+even when the request calls it an audit. Save separate `3.1` to `3.4` rows
 for each delegated Feature or maintenance task, using a `repository/feature` key.
 Give no two running subagents the same key. Put this block in every subagent's
 prompt with the absolute path and keys filled in. Do not pass a shell variable:
@@ -132,14 +133,17 @@ prompt with the absolute path and keys filled in. Do not pass a shell variable:
 Your plan file: <ACC_WORKFLOW_FILE without .md>.agents/<short-task-name>.md
 Your Feature keys: <repository/feature>, ...
 Create the parent directory and this file before other work. Never edit the
-parent's workflow file. Use this format, with three rows for every Feature key:
+parent's workflow file. Use this format, with four rows for every Feature key. If the
+3.3 tests fail, make 3.4 `Debug`, add 3.5 code, 3.6 tests and 3.7 commit, and repeat
+until the tests pass. Never commit failing work:
 
 ## Microsteps
 | Step | Phase | Feature | Stage | Action | Status | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Write code | app/export | 3.1 | Inspect code and run baseline checks | in_progress | - |
 | 2 | Write code | app/export | 3.2 | Implement export in export.py | pending | - |
-| 3 | Write code | app/export | 3.3 | Commit export | pending | - |
+| 3 | Write code | app/export | 3.3 | Test export and related behavior | pending | - |
+| 4 | Write code | app/export | 3.4 | Commit export | pending | - |
 
 ## Edited worktrees
 - `/absolute/worktree/root`
@@ -153,7 +157,7 @@ your first edit in it. Before your final report, leave no row pending or in_prog
 **Parent, while subagents run.** Do not copy their progress into the parent plan;
 their rows replace the parent's rows for the same key on screen. When the scope
 changes, update the parent queue, message the affected subagent with the new keys
-and have it add three rows for each. Give a subagent that is already running
+and have it add four rows for each. Give a subagent that is already running
 without a plan file this same block by message.
 
 A completion notice or subagent message continues the current plan. Never start a
@@ -173,9 +177,9 @@ complete it at the earliest safe point, normally before the Feature's checks
 and edits. If discovered during implementation, preserve in-progress changes
 and separate the maintenance before committing the Feature.
 
-Give each coherent maintenance task its own 3.1/3.2/3.3 rows with a unique
+Give each coherent maintenance task its own 3.1-3.4 rows with a unique
 maintenance key and the affected files. Record the direct review or applicable
-local checks, then record the maintenance commit hash in 3.3. Keep each
+local checks, then record the maintenance commit hash in its commit row. Keep each
 maintenance task in its own commit, including when the changes share a file
 with the Feature. Related gaps may be handled in one maintenance task. Keep
 policy compliance for newly authored code and updates required by the new
@@ -185,7 +189,7 @@ authorized scope.
 For comment-only or diagnostic-only maintenance that preserves application
 behavior, review the diff directly. Run project-required checks when allowed.
 Commit and record the hash promptly. With worktree selected, commit in the
-task worktree, mark 3.3 complete for the commit and record the worktree
+task worktree, mark the commit row complete and record the worktree
 delivery checkpoint. Continue the queue. If delivery is still deferred at
 handoff, report the retained branch, hash and delivery checkpoint.
 
@@ -194,7 +198,7 @@ handoff, report the retained branch, hash and delivery checkpoint.
 For work spanning repositories, keep an ordered repository queue in this same
 plan. Give each repository its own scoped tasks, retained LIVE/worktree/branch,
 review inventory, checks or exceptions, delivery and documentation status. Use a
-`repository/feature` key for its 3.1/3.2/3.3 slice, using the actual repository
+`repository/feature` key for its 3.1-3.4 slice, using the actual repository
 name and retaining the original capability sentence; routing does not invent
 new user capabilities. In each 3.2 Action, name the files or components the
 feature will edit. Keep those targets in the Action after completion and update
@@ -276,12 +280,13 @@ and record observed results in Evidence.
 ```markdown
 | 4 | Write code | export | 3.1 | Check export through the CLI | pending | - |
 | 5 | Write code | export | 3.2 | Implement export in export.py | pending | - |
-| 6 | Write code | export | 3.3 | Commit and deliver export | pending | - |
+| 6 | Write code | export | 3.3 | Test export and related behavior | pending | - |
+| 7 | Write code | export | 3.4 | Commit and deliver export | pending | - |
 ```
 
-For each new key, advance Step and repeat the three consecutive rows above.
-The Stage cell must contain only `3.1`, `3.2` or `3.3` in that order. Put words
-like "Checks" in Action. ACC drops rows with labels in Stage. Keep skipped
+For each new key, advance Step and repeat the four consecutive rows above.
+The Stage cell must contain only `3.1`, `3.2`, `3.3` and so on in that order. Put
+words like "Checks" in Action. ACC drops rows with labels in Stage. Keep skipped
 stages with reasons. On every plan update, read back the affected groups.
 Check seven cells per row, exact Stage values, and a distinct group for
 each independent user action. Repair gaps in place and preserve evidence.
@@ -295,19 +300,45 @@ each independent user action. Repair gaps in place and preserve evidence.
   use direct review. Explicit no-test instructions skip execution. Record the
   exception rather than inventing a passing result.
 - **Code** (`3.2`) — implement this Feature and necessary integrations, including its
-  collected audit findings. Use focused checks while editing; run the cumulative
-  relevant checks once the batch is ready. Repair failures, then inspect the
-  actual diff. Do not repeat a passing suite on an unchanged candidate. Later
-  requested capabilities remain deferred to their own cycles.
-- **Commit** (`3.3`) — stage this Feature's code and checks, excluding the plan, and
+  collected audit findings. Use focused checks while editing, then inspect the
+  actual diff. Later requested capabilities remain deferred to their own cycles.
+- **Testing** (`3.3`) — run the cumulative relevant checks on the finished code and
+  record the command and result. Do not repeat a passing suite on an unchanged
+  candidate. When 3.1 used direct review or tests are not allowed, review the diff
+  here instead and record that. If everything passes, go to Commit.
+- **Commit** (`3.4`, or the last row after a debug loop) — only after the latest
+  Testing row passed, stage this Feature's code and checks, excluding the plan, and
   create a conventional commit. Confirm HEAD advanced and record its actual hash.
   Complete any due worktree delivery before the next Feature. No Git or a user
   no-commit instruction skips this step with its reason. Related findings need
   no extra commit boundary; a later discovered defect may justify a repair commit.
 
+### When testing fails
+
+Mark the Testing row `complete` with the failure in Evidence. Replace the pending
+commit row with a debug row, add three rows after it and renumber later pending Steps:
+
+```markdown
+| 6 | Write code | export | 3.3 | Test export and related behavior | complete | 1 failed: empty export writes no header |
+| 7 | Write code | export | 3.4 | Debug the missing header | in_progress | - |
+| 8 | Write code | export | 3.5 | Repair the header in export.py | pending | - |
+| 9 | Write code | export | 3.6 | Test export again | pending | - |
+| 10 | Write code | export | 3.7 | Commit and deliver export | pending | - |
+```
+
+- **Debug** — read the failure, reproduce it and record the cause before editing.
+- **Code** — repair that cause.
+- **Testing** — rerun the failed checks and the relevant suite.
+
+If testing fails again, the pending commit row becomes the next debug row: 3.7 debug,
+3.8 code, 3.9 testing, 3.10 commit. Repeat until testing passes. Never commit failing
+work or weaken a check to pass. A failure that also occurs without your change is not
+yours to loop on: record that evidence and continue. If something outside your control
+blocks the repair, mark the commit row `skipped` with the reason and report it.
+
 Update the responsible row at meaningful stage transitions and read back the
 changed cells. Keep investigations, findings and command results inside that
-row's evidence or inventory; do not append another triplet for each discovery,
+row's evidence or inventory; only a failed Testing row adds rows, not each discovery,
 command or automatic continuation. Read only the active rows and relevant inventory
 when updating a large plan; avoid repeatedly dumping its full history.
 

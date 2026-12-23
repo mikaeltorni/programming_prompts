@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.46 — Report investigation as the first ACC phase, plan from evidence,
+  v0.2.47 — Report investigation as the first ACC phase, plan from evidence,
   and set up worktrees for planned codebase changes that require isolation.
 ---
 
@@ -95,9 +95,9 @@ complete it at the earliest safe point, normally before the Feature's checks
 and edits. If discovered during implementation, preserve in-progress changes
 and separate the maintenance before committing the Feature.
 
-Give each coherent maintenance task its own 3.1/3.2/3.3 rows with a unique
+Give each coherent maintenance task its own 3.1-3.4 rows with a unique
 maintenance key and the affected files. Record the direct review or applicable
-local checks, then record the maintenance commit hash in 3.3. Keep each
+local checks, then record the maintenance commit hash in its commit row. Keep each
 maintenance task in its own commit, including when the changes share a file
 with the Feature. Related gaps may be handled in one maintenance task. Keep
 policy compliance for newly authored code and updates required by the new
@@ -107,7 +107,7 @@ authorized scope.
 For comment-only or diagnostic-only maintenance that preserves application
 behavior, review the diff directly. Run project-required checks when allowed.
 Commit and record the hash promptly. With worktree selected, commit in the
-task worktree, mark 3.3 complete for the commit and record the worktree
+task worktree, mark the commit row complete and record the worktree
 delivery checkpoint. Continue the queue. If delivery is still deferred at
 handoff, report the retained branch, hash and delivery checkpoint.
 
@@ -116,7 +116,7 @@ handoff, report the retained branch, hash and delivery checkpoint.
 For work spanning repositories, keep an ordered repository queue in this same
 plan. Give each repository its own scoped tasks, retained LIVE/worktree/branch,
 review inventory, checks or exceptions, delivery and documentation status. Use a
-`repository/feature` key for its 3.1/3.2/3.3 slice, using the actual repository
+`repository/feature` key for its 3.1-3.4 slice, using the actual repository
 name and retaining the original capability sentence; routing does not invent
 new user capabilities. In each 3.2 Action, name the files or components the
 feature will edit. Keep those targets in the Action after completion and update
@@ -188,7 +188,7 @@ Selected companions, or none.
 Tasks has exactly those five rows and four columns. Microsteps has those seven columns,
 unique positive Step numbers, and `pending`, `in_progress`, `complete` or `skipped`
 statuses. Keep at most one microstep in_progress. Each Feature has consecutive
-Stage `3.1`, `3.2`, `3.3` rows, as does each scheduled maintenance task. These
+Stage `3.1`, `3.2`, `3.3`, `3.4` rows, as does each scheduled maintenance task. These
 are the saved stage identifiers. ACC numbers displayed features after the
 three startup phases. Other
 phases use `-` for Feature/Stage. Name actual files/checks in Action and
@@ -204,19 +204,46 @@ escape literal pipes.
   use direct review. Explicit no-test instructions skip execution. Record the
   exception rather than inventing a passing result.
 - **3.2 Code:** implement this Feature and necessary integrations, including its
-  collected audit findings. Use focused checks while editing; run the cumulative
-  relevant checks once the batch is ready. Repair failures, then inspect the
-  actual diff. Do not repeat a passing suite on an unchanged candidate. Later
+  collected audit findings. Use focused checks while editing, then inspect the
+  actual diff. Later
   requested capabilities remain deferred to their own cycles.
-- **3.3 Commit:** stage this Feature's code and checks, excluding the plan, and
+- **3.3 Testing:** run the cumulative relevant checks on the finished code and
+  record the command and result. Do not repeat a passing suite on an unchanged
+  candidate. When 3.1 used direct review or tests are not allowed, review the diff
+  here instead and record that. If everything passes, go to Commit.
+- **3.4 Commit** (the last row after a debug loop)**:** only after the latest
+  testing row passed, stage this Feature's code and checks, excluding the plan, and
   create a conventional commit. Confirm HEAD advanced and record its actual hash.
   Complete any due worktree delivery before the next Feature. No Git or a user
   no-commit instruction skips this step with its reason. Related findings need
   no extra commit boundary; a later discovered defect may justify a repair commit.
 
+### When testing fails
+
+Mark the Testing row `complete` with the failure in Evidence. Replace the pending
+commit row with a debug row, add three rows after it and renumber later pending Steps:
+
+```markdown
+| 6 | Write code | export | 3.3 | Test export and related behavior | complete | 1 failed: empty export writes no header |
+| 7 | Write code | export | 3.4 | Debug the missing header | in_progress | - |
+| 8 | Write code | export | 3.5 | Repair the header in export.py | pending | - |
+| 9 | Write code | export | 3.6 | Test export again | pending | - |
+| 10 | Write code | export | 3.7 | Commit and deliver export | pending | - |
+```
+
+- **Debug** — read the failure, reproduce it and record the cause before editing.
+- **Code** — repair that cause.
+- **Testing** — rerun the failed checks and the relevant suite.
+
+If testing fails again, the pending commit row becomes the next debug row: 3.7 debug,
+3.8 code, 3.9 testing, 3.10 commit. Repeat until testing passes. Never commit failing
+work or weaken a check to pass. A failure that also occurs without your change is not
+yours to loop on: record that evidence and continue. If something outside your control
+blocks the repair, mark the commit row `skipped` with the reason and report it.
+
 Update the responsible row at meaningful stage transitions and read back the
 changed cells. Keep investigations, findings and command results inside that
-row's evidence or inventory; do not append another triplet for each discovery,
+row's evidence or inventory; only a failed testing row adds rows, not each discovery,
 command or goal continuation. Read only the active rows and relevant inventory
 when updating a large plan; avoid repeatedly dumping its full history.
 

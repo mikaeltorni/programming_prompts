@@ -147,8 +147,8 @@ def _microstep_issues(microsteps: list, names: list[str]) -> tuple[list, list]:
             issues.append("Microsteps phase/action/status is malformed")
         if row[1] == "Write code":
             code_rows.append(row)
-            if not row[2] or row[2] == "-" or row[3] not in {"3.1", "3.2", "3.3"}:
-                issues.append("Write code row is missing its Feature or 3.1/3.2/3.3 Stage")
+            if not row[2] or row[2] == "-" or not re.fullmatch(r"3\.[1-9][0-9]*", row[3], re.ASCII):
+                issues.append("Write code row is missing its Feature or numbered 3.x Stage")
         elif row[2:4] != ["-", "-"]:
             issues.append("Non-code Microsteps row does not use - for Feature and Stage")
     result = (issues, code_rows)
@@ -158,7 +158,9 @@ def _microstep_issues(microsteps: list, names: list[str]) -> tuple[list, list]:
 
 
 def _feature_cycle_issues(code_rows: list, tasks: list) -> list[str]:
-    """Validate per-feature three-stage cycles and the enabled Write code rule.
+    """Validate per-feature test, code, test and commit cycles and the enabled Write code rule.
+
+    A clean cycle has four steps; every failed test run adds debug, code and test.
 
     Parameters: code_rows - Write code microstep rows; tasks - parsed task rows.
 
@@ -170,8 +172,10 @@ def _feature_cycle_issues(code_rows: list, tasks: list) -> list[str]:
     for row in code_rows:
         feature_rows.setdefault(row[2], []).append(row)
     for feature, rows in feature_rows.items():
-        if [row[3] for row in rows] != ["3.1", "3.2", "3.3"]:
-            issues.append(f"Feature {feature!r} lacks its ordered three-stage cycle")
+        stages = [row[3] for row in rows]
+        if (stages != [f"3.{number}" for number in range(1, len(rows) + 1)]
+                or len(rows) < 4 or len(rows) % 3 != 1):
+            issues.append(f"Feature {feature!r} lacks its ordered 3.1-3.4 cycle, plus three steps per failed test run")
         positions = [code_rows.index(row) for row in rows]
         if positions != list(range(positions[0], positions[0] + len(positions))):
             issues.append(f"Feature {feature!r} is interleaved with another feature")

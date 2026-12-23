@@ -10,6 +10,41 @@ sys.path.insert(0, str(ROOT / 'programming_prompt_rewritten_with_evals/evals/ver
 from llm_judge.workspace import workflow_plan_structure
 
 
+def cycle_issues(workspace, stages):
+    """Read the structural issues of a plan holding one feature's code steps.
+
+    Parameters: workspace - temporary launch project; stages - Stage cells in plan order.
+    Returns: the reported issues.
+    """
+    print(f'workspace={workspace} stages={stages}')
+    rows = [f'| {number} | Write code | export | {stage} | Action {number} | complete | Observed |'
+            for number, stage in enumerate(stages, start=1)]
+    tasks = [f'| {number} | {name} | complete | Done |' for number, name in enumerate(
+        ('Investigate', 'Plan', 'Establish worktree', 'Write code', 'Write documentation'), start=1)]
+    (workspace / 'tmp/workflow.md').write_text(
+        '\n'.join(['# Workflow', '## Tasks', *tasks, '## Microsteps', *rows]) + '\n')
+    result = workflow_plan_structure(workspace)['issues']
+    print(result)
+    return result
+
+
+def check_cycles(workspace):
+    """Accept clean and repaired cycles and reject cycles without a tested commit.
+
+    Parameters: workspace - temporary launch project.
+    Returns: None.
+    """
+    print(f'workspace={workspace}')
+    for total in (4, 7, 10, 13):
+        issues = cycle_issues(workspace, [f'3.{n}' for n in range(1, total + 1)])
+        assert issues == [], (total, issues)
+    for stages in (['3.1', '3.2', '3.3'], ['3.1', '3.2', '3.3', '3.4', '3.5'],
+                   ['3.1', '3.2', '3.4', '3.3'], ['3.1', '3.2', '3.3', '3.4', '3.5', '3.6'],
+                   ['3.1', '3.2', '3.3', 'Commit'], ['3.1', '3.2', '3.3', '3.04']):
+        assert cycle_issues(workspace, stages), stages
+    print(None)
+
+
 def main():
     """Exercise unfinished valid rows and malformed rows through the plan reader.
 
@@ -33,6 +68,7 @@ def main():
             result = workflow_plan_structure(workspace)
             assert result['issues'], (invalid, result)
         assert plan.read_text() != original
+        check_cycles(workspace)
     print(0)
     return 0
 
