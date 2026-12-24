@@ -18,7 +18,7 @@ Current skills:
 | [`testing`](testing/SKILL.md) | Contract-based regression checks, existing tooling, isolated execution, and honest verification evidence |
 | [`debug_logs`](debug_logs/SKILL.md) | Explicit-only read-logs-first policy, pending numeric positive evidence |
 | [`debug`](debug/SKILL.md) | Diagnose, reproduce, repair and verify logged failures |
-| [`docs`](docs/SKILL.md) | README.md after the code: program, entrypoint, commands |
+| [`docs`](docs/SKILL.md) | Short README.md after the code: program, entrypoint, commands; long detail in `docs/` pages |
 | [`prompt_engineering`](prompt_engineering/SKILL.md) | Prompt Markdown engineering: simple instructions, paired judge edits and real model evaluations |
 | [`workflow`](workflow/SKILL.md) | Explicit-only worktree → plan → per-feature tests/code/commit → docs |
 
