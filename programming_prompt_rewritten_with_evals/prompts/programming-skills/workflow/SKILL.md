@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.56 — Investigate first, plan from evidence, run independent features in
+  v0.2.57 — Investigate first, plan from evidence, run independent features in
   parallel subagents, and record separate worktree, checks, code,
   testing and commit rows for each feature and maintenance task in ACC, with a debug
   loop until the tests pass.
@@ -133,8 +133,13 @@ Features, so do not ask again. It applies to Features in different repositories
 and to independent Features inside one repository.
 
 - Start one subagent per independent Feature, or per group of interlinked
-  Features. Launch them together, at most four at a time, and start the next
-  group when one finishes.
+  Features. There is no limit on their number: launch every group that is ready
+  at once, so a request covering 27 repositories starts 27 subagents. Do not split
+  ready groups into waves. If the tool refuses more, start the rest as slots free up.
+- Cover every repository the request names. Leave one out only for a reason found
+  during Investigate, and tell the user which and why.
+- When many subagents build or test at once, limit the heavy commands instead of
+  the subagents: tell each to use few build jobs and check free disk space first.
 - Keep interlinked Features with one owner, in dependency order. If several
   Features need the same new interface or file format, finish and deliver that
   part first, then run the rest in parallel.
