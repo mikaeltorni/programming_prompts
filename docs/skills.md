@@ -190,8 +190,8 @@ independent. Record a return point for cross-repository dependencies.
 
 During Plan, the agent decides which Features are independent: none needs
 another's result, they change different files and interfaces, and each can be
-tested alone. Independent Features run in parallel subagents, up to four at a
-time, in one repository or several. Each subagent commits in its own worktree.
+tested alone. Independent Features run in parallel subagents, with no limit on
+their number, in one repository or several. Each subagent commits in its own worktree.
 The parent then merges the branches one at a time. Interlinked Features stay
 together and run in order.
 
