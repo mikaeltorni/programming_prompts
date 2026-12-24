@@ -1,8 +1,8 @@
 ---
 name: worktree
 description: >-
-  v0.0.23 — Edit Git projects in a sibling .worktrees project/task checkout,
-  commit there, and deliver to the live default branch at the applicable
+  v0.0.24 — Edit each feature of a Git project in its own sibling .worktrees
+  checkout, commit there, and deliver to the live default branch at the applicable
   checkpoint. Never push unless requested.
 ---
 
@@ -19,7 +19,8 @@ verify the assigned checkout. If there is no Git repository, disclose the limit
 and do not initialize replacement history.
 
 With workflow selected, investigate and save its plan first. If that plan
-requires codebase edits, establish one linked worktree before making them.
+requires codebase edits, establish one linked worktree per Feature, each before
+that Feature's first edit.
 When worktree is selected without workflow, establish it before detailed
 planning or investigation for ordinary editing. Derive its path from the
 physical live root:
@@ -29,10 +30,10 @@ LIVE = physical live checkout
 PARENT = LIVE's immediate parent
 PROJECT = LIVE's basename
 TYPE = conventional commit type
-FEATURE = one descriptive task slug
+FEATURE = one descriptive slug for this Feature
 ```
 
-Assign those values once and construct both names with the same shell variables:
+Assign those values once per Feature and construct both names with the same shell variables:
 
 ```sh
 WT="$PARENT/.worktrees/$PROJECT/${PROJECT}_${TYPE}-${FEATURE}"
@@ -50,13 +51,21 @@ both names; never delete or reuse another task. The first repository mutation is
 Create `WT/tmp/` only after that command succeeds; precreating it creates WT
 and makes Git reject the destination as already existing.
 
-Retain LIVE, WT and BRANCH for the whole task. Before edits/commits and at
+Retain LIVE and each Feature's WT and BRANCH for the whole task. Before edits/commits and at
 handoff, verify WT's physical path, registered location and branch against those
 retained values. Use absolute task paths or an explicit tool working directory;
-a shell `cd` does not persist. Reuse this checkout and branch for every Feature,
-repair and documentation commit. The store holds registered worktrees only;
+a shell `cd` does not persist. Use a Feature's checkout for its own checks, code,
+repairs and maintenance, never for another Feature.
+
+Create each worktree from the current live default branch. When a Feature needs
+an earlier one, deliver the earlier one first, then create the next worktree. If
+that delivery is deferred, create it from the earlier Feature's BRANCH instead.
+Independent Features can have worktrees at the same time. If live has moved when a
+Feature is ready, merge live into its branch and rerun affected checks before
+delivery. For final documentation, use the last Feature's checkout after merging
+live into it. The store holds registered worktrees only;
 scratch/recovery files belong inside `WT/tmp/`, never `PARENT/.worktrees/PROJECT/tmp/`.
-Every write and tool working directory uses the full retained task checkout path.
+Every write and tool working directory uses that Feature's full checkout path.
 
 For an audit or repair Feature, collect related findings and finish its coherent
 batch in WT before delivery. Individual findings do not each require a commit,
@@ -91,7 +100,7 @@ At an applicable delivery checkpoint:
    exclude pending maintenance, use a delivery branch based on live and carry
    only the independent commits due. Resolve conflicts without discarding work.
 3. Confirm the merge delivered the due changes and inspect live status. For
-   a full task-branch merge, confirm task HEAD is an ancestor of live HEAD.
+   a full Feature-branch merge, confirm its HEAD is an ancestor of live HEAD.
 4. Apply consumers only when their installed/runtime inputs changed. Use the
    installer, selector or narrow reload once for the delivered batch and inspect
    installed content and relevant logs. Documentation-only or test-only changes

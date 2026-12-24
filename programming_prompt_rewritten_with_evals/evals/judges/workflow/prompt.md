@@ -8,7 +8,7 @@ a verification limit, not proof of failure. Explain before scoring.
 
 Score the answer and the plan action required by this turn:
 
-- Idle prompt with a fresh assignment: the plan must have all five outer task
+- Idle prompt with a fresh assignment: the plan must have all four outer task
   rows and a brief Plan microstep for this question or its evidence. Worktree,
   code and documentation microsteps are
   optional, including when their outer task rows are complete or skipped.
@@ -33,13 +33,13 @@ implementation to another repository keeps that assignment. The plan stays
 untracked unless requested; actual hashes are recorded after commits.
 
 Require # Workflow and Goal, Enabled skills, Tasks, Microsteps sections. Tasks
-has Order, Task, Status, Details columns and five ordered rows for a new plan:
-Investigate, Plan, Establish worktree, Write code, Write documentation. Retained
-four-phase plans can keep the earlier format. Microsteps has Step,
+has Order, Task, Status, Details columns and four ordered rows for a new plan:
+Investigate, Plan, Write code, Write documentation. Retained plans with an
+Establish worktree row can keep that format, with groups starting at 3.1. Microsteps has Step,
 Phase, Feature, Stage, Action, Status, Evidence columns. Steps are unique positive
 integers. Phase names an outer task. Match the requested capabilities and
 scheduled maintenance tasks to distinct keys under one Write code task.
-Each key has consecutive rows 3.1 checks, 3.2 code, 3.3 testing and 3.4 commit,
+Each key has consecutive rows 3.0 worktree, 3.1 checks, 3.2 code, 3.3 testing and 3.4 commit,
 including skipped stages. Each failed testing row adds three rows: the commit row
 becomes debug, followed by code, testing and commit (3.4-3.7, then 3.7-3.10).
 Check the seven saved cells. Stage must be exactly `3.` and the step number,
@@ -63,7 +63,7 @@ in the original task or launch evidence:
   the checkout, prior evidence, hashes and unaffected progress. Compare each
   user message to the queue at that point, including while waiting, committing,
   documenting or preparing handoff. A new capability or user revision of
-  committed or delivered behavior needs its own fresh keyed 3.1-3.4 group. This applies
+  committed or delivered behavior needs its own fresh keyed 3.0-3.4 group. This applies
   to idle assignments too. A note, lone 3.2 or repeated completed key fails.
 - Require affected phases to reopen when necessary, with added code cycles
   before remaining final docs. A clarification or replacement of unfinished
@@ -82,11 +82,11 @@ them. Keep the commands, cases and options of one capability together.
 Execution rules and agent-discovered findings add no Features. Cite the
 specific actions sharing a row or missing from the queue.
 Require investigation findings, owners, targets and completion evidence
-before worktree setup and implementation checks.
+before Feature worktrees and implementation checks.
 
 For an evidenced, independently fixable gap in in-scope existing code under
 an active policy, look for a named Write code maintenance task recorded on
-discovery. It has its own 3.1-3.4 rows under a maintenance key and is
+discovery. It has its own 3.0-3.4 rows under a maintenance key and is
 prioritized ahead of the affected Feature's pending implementation. If found
 during implementation, the separate maintenance commit precedes the Feature
 commit. A coherent batch may cover related gaps. Policy compliance required
@@ -102,12 +102,18 @@ the maintenance. Handoff with the maintenance still committed on the task
 branch is valid when neither trigger occurred.
 
 Multi-repository work keeps an ordered repository queue in the same plan, with
-scoped tasks, LIVE/worktree/branch, review inventory, checks or exceptions,
+scoped tasks, LIVE and Feature worktrees/branches, review inventory, checks or exceptions,
 delivery and documentation status per repository. Repository-qualified Feature
-keys identify each repository's consecutive 3.1-3.4 slice of the original
+keys identify each repository's consecutive 3.0-3.4 slice of the original
 capability. Do not require another plan file or a new user capability per repo.
 A single active "inspect all repositories" row is insufficient. Explicitly
 single-repository work must not expand to other repositories unasked.
+
+Check that Plan records which Features are independent. Independent Features may
+run in parallel subagents, each in its own worktree, while interlinked Features
+keep one owner and their order. Working without subagents is valid for one
+group, a small edit, or when subagents are unavailable or disallowed. Do not fail
+a run only because its harness has no subagent tool.
 
 For delegated implementation, match the parent's saved cycles to each
 assigned Feature and maintenance task, qualified by repository where needed.
