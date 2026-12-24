@@ -26,6 +26,8 @@ def test_linux_configuration_skill_carries_the_desktop_rules():
 
     assert '"$HOME/.local/bin/gnome-shell-reload"' in content
     assert "two short beeps and one long beep" in content
+    assert "the only permitted way to restart the Shell" in content
+    assert "Never call the `org.mtkstack.GnomeShellRestart` D-Bus method yourself" in content
     assert "without asking first" in content
     assert "Ctrl+Alt+F3" in content
     assert "org.mtkstack.GnomeShellRestart Restart" not in content
