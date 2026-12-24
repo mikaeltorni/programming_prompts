@@ -22,6 +22,13 @@ Reading the prompts needs no configuration. The variables below matter only when
 | `EVAL_SETUP_MAX_CONCURRENT` | automatic | Positive integer that lowers the container startup ceiling. |
 | `HARNESS_PIN_REFRESH` | unset | `1` looks up the newest stable CLI versions, like `--pin-refresh`. |
 | `HARBOR_DOCKER_SLOT_DIR` | a directory under `$XDG_RUNTIME_DIR`, else `/tmp` | Where Docker network slots are tracked. |
+| `JOBS` | a folder inside the run folder | Where benchmark job files are written |
+| `HARNESS_NETWORK_MODE` | `public` | Network access of the test containers. Only `none` and `private` let your sign-in details into a container; `public` removes them |
+| `CLAUDE_CODE_OAUTH_TOKEN` | read from your Claude Code sign-in | Claude sign-in token for benchmark runs |
+| `XAI_API_KEY` | read from `~/.grok/auth.json` | Grok key for benchmark runs |
+| `CODEX_BIN` | `codex` | Codex program used to check account limits |
+
+Keep the token and key out of files you commit or share.
 
 ## Agent Command Center variables
 
