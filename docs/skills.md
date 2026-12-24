@@ -323,10 +323,10 @@ question. The semantic judge still rejects unfinished implementation handoff.
 
 ### docs
 
-Writes or updates the user-facing documentation affected by a completed code
-change. It covers the public entrypoint, commands or API, supported inputs,
-configuration, and important usage constraints without taking ownership of
-function docstrings from a separately selected commenting skill.
+Writes a short, plain README for newcomers after the code works: purpose,
+quickstart, requirements, install, usage and configuration. Length follows
+project size, and long reference detail moves to linked `docs/` pages. Function
+docstrings belong to the commenting skill.
 
 ### init-project
 

@@ -28,8 +28,8 @@ Skills live under
   existing read-logs-first policy (semantic LLM judge)
 - [`debug`](prompts/programming-skills/debug/SKILL.md) — diagnose, reproduce,
   repair and verify reported failures (semantic and public-behavior judges)
-- [`docs`](prompts/programming-skills/docs/SKILL.md) — README.md after the
-  code (programmatic judge)
+- [`docs`](prompts/programming-skills/docs/SKILL.md) — short README.md
+  after the code, with long detail in `docs/` pages (programmatic judge)
 - [`workflow`](prompts/programming-skills/workflow/SKILL.md) — explicit-only
   worktree → plan → per-feature 3.1 tests / 3.2 code / 3.3 testing / 3.4 commit, with a debug loop on failure → docs (semantic LLM judge)
 
