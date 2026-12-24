@@ -185,8 +185,15 @@ Multi-repository work keeps one ordered repository queue in the launch plan,
 with separate scoped tasks, retained checkouts, review inventory, checks or
 exceptions, delivery and documentation status per repository. Use repository-qualified
 Feature keys for each owner's 3.1-3.4 slice of the original capability. Finish
-each repository and its README review in order unless parallel work is
-authorized. Record a return point for cross-repository dependencies.
+each repository and its README review in order, unless the repositories are
+independent. Record a return point for cross-repository dependencies.
+
+During Plan, the agent decides which Features are independent: none needs
+another's result, they change different files and interfaces, and each can be
+tested alone. Independent Features run in parallel subagents, up to four at a
+time, in one repository or several. Each subagent commits in its own worktree.
+The parent then merges the branches one at a time. Interlinked Features stay
+together and run in order.
 
 When delegating implementation, the parent saves the cycles before assigning
 work. It alone updates the shared plan. Subagents report results for each

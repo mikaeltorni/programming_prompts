@@ -109,6 +109,12 @@ capability. Do not require another plan file or a new user capability per repo.
 A single active "inspect all repositories" row is insufficient. Explicitly
 single-repository work must not expand to other repositories unasked.
 
+Check that Plan records which Features are independent. Independent Features may
+run in parallel subagents, each in its own worktree, while interlinked Features
+keep one owner and their order. Working without subagents is valid for one
+group, a small edit, or when subagents are unavailable or disallowed. Do not fail
+a run only because its harness has no subagent tool.
+
 For delegated implementation, match the parent's saved cycles to each
 assigned Feature and maintenance task, qualified by repository where needed.
 One worker can cover multiple keys, and contributors to one Feature in the

@@ -1,7 +1,8 @@
 ---
 name: workflow
 description: >-
-  v0.2.54 — Investigate first, plan from evidence and record separate checks, code,
+  v0.2.55 — Investigate first, plan from evidence, run independent features in
+  parallel subagents, and record separate checks, code,
   testing and commit rows for each feature and maintenance task in ACC, with a debug
   loop until the tests pass.
 ---
@@ -107,6 +108,12 @@ messages against the queue again. Keep new Features out of the current commit.
    Match each requested action and maintenance task to its own 3.2 row.
    Write the action and target in that row. If independent actions point to
    the same row, split the group before marking Plan complete.
+   Then decide which Features are independent. Features are independent when none
+   needs another's result, they change different files and shared interfaces, and
+   each can be tested and delivered alone. Record the independent groups, and the
+   order of interlinked Features, in a Plan row. Give independent groups to
+   subagents as described in
+   [Run independent Features in parallel](#run-independent-features-in-parallel).
 3. **Establish worktree.** If the plan calls for codebase edits and the selected
    worktree policy applies, create and verify the editing checkout now. Reuse an
    explicitly assigned or retained checkout. Mark this step skipped for
@@ -116,6 +123,28 @@ messages against the queue again. Keep new Features out of the current commit.
 Use this sequence whenever workflow is selected. Apply generic launch reminders
 about creating a checkout or filling the workflow tables at the corresponding
 step above. Continue retained work from its first unfinished action.
+
+### Run independent Features in parallel
+
+This policy is the user's standing request to use subagents for independent
+Features, so do not ask again. It applies to Features in different repositories
+and to independent Features inside one repository.
+
+- Start one subagent per independent Feature, or per group of interlinked
+  Features. Launch them together, at most four at a time, and start the next
+  group when one finishes.
+- Keep interlinked Features with one owner, in dependency order. If several
+  Features need the same new interface or file format, finish and deliver that
+  part first, then run the rest in parallel.
+- Work without subagents when there is only one group, when an edit is smaller
+  than the prompt needed to explain it, or when the user or the tools do not
+  allow subagents. Record the reason in the Plan row.
+- Give each subagent its own worktree and branch, the user's exact request for its
+  Features, the relevant findings and files, and the required checks. It commits
+  there and does not merge, install, reload or start more subagents.
+- The parent reviews each finished branch, merges them into the live branch one at
+  a time, reruns the affected checks after each merge, and then installs or reloads
+  once for the batch.
 
 ### When work is delegated
 
@@ -217,8 +246,8 @@ End investigation when the named inventory has evidence and
 findings are classified as repair, retain with reason, or unresolved with the
 specific missing evidence. A no-change review can finish with evidence and
 skipped code/commit actions. Finish that repository's batch, permitted
-checks, due delivery and README review before moving to the next unless
-parallel repository work is authorized. Keep Feature order within each
+checks, due delivery and README review before moving to the next, unless the
+repositories are independent and run in parallel subagents. Keep Feature order within each
 repository. Record deferred maintenance delivery and any actual dependency
 with its return point. Final documentation commits still follow
 the selected docs policy.
