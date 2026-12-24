@@ -18,6 +18,7 @@ Current skills:
 | [`testing`](testing/SKILL.md) | Contract-based regression checks, existing tooling, isolated execution, and honest verification evidence |
 | [`debug_logs`](debug_logs/SKILL.md) | Explicit-only read-logs-first policy, pending numeric positive evidence |
 | [`debug`](debug/SKILL.md) | Diagnose, reproduce, repair and verify logged failures |
+| [`multithreading`](multithreading/SKILL.md) | Explicit-only bounded concurrency for independent I/O or subprocess work; not benchmarked, no judge yet |
 | [`docs`](docs/SKILL.md) | Complete, plain README.md after the code: install, commands, settings, environment variables; long detail in `docs/` pages |
 | [`prompt_engineering`](prompt_engineering/SKILL.md) | Prompt Markdown engineering: simple instructions, paired judge edits and real model evaluations |
 | [`workflow`](workflow/SKILL.md) | Explicit-only worktree → plan → per-feature tests/code/commit → docs |
@@ -92,7 +93,7 @@ finishes 3.1 saved checks and baseline, 3.2 implementation, 3.3 cumulative
 checks, then 3.4 working commit and required delivery before the next feature starts.
 Documentation follows all feature cycles. The workflow prompt owns the cycle
 with or without companions; those companions add their detailed requirements.
-Default discovery excludes `workflow` and `debug_logs`; both remain explicitly
+Default discovery excludes `workflow`, `debug_logs` and `multithreading`; all remain explicitly
 selectable with `--skills`. It includes `prompt_engineering` for the two prompt
 cases only, with separate policy/judge routing inside the same shared job.
 
