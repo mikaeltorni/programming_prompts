@@ -271,6 +271,12 @@ record its inspection and skip the unnecessary commit. ACC shows these actions
 in Todo/Completed and the active docs caption, so the docs commit remains visible
 while pending and running.
 
+When the requested deliverable is itself documentation, such as README rewrites
+across several repositories, each Feature gets its own `3.1` to `3.4` group with
+`Write documentation` as Phase. This also applies to subagent plans. ACC draws
+those groups in the documentation color. Mark Write code skipped when every
+Feature is documentation.
+
 ACC displays question and continuation activity separately. Record a question
 during active work in the relevant Evidence cell. For a status-only request
 about a retained plan, answer from its existing evidence.

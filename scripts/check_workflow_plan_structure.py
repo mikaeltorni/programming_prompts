@@ -10,16 +10,17 @@ sys.path.insert(0, str(ROOT / 'programming_prompt_rewritten_with_evals/evals/ver
 from llm_judge.workspace import workflow_plan_structure
 
 
-def cycle_issues(workspace, stages):
-    """Read the structural issues of a plan holding one feature's code steps.
+def cycle_issues(workspace, stages, phase='Write code', feature='export'):
+    """Read the structural issues of a plan holding one feature's cycle steps.
 
-    Parameters: workspace - temporary launch project; stages - Stage cells in plan order.
+    Parameters: workspace - temporary launch project; stages - Stage cells in plan order;
+        phase - Phase cell of every step; feature - Feature cell of every step.
     Returns: the reported issues.
     """
-    print(f'workspace={workspace} stages={stages}')
-    rows = [f'| {number} | Write code | export | {stage} | Action {number} | complete | Observed |'
+    print(f'workspace={workspace} stages={stages} phase={phase} feature={feature}')
+    rows = [f'| {number} | {phase} | {feature} | {stage} | Action {number} | complete | Observed |'
             for number, stage in enumerate(stages, start=1)]
-    tasks = [f'| {number} | {name} | complete | Done |' for number, name in enumerate(
+    tasks = [f'| {number} | {name} | {"skipped" if name == "Write code" != phase else "complete"} | Done |' for number, name in enumerate(
         ('Investigate', 'Plan', 'Establish worktree', 'Write code', 'Write documentation'), start=1)]
     (workspace / 'tmp/workflow.md').write_text(
         '\n'.join(['# Workflow', '## Tasks', *tasks, '## Microsteps', *rows]) + '\n')
@@ -42,6 +43,12 @@ def check_cycles(workspace):
                    ['3.1', '3.2', '3.4', '3.3'], ['3.1', '3.2', '3.3', '3.4', '3.5', '3.6'],
                    ['3.1', '3.2', '3.3', 'Commit'], ['3.1', '3.2', '3.3', '3.04']):
         assert cycle_issues(workspace, stages), stages
+        assert cycle_issues(workspace, stages, 'Write documentation'), stages
+    docs = 'Write documentation'
+    assert cycle_issues(workspace, ['3.1', '3.2', '3.3', '3.4'], docs) == []
+    assert cycle_issues(workspace, ['-', '-'], docs, '-') == []
+    assert cycle_issues(workspace, ['3.1', '3.2', '3.3', '3.4'], docs, '-')
+    assert cycle_issues(workspace, ['3.1', '3.2', '3.3', '3.4'], 'Plan')
     print(None)
 
 

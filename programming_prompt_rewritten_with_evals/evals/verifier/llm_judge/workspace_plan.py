@@ -119,11 +119,11 @@ def _task_table_issues(tasks: list, ledger: list, names: list[str]) -> list[str]
 
 
 def _microstep_issues(microsteps: list, names: list[str]) -> tuple[list, list]:
-    """Validate Microsteps rows and collect the Write code rows.
+    """Validate Microsteps rows and collect the feature-cycle rows.
 
     Parameters: microsteps - parsed microstep rows; names - expected phase names.
 
-    Returns: (microstep issues, Write code rows).
+    Returns: (microstep issues, Write code rows and numbered Write documentation rows).
     """
     print(f"microsteps={microsteps} names={names}")
     issues = []
@@ -145,10 +145,10 @@ def _microstep_issues(microsteps: list, names: list[str]) -> tuple[list, list]:
         previous_step = step_key
         if row[1] not in names or not row[4] or row[5] not in {"pending", "in_progress", "complete", "skipped"}:
             issues.append("Microsteps phase/action/status is malformed")
-        if row[1] == "Write code":
+        if row[1] == "Write code" or (row[1] == "Write documentation" and row[2:4] != ["-", "-"]):
             code_rows.append(row)
             if not row[2] or row[2] == "-" or not re.fullmatch(r"3\.[1-9][0-9]*", row[3], re.ASCII):
-                issues.append("Write code row is missing its Feature or numbered 3.x Stage")
+                issues.append(f"{row[1]} row is missing its Feature or numbered 3.x Stage")
         elif row[2:4] != ["-", "-"]:
             issues.append("Non-code Microsteps row does not use - for Feature and Stage")
     result = (issues, code_rows)
@@ -162,7 +162,7 @@ def _feature_cycle_issues(code_rows: list, tasks: list) -> list[str]:
 
     A clean cycle has four steps; every failed test run adds debug, code and test.
 
-    Parameters: code_rows - Write code microstep rows; tasks - parsed task rows.
+    Parameters: code_rows - Write code and numbered Write documentation rows; tasks - parsed task rows.
 
     Returns: the feature-cycle issues.
     """
@@ -179,7 +179,8 @@ def _feature_cycle_issues(code_rows: list, tasks: list) -> list[str]:
         positions = [code_rows.index(row) for row in rows]
         if positions != list(range(positions[0], positions[0] + len(positions))):
             issues.append(f"Feature {feature!r} is interleaved with another feature")
-    if any(len(row) == 4 and row[1] == "Write code" and row[2] != "skipped" for row in tasks) and not code_rows:
+    if any(len(row) == 4 and row[1] == "Write code" and row[2] != "skipped" for row in tasks) and not any(
+            row[1] == "Write code" for row in code_rows):
         issues.append("Enabled Write code has no feature-cycle microsteps")
     print(issues)
     return issues
