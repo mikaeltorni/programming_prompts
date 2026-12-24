@@ -4,7 +4,8 @@ Injectable agent skills live under [programming-skills/](programming-skills/READ
 The suite contains `workflow`, `commits`, `worktree`, `docs`, `srp`, `commenting`,
 `logging`, `debug_logs`, `debug`, `testing`, and `prompt_engineering`. Each has a
 `SKILL.md` and a corresponding judge under [../evals/judges/](../evals/judges/). `logging-vague` is an optional
-control scored by the logging judge.
+control scored by the logging judge. `multithreading` is explicit-only and has no
+judge or benchmark result yet.
 
 Coding-task requests live under [../evals/coding-prompts/](../evals/coding-prompts/).
 Dedicated log-guided repair requests live separately under

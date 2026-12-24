@@ -1,0 +1,3 @@
+This policy is available for explicit --skills multithreading selection.
+Default benchmark discovery excludes it until it has a judge and an archived
+numeric score without rate-limit or infrastructure failures.

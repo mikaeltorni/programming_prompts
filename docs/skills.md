@@ -11,7 +11,7 @@ What each prompt, skill and plugin does, and how to refresh and check it. Benchm
 | Plugins (`plugins/<name>`, Codex + Claude manifests) | `commit-guidelines` (skill `commit`), `linux-desktop-configuration` (skill `linux-configuration`) |
 | Direct skills (`skills/<name>`) | `docs`, `init-project`, `refactoring`, `setup-repository-guidelines`, `ssh-vm`, `workflow` |
 | Dispatch skills (`dispatch-skills/<name>`) | `github-portfolio-scan`, `github-seo`, `worktree-cleanup` |
-| Injectable programming-skills catalog (`programming_prompt_rewritten_with_evals/prompts/programming-skills/`) | `srp`, `commenting`, `logging`, `logging-vague` (deliberately wrong control), `worktree`, `commits`, `testing`, `debug_logs`, `debug`, `docs`, `prompt_engineering`, `workflow` |
+| Injectable programming-skills catalog (`programming_prompt_rewritten_with_evals/prompts/programming-skills/`) | `srp`, `commenting`, `logging`, `logging-vague` (deliberately wrong control), `worktree`, `commits`, `testing`, `debug_logs`, `debug`, `docs`, `prompt_engineering`, `workflow`, `multithreading` (explicit-only, not benchmarked) |
 
 The verified default skill set selected by Agent Command Center is
 `v2:commits,v2:worktree,v2:workflow,v2:docs,v2:testing,v2:srp,v2:commenting,v2:logging,v2:debug`

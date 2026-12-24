@@ -35,7 +35,8 @@ Skills live under
 
 Each real skill has a matching judge in
 [`evals/judges/<skill>/`](evals/judges/). Vague controls reuse the base judge.
-`workflow` and `debug_logs` carry `.opt-in` markers. Omitted `--skills` selects
+`workflow`, `debug_logs` and `multithreading` carry `.opt-in` markers;
+`multithreading` has no judge yet. Omitted `--skills` selects
 commenting, commits, debug, docs, logging, prompt_engineering, srp, testing and
 worktree. Prompt engineering applies only to `prompt-create` and `prompt-repair`,
 which share the regular job with coding/debug tasks and receive their own judge.
