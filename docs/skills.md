@@ -145,14 +145,14 @@ candidate. Independent expectations and original archived results are preserved.
 ### workflow
 
 Select `v2:workflow` to investigate first and write a scoped plan from the
-findings. Set up an editing worktree after planning when the task requires
-codebase edits and the selected worktree policy applies. Then complete each
+findings. When the selected worktree policy applies, each Feature starts with its
+own editing worktree. Then complete that
 Feature's checks, code, commit and delivery before writing documentation.
 Selected companion policies add their contracts. See the
 [workflow policy](../programming_prompt_rewritten_with_evals/prompts/programming-skills/workflow/SKILL.md).
 When work is delegated, each subagent maintains its own plan in
 `<ACC_WORKFLOW_FILE without .md>.agents/<short-task-name>.md`, with separate
-checks, code and commit rows per Feature. The parent assigns the path and keys,
+worktree, checks, code and commit rows per Feature. The parent assigns the path and keys,
 and ACC shows all subagent plans with the parent's.
 
 Give each capability sentence a separate Feature. If someone could use one
@@ -184,7 +184,7 @@ single-repository cleanup and each repository in a shared queue.
 Multi-repository work keeps one ordered repository queue in the launch plan,
 with separate scoped tasks, retained checkouts, review inventory, checks or
 exceptions, delivery and documentation status per repository. Use repository-qualified
-Feature keys for each owner's 3.1-3.4 slice of the original capability. Finish
+Feature keys for each owner's 3.0-3.4 slice of the original capability. Finish
 each repository and its README review in order, unless the repositories are
 independent. Record a return point for cross-repository dependencies.
 
@@ -222,29 +222,33 @@ leave prompt behavior unverified.
 
 Read the launch directory and `ACC_WORKFLOW_FILE` before routing work or
 changing directories. Retain the physical launch-project root separately from
-each implementation repository's live checkout and task worktree. Use an
+each implementation repository's live checkout and Feature worktrees. Use an
 absolute `ACC_WORKFLOW_FILE` assigned by ACC in its tracker state. With no
 assignment, create `workflow.md` in a private directory using
 `mktemp -d /tmp/acc-workflow.XXXXXXXX`. A task launched in an installer
 bundle keeps that assigned plan when its implementation belongs to a child or
 sibling repository; moving the implementation does not move the plan. Resolve
 launches from linked worktrees to their original live checkout. Save the initial
-five `Tasks` rows with Investigate active and Plan pending. Draft and read back
-the plan after investigation and before worktree setup or Feature checks.
-The tracker displays Investigate, Plan, Establish worktree, Write code, and
+four `Tasks` rows with Investigate active and Plan pending. Draft and read back
+the plan after investigation and before Feature worktrees or checks.
+The tracker displays Investigate, Plan, Write code, and
 Write documentation in that order. The `Microsteps` columns are Step, Phase,
 Feature, Stage, Action, Status, and Evidence. Keep one Write code row in
 `Tasks`. In `Microsteps`, give each Feature or maintenance task a distinct key
-and four consecutive rows for checks, code, testing and commit. Use exactly
-`3.1`, `3.2`, `3.3` and `3.4` in Stage. If testing fails, `3.4` becomes debugging,
+and five consecutive rows for worktree, checks, code, testing and commit. Use exactly
+`3.0`, `3.1`, `3.2`, `3.3` and `3.4` in Stage. If testing fails, `3.4` becomes debugging,
 followed by `3.5` code, `3.6` testing and `3.7` commit. This repeats until the
 tests pass, so failing work is never committed. Put the description in Action.
 ACC skips rows with labels such as `3.1 Checks` in Stage, an extra cell between Stage and Action,
 a missing Feature key or combined stages. Read back each group and check
 that every independent request has its own key.
 
+List each edited worktree with its Feature under `## Edited worktrees`, as in
+``- `/absolute/worktree/root` | app/export``. The review window shows the Feature
+beside that worktree.
+
 The progress bar gives each Feature one block, split into its numbered steps.
-The label identifies the current cycle. For example, 5.2 means implementation
+The label identifies the current cycle. For example, 4.2 means implementation
 in the second cycle. Read the first unfinished step and record results and hashes.
 Complete due delivery before advancing. Record deferred maintenance delivery
 with the completed commit step.
@@ -279,7 +283,7 @@ in Todo/Completed and the active docs caption, so the docs commit remains visibl
 while pending and running.
 
 When the requested deliverable is itself documentation, such as README rewrites
-across several repositories, each Feature gets its own `3.1` to `3.4` group with
+across several repositories, each Feature gets its own `3.0` to `3.4` group with
 `Write documentation` as Phase. This also applies to subagent plans. ACC draws
 those groups in the documentation color. Mark Write code skipped when every
 Feature is documentation.

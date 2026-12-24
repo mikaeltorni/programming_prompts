@@ -10,18 +10,21 @@ sys.path.insert(0, str(ROOT / 'programming_prompt_rewritten_with_evals/evals/ver
 from llm_judge.workspace import workflow_plan_structure
 
 
-def cycle_issues(workspace, stages, phase='Write code', feature='export'):
+def cycle_issues(workspace, stages, phase='Write code', feature='export', setup_phase=True):
     """Read the structural issues of a plan holding one feature's cycle steps.
 
     Parameters: workspace - temporary launch project; stages - Stage cells in plan order;
-        phase - Phase cell of every step; feature - Feature cell of every step.
+        phase - Phase cell of every step; feature - Feature cell of every step;
+        setup_phase - whether the plan has the earlier Establish worktree task.
     Returns: the reported issues.
     """
-    print(f'workspace={workspace} stages={stages} phase={phase} feature={feature}')
+    print(f'workspace={workspace} stages={stages} phase={phase} feature={feature} setup_phase={setup_phase}')
+    names = ('Investigate', 'Plan', *(('Establish worktree',) if setup_phase else ()),
+             'Write code', 'Write documentation')
     rows = [f'| {number} | {phase} | {feature} | {stage} | Action {number} | complete | Observed |'
             for number, stage in enumerate(stages, start=1)]
     tasks = [f'| {number} | {name} | {"skipped" if name == "Write code" != phase else "complete"} | Done |' for number, name in enumerate(
-        ('Investigate', 'Plan', 'Establish worktree', 'Write code', 'Write documentation'), start=1)]
+        names, start=1)]
     (workspace / 'tmp/workflow.md').write_text(
         '\n'.join(['# Workflow', '## Tasks', *tasks, '## Microsteps', *rows]) + '\n')
     result = workflow_plan_structure(workspace)['issues']
@@ -49,6 +52,14 @@ def check_cycles(workspace):
     assert cycle_issues(workspace, ['-', '-'], docs, '-') == []
     assert cycle_issues(workspace, ['3.1', '3.2', '3.3', '3.4'], docs, '-')
     assert cycle_issues(workspace, ['3.1', '3.2', '3.3', '3.4'], 'Plan')
+    for phase in ('Write code', docs):
+        for total in (4, 7, 10):
+            stages = [f'3.{n}' for n in range(total + 1)]
+            assert cycle_issues(workspace, stages, phase, setup_phase=False) == [], (phase, stages)
+        for stages in (['3.1', '3.2', '3.3', '3.4'], ['3.0', '3.1', '3.2', '3.3'],
+                       ['3.1', '3.0', '3.2', '3.3', '3.4'], ['3.0', '3.0', '3.1', '3.2', '3.3', '3.4'],
+                       ['3.00', '3.1', '3.2', '3.3', '3.4']):
+            assert cycle_issues(workspace, stages, phase, setup_phase=False), (phase, stages)
     print(None)
 
 

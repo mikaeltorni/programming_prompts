@@ -80,9 +80,13 @@ def _phase_names(tasks: list) -> list[str]:
     Returns: the expected ordered phase names.
     """
     print(f"tasks={tasks}")
-    legacy_names = ["Establish worktree", "Plan", "Write code", "Write documentation"]
-    names = (["Investigate", "Plan", "Establish worktree", "Write code", "Write documentation"]
-             if any(len(row) >= 2 and row[1] == "Investigate" for row in tasks) else legacy_names)
+    present = {row[1] for row in tasks if len(row) >= 2}
+    if "Investigate" not in present:
+        names = ["Establish worktree", "Plan", "Write code", "Write documentation"]
+    elif "Establish worktree" in present:
+        names = ["Investigate", "Plan", "Establish worktree", "Write code", "Write documentation"]
+    else:
+        names = ["Investigate", "Plan", "Write code", "Write documentation"]
     print(names)
     return names
 
@@ -147,7 +151,7 @@ def _microstep_issues(microsteps: list, names: list[str]) -> tuple[list, list]:
             issues.append("Microsteps phase/action/status is malformed")
         if row[1] == "Write code" or (row[1] == "Write documentation" and row[2:4] != ["-", "-"]):
             code_rows.append(row)
-            if not row[2] or row[2] == "-" or not re.fullmatch(r"3\.[1-9][0-9]*", row[3], re.ASCII):
+            if not row[2] or row[2] == "-" or not re.fullmatch(r"3\.(?:0|[1-9][0-9]*)", row[3], re.ASCII):
                 issues.append(f"{row[1]} row is missing its Feature or numbered 3.x Stage")
         elif row[2:4] != ["-", "-"]:
             issues.append("Non-code Microsteps row does not use - for Feature and Stage")
@@ -158,9 +162,10 @@ def _microstep_issues(microsteps: list, names: list[str]) -> tuple[list, list]:
 
 
 def _feature_cycle_issues(code_rows: list, tasks: list) -> list[str]:
-    """Validate per-feature test, code, test and commit cycles and the enabled Write code rule.
+    """Validate per-feature worktree, test, code, test and commit cycles and the enabled Write code rule.
 
-    A clean cycle has four steps; every failed test run adds debug, code and test.
+    A clean cycle has steps 3.0-3.4; every failed test run adds debug, code and test.
+    Plans with a separate Establish worktree task start each cycle at 3.1.
 
     Parameters: code_rows - Write code and numbered Write documentation rows; tasks - parsed task rows.
 
@@ -168,14 +173,16 @@ def _feature_cycle_issues(code_rows: list, tasks: list) -> list[str]:
     """
     print(f"code_rows={code_rows} tasks={tasks}")
     issues = []
+    first = 1 if any(len(row) >= 2 and row[1] == "Establish worktree" for row in tasks) else 0
     feature_rows = {}
     for row in code_rows:
         feature_rows.setdefault(row[2], []).append(row)
     for feature, rows in feature_rows.items():
         stages = [row[3] for row in rows]
-        if (stages != [f"3.{number}" for number in range(1, len(rows) + 1)]
-                or len(rows) < 4 or len(rows) % 3 != 1):
-            issues.append(f"Feature {feature!r} lacks its ordered 3.1-3.4 cycle, plus three steps per failed test run")
+        last = first + len(rows) - 1
+        if stages != [f"3.{number}" for number in range(first, last + 1)] or last < 4 or last % 3 != 1:
+            issues.append(f"Feature {feature!r} lacks its ordered 3.{first}-3.4 cycle, "
+                          "plus three steps per failed test run")
         positions = [code_rows.index(row) for row in rows]
         if positions != list(range(positions[0], positions[0] + len(positions))):
             issues.append(f"Feature {feature!r} is interleaved with another feature")

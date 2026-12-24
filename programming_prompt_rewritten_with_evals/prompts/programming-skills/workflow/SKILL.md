@@ -1,8 +1,8 @@
 ---
 name: workflow
 description: >-
-  v0.2.55 — Investigate first, plan from evidence, run independent features in
-  parallel subagents, and record separate checks, code,
+  v0.2.56 — Investigate first, plan from evidence, run independent features in
+  parallel subagents, and record separate worktree, checks, code,
   testing and commit rows for each feature and maintenance task in ACC, with a debug
   loop until the tests pass.
 ---
@@ -50,7 +50,7 @@ instruction to leave that file unchanged.
 Keep the absolute Markdown path throughout the session, including when routing
 work to another repository. ACC stores it in external tracker state. Read the
 launch directory, resolve a linked checkout to its original live root, and
-track each implementation repository's live checkout and task worktree.
+track each implementation repository's live checkout and Feature worktrees.
 
 Without an ACC assignment, use `workflow.md` in a private directory created
 with `mktemp -d /tmp/acc-workflow.XXXXXXXX` for a new task and retain it for
@@ -92,7 +92,7 @@ Save and read back changed rows and outer statuses before resuming the first
 unfinished action. Before each commit and final reply, check the latest user
 messages against the queue again. Keep new Features out of the current commit.
 
-## Investigate, plan, then set up a worktree when needed
+## Investigate, plan, then set up a worktree per Feature
 
 1. **Investigate.** At the start of a new task, save the tables below with
    Investigate active so ACC can show this phase. Keep Plan pending while you
@@ -114,11 +114,13 @@ messages against the queue again. Keep new Features out of the current commit.
    order of interlinked Features, in a Plan row. Give independent groups to
    subagents as described in
    [Run independent Features in parallel](#run-independent-features-in-parallel).
-3. **Establish worktree.** If the plan calls for codebase edits and the selected
-   worktree policy applies, create and verify the editing checkout now. Reuse an
-   explicitly assigned or retained checkout. Mark this step skipped for
-   read-only work, answers, and work that requires no codebase edits. Follow an
-   explicit user instruction to use the current checkout.
+3. **Worktree (`3.0`).** Each Feature group starts by creating and verifying its own
+   editing checkout under the selected worktree policy. Create it when that Feature
+   starts, so a later Feature begins from the delivered earlier work. Reuse an
+   explicitly assigned or retained checkout and name it in Evidence. A maintenance
+   task may name the worktree of the Feature it belongs to. Mark `3.0` skipped with
+   the reason when worktree is unselected, there is no Git repository, or the user
+   asked to use the current checkout.
 
 Use this sequence whenever workflow is selected. Apply generic launch reminders
 about creating a checkout or filling the workflow tables at the corresponding
@@ -155,7 +157,7 @@ plans beside the parent's file and shows every subagent's steps live.
 then mark the phase of the delegated work `in_progress`. Features whose deliverable
 is documentation, such as README rewrites, belong in Write documentation. Other
 edits belong in Write code, even when the request calls them an audit.
-Save separate `3.1` to `3.4` rows
+Save separate `3.0` to `3.4` rows
 for each delegated Feature or maintenance task, using a `repository/feature` key.
 Give no two running subagents the same key. Put this block in every subagent's
 prompt with the absolute path and keys filled in. For documentation Features,
@@ -165,31 +167,32 @@ write `Write documentation` in the block's Phase cells. Do not pass a shell vari
 Your plan file: <ACC_WORKFLOW_FILE without .md>.agents/<short-task-name>.md
 Your Feature keys: <repository/feature>, ...
 Create the parent directory and this file before other work. Never edit the
-parent's workflow file. Use this format, with four rows for every Feature key. If the
+parent's workflow file. Use this format, with five rows for every Feature key. If the
 3.3 tests fail, make 3.4 `Debug`, add 3.5 code, 3.6 tests and 3.7 commit, and repeat
 until the tests pass. Never commit failing work:
 
 ## Microsteps
 | Step | Phase | Feature | Stage | Action | Status | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Write code | app/export | 3.1 | Inspect code and run baseline checks | in_progress | - |
-| 2 | Write code | app/export | 3.2 | Implement export in export.py | pending | - |
-| 3 | Write code | app/export | 3.3 | Test export and related behavior | pending | - |
-| 4 | Write code | app/export | 3.4 | Commit export | pending | - |
+| 1 | Write code | app/export | 3.0 | Create the export worktree | in_progress | - |
+| 2 | Write code | app/export | 3.1 | Inspect code and run baseline checks | pending | - |
+| 3 | Write code | app/export | 3.2 | Implement export in export.py | pending | - |
+| 4 | Write code | app/export | 3.3 | Test export and related behavior | pending | - |
+| 5 | Write code | app/export | 3.4 | Commit export | pending | - |
 
 ## Edited worktrees
-- `/absolute/worktree/root`
+- `/absolute/worktree/root` | app/export
 
 Save the file each time a step starts or finishes, before you continue. Keep one
 row in_progress while working. Write the real result or commit hash in Evidence.
-If a step does not apply, mark it skipped with the reason. List a worktree after
-your first edit in it. Before your final report, leave no row pending or in_progress.
+If a step does not apply, mark it skipped with the reason. List a worktree
+and its Feature key after your first edit in it. Before your final report, leave no row pending or in_progress.
 ```
 
 **Parent, while subagents run.** Do not copy their progress into the parent plan;
 their rows replace the parent's rows for the same key on screen. When the scope
 changes, update the parent queue, message the affected subagent with the new keys
-and have it add four rows for each. Give a subagent that is already running
+and have it add five rows for each. Give a subagent that is already running
 without a plan file this same block by message.
 
 A completion notice or subagent message continues the current plan. Never start a
@@ -209,7 +212,7 @@ complete it at the earliest safe point, normally before the Feature's checks
 and edits. If discovered during implementation, preserve in-progress changes
 and separate the maintenance before committing the Feature.
 
-Give each coherent maintenance task its own 3.1-3.4 rows with a unique
+Give each coherent maintenance task its own 3.0-3.4 rows with a unique
 maintenance key and the affected files. Record the direct review or applicable
 local checks, then record the maintenance commit hash in its commit row. Keep each
 maintenance task in its own commit, including when the changes share a file
@@ -220,17 +223,17 @@ authorized scope.
 
 For comment-only or diagnostic-only maintenance that preserves application
 behavior, review the diff directly. Run project-required checks when allowed.
-Commit and record the hash promptly. With worktree selected, commit in the
-task worktree, mark the commit row complete and record the worktree
+Commit and record the hash promptly. With worktree selected, commit in its
+worktree, mark the commit row complete and record the worktree
 delivery checkpoint. Continue the queue. If delivery is still deferred at
 handoff, report the retained branch, hash and delivery checkpoint.
 
 ### Apply the sequence per repository
 
 For work spanning repositories, keep an ordered repository queue in this same
-plan. Give each repository its own scoped tasks, retained LIVE/worktree/branch,
+plan. Give each repository its own scoped tasks, retained LIVE and Feature worktrees/branches,
 review inventory, checks or exceptions, delivery and documentation status. Use a
-`repository/feature` key for its 3.1-3.4 slice, using the actual repository
+`repository/feature` key for its 3.0-3.4 slice, using the actual repository
 name and retaining the original capability sentence; routing does not invent
 new user capabilities. In each 3.2 Action, name the files or components the
 feature will edit. Keep those targets in the Action after completion and update
@@ -271,7 +274,7 @@ Track reviewed and remaining inventory once. Reopen reviewed items only for a
 changed dependency, failed check or new evidence. Finish the full requested
 queue; bounded batches must not silently discard unresolved or remaining work.
 
-Keep ACC's five Tasks rows in this order. Start a fresh task with the initial
+Keep ACC's four Tasks rows in this order. Start a fresh task with the initial
 statuses below and put its actual actions in Microsteps. Keep the assigned
 file and existing progress when resuming an earlier task.
 
@@ -289,9 +292,8 @@ Selected companions, or none.
 | --- | --- | --- | --- |
 | 1 | Investigate | in_progress | Read-only discovery for this task. |
 | 2 | Plan | pending | Findings, Features, affected files and completion evidence. |
-| 3 | Establish worktree | pending | After Plan, verify the editing checkout or record why it is skipped. |
-| 4 | Write code | pending | Complete requested feature cycles. |
-| 5 | Write documentation | pending | Selected docs, otherwise skipped. |
+| 3 | Write code | pending | Complete requested feature cycles, each in its own worktree. |
+| 4 | Write documentation | pending | Selected docs, otherwise skipped. |
 
 ## Microsteps
 | Step | Phase | Feature | Stage | Action | Status | Evidence |
@@ -299,7 +301,8 @@ Selected companions, or none.
 | 1 | Investigate | - | - | Name the read-only discovery action. | in_progress | Record observed findings. |
 ```
 
-Keep exactly five Tasks rows and four columns. Microsteps has seven columns
+Keep exactly four Tasks rows and four columns. A retained plan with a separate
+Establish worktree row keeps its format, with each group starting at 3.1. Microsteps has seven columns
 and unique positive Step numbers. Use `pending`, `in_progress`, `complete` or
 `skipped`, with at most one active microstep. Outside Feature groups, use `-` for
 Feature and Stage. Keep each row on one line and escape literal pipes.
@@ -312,14 +315,15 @@ Use fresh Step numbers, name the actual checks, files and delivery in Action,
 and record observed results in Evidence.
 
 ```markdown
-| 4 | Write code | export | 3.1 | Check export through the CLI | pending | - |
-| 5 | Write code | export | 3.2 | Implement export in export.py | pending | - |
-| 6 | Write code | export | 3.3 | Test export and related behavior | pending | - |
-| 7 | Write code | export | 3.4 | Commit and deliver export | pending | - |
+| 4 | Write code | export | 3.0 | Create the export worktree | pending | - |
+| 5 | Write code | export | 3.1 | Check export through the CLI | pending | - |
+| 6 | Write code | export | 3.2 | Implement export in export.py | pending | - |
+| 7 | Write code | export | 3.3 | Test export and related behavior | pending | - |
+| 8 | Write code | export | 3.4 | Commit and deliver export | pending | - |
 ```
 
-For each new key, advance Step and repeat the four consecutive rows above.
-The Stage cell must contain only `3.1`, `3.2`, `3.3` and so on in that order. Put
+For each new key, advance Step and repeat the five consecutive rows above.
+The Stage cell must contain only `3.0`, `3.1`, `3.2` and so on in that order. Put
 words like "Checks" in Action. ACC drops rows with labels in Stage. Keep skipped
 stages with reasons. On every plan update, read back the affected groups.
 Check seven cells per row, exact Stage values, and a distinct group for
@@ -327,6 +331,10 @@ each independent user action. Repair gaps in place and preserve evidence.
 
 ## Complete each feature
 
+- **Worktree** (`3.0`) — create this Feature's worktree and branch, verify them, and
+  record the path in Evidence. After the first edit there, list it under
+  `## Edited worktrees` as ``- `/absolute/worktree/root` | feature key``. ACC shows
+  that key beside the worktree in the review window.
 - **Checks** (`3.1`) — inspect existing coverage and save/run the current Feature's
   missing public checks before application edits. Record the actual baseline;
   a correct-path missing entrypoint/import is valid for creation. Existing
@@ -353,11 +361,11 @@ Mark the Testing row `complete` with the failure in Evidence. Replace the pendin
 commit row with a debug row, add three rows after it and renumber later pending Steps:
 
 ```markdown
-| 6 | Write code | export | 3.3 | Test export and related behavior | complete | 1 failed: empty export writes no header |
-| 7 | Write code | export | 3.4 | Debug the missing header | in_progress | - |
-| 8 | Write code | export | 3.5 | Repair the header in export.py | pending | - |
-| 9 | Write code | export | 3.6 | Test export again | pending | - |
-| 10 | Write code | export | 3.7 | Commit and deliver export | pending | - |
+| 7 | Write code | export | 3.3 | Test export and related behavior | complete | 1 failed: empty export writes no header |
+| 8 | Write code | export | 3.4 | Debug the missing header | in_progress | - |
+| 9 | Write code | export | 3.5 | Repair the header in export.py | pending | - |
+| 10 | Write code | export | 3.6 | Test export again | pending | - |
+| 11 | Write code | export | 3.7 | Commit and deliver export | pending | - |
 ```
 
 - **Debug** — read the failure, reproduce it and record the cause before editing.

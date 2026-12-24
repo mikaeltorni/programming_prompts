@@ -1,7 +1,7 @@
 ---
 name: docs
 description: >-
-  v0.0.11 — After writing or fixing a program, write a complete, plain
+  v0.0.12 — After writing or fixing a program, write a complete, plain
   project-root README.md covering its purpose, installation, commands, settings
   and environment variables. Move long reference detail to docs/ pages.
 ---
@@ -78,7 +78,7 @@ notes still belong with their code.
 Completing code and commits does not finish the task while the root README is missing.
 
 With worktree selected, author and commit `README.md` and any `docs/` pages at
-the retained task checkout root and follow the selected delivery checkpoint. A
+the last Feature's checkout root and follow the selected delivery checkpoint. A
 README commit does not trigger delivery of pending maintenance. Before handoff,
 confirm the committed root README exists and covers the public entrypoint and
 every accepted command, directly or through a linked page. Verify its live
