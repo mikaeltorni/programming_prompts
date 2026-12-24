@@ -1,9 +1,9 @@
 ---
 name: docs
 description: >-
-  v0.0.10 — After writing or fixing a program, write a short, plain project-root
-  README.md covering its purpose, public entrypoint and commands. Move long
-  reference detail to docs/ pages.
+  v0.0.11 — After writing or fixing a program, write a complete, plain
+  project-root README.md covering its purpose, installation, commands, settings
+  and environment variables. Move long reference detail to docs/ pages.
 ---
 
 # Document the delivered program
@@ -13,15 +13,19 @@ a newcomer who wants to know what it does, whether it runs on their machine, how
 to install it, how to use it and what they can configure. This applies to small
 scripts and when workflow is unselected; function docstrings are separate.
 
-## Keep it short
+## Be complete and plain
 
-- Match length to the project. A small script needs a purpose sentence, how to
-  run it and its commands, often under 200 words. A full application usually
-  needs 600–1,200 words, and at most about 1,800.
+- There is no word limit. Include everything a user needs to install, use,
+  configure, update, repair and remove the program, and nothing else. A small
+  script may still need only a purpose sentence, how to run it and its commands.
+- Write for users, not for the program's developers. Say what a command or
+  setting does for them. Avoid API jargon: no internal function, class or module
+  names, protocol details or data formats unless users must type or edit them.
+  When a technical term is unavoidable, explain it in a few words at first use.
 - For a behavior change, edit the lines it affects. Add a section only when
   users need a new topic, and leave accurate text alone.
-- State each fact once, in plain, direct sentences. Define a necessary term
-  briefly. Prefer one working example to a paragraph of explanation.
+- State each fact once, in plain, direct sentences. Prefer one working example
+  to a paragraph of explanation.
 - Leave out implementation details, design rationale, change history, test
   results, audit notes and marketing claims. Readers need what the program does
   now, not how the work was done.
@@ -35,20 +39,24 @@ Use only the sections the project needs, in this order:
 3. Features: short bullets of user benefits.
 4. Requirements: platform, versions, packages, accounts or keys. Separate what
    was tested from what is only expected to work.
-5. Install, check, update and uninstall.
+5. Install, check, update and uninstall. Say what the installer changes, what
+   needs `sudo`, and whether to log out or restart anything afterwards.
 6. Usage: the public entrypoint and every accepted command or API form, with
    useful inputs and material constraints. Use a table for several commands.
-7. Configuration: a `Variable | Default | What it does` table of the settings
-   users change.
+7. Configuration: a `Variable | Default | What it does` table of every
+   environment variable users can set, plus settings files with their paths and
+   how to apply a change. Leave out variables used only by tests or internally.
 8. Troubleshooting or FAQ: real questions, two to four sentences each.
-9. Links to `docs/` pages, related projects and the license.
+9. Links to `docs/` pages, related projects and the license. For each related
+   project, say whether it is required or optional and what it adds.
 
 ## Move reference detail to docs pages
 
 When reference material would crowd the README, put it in a few topic pages such
 as `docs/configuration.md`, `docs/troubleshooting.md` or `docs/development.md`.
 Keep the entrypoint and common commands in the README and link the page listing
-the rest. Give each page one topic and a link back to the README. Do not create
+the rest. A long environment-variable list may move too, but keep the common ones
+in the README and link the full table. Give each page one topic and a link back to the README. Do not create
 `docs/` pages for a small program.
 
 When shortening existing docs, move needed detail instead of deleting it. Keep
@@ -59,8 +67,10 @@ tests that use its heading, then keep the heading or update them.
 ## Check and deliver
 
 Take names, defaults and commands from the code, not from the old README. Check
-that relative links and anchors resolve. Then reread the README once and cut
-whatever a new user would not miss.
+that relative links and anchors resolve. Search the code for environment
+variables and command options, and confirm each one users can set is documented.
+Then reread the README once as a new user: fill any gap that would stop them,
+explain or remove jargon, and cut repetition.
 
 With feature cycles selected, finish every Feature's verification and commit
 before this final README phase. Required function documentation and feature-local

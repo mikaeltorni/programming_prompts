@@ -329,9 +329,10 @@ question. The semantic judge still rejects unfinished implementation handoff.
 
 ### docs
 
-Writes a short, plain README for newcomers after the code works: purpose,
-quickstart, requirements, install, usage and configuration. Length follows
-project size, and long reference detail moves to linked `docs/` pages. Function
+Writes a complete, plain README for newcomers after the code works: purpose,
+quickstart, requirements, install, usage, settings, environment variables and
+related projects. There is no word limit. It avoids API jargon, and long
+reference detail moves to linked `docs/` pages. Function
 docstrings belong to the commenting skill.
 
 ### init-project
