@@ -162,7 +162,7 @@ verify its auth home using `harbor_agents/codex_account.py --auth` with the same
 `ACC_CODEX_INSTANCE` from `evals/`. Account IDs and old runs do not establish quota.
 
 ```bash
-cd /home/mk/projects/programming_prompts/programming_prompt_rewritten_with_evals/evals
+cd ~/projects/programming_prompts/programming_prompt_rewritten_with_evals/evals
 ```
 
 The default positive Codex run uses the default skills, three attempts per task,
