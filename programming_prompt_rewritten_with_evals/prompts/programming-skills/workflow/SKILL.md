@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.53 — Investigate first, plan from evidence and record separate checks, code,
+  v0.2.54 — Investigate first, plan from evidence and record separate checks, code,
   testing and commit rows for each feature and maintenance task in ACC, with a debug
   loop until the tests pass.
 ---
@@ -123,11 +123,14 @@ The parent and every subagent each keep their own plan. ACC reads the subagent
 plans beside the parent's file and shows every subagent's steps live.
 
 **Parent, before launching.** Finish Investigate and Plan for the delegated scope,
-then mark Write code `in_progress`. Work that subagents edit belongs in Write code,
-even when the request calls it an audit. Save separate `3.1` to `3.4` rows
+then mark the phase of the delegated work `in_progress`. Features whose deliverable
+is documentation, such as README rewrites, belong in Write documentation. Other
+edits belong in Write code, even when the request calls them an audit.
+Save separate `3.1` to `3.4` rows
 for each delegated Feature or maintenance task, using a `repository/feature` key.
 Give no two running subagents the same key. Put this block in every subagent's
-prompt with the absolute path and keys filled in. Do not pass a shell variable:
+prompt with the absolute path and keys filled in. For documentation Features,
+write `Write documentation` in the block's Phase cells. Do not pass a shell variable:
 
 ```text
 Your plan file: <ACC_WORKFLOW_FILE without .md>.agents/<short-task-name>.md
@@ -269,11 +272,13 @@ Selected companions, or none.
 
 Keep exactly five Tasks rows and four columns. Microsteps has seven columns
 and unique positive Step numbers. Use `pending`, `in_progress`, `complete` or
-`skipped`, with at most one active microstep. Outside Write code, use `-` for
+`skipped`, with at most one active microstep. Outside Feature groups, use `-` for
 Feature and Stage. Keep each row on one line and escape literal pipes.
 
 Keep one Write code row in Tasks. In Microsteps, repeat this group for each
 Feature and maintenance task, using a distinct descriptive key per group.
+When the requested deliverable is documentation, use Write documentation as the
+Phase of its group. If every Feature is documentation, mark Write code skipped.
 Use fresh Step numbers, name the actual checks, files and delivery in Action,
 and record observed results in Evidence.
 
