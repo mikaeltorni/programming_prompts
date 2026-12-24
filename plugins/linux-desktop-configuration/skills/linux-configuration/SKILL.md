@@ -1,8 +1,8 @@
 ---
 name: linux-configuration
 description: >-
-  v0.0.3 — Apply GNOME desktop and installer changes from the console.
-  For extension code on X11, use the installed restart script with its audible warning.
+  v0.0.4 — Apply GNOME desktop and installer changes from the console.
+  For extension code on X11, always use the installed restart script with its audible warning.
   Covers clean installations, sudo-free installer paths, and session safety.
 ---
 
@@ -87,7 +87,15 @@ Use the desktop user's D-Bus session.
 ```
 
 The script plays two short beeps and one long beep, then requests GNOME's
-in-place restart. Always use the installed script so the user gets the warning.
+in-place restart. This script is the only permitted way to restart the Shell, on
+every restart, including repeats, tests, retries and restarts run by subagents or
+other scripts. The user relies on the sound to know that the desktop is about to
+freeze.
+
+Never call the `org.mtkstack.GnomeShellRestart` D-Bus method yourself, and never
+copy, edit or wrap the script to skip, mute or shorten the warning. An earlier
+warning does not cover a later restart.
+
 The user has approved this command: when loaded extension code must change, or a
 restart is needed to diagnose Shell, run it without asking first. Restart as few
 times as the work needs, because the desktop freezes until Shell is back.
