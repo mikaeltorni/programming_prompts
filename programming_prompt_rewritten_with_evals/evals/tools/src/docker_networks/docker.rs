@@ -1,12 +1,7 @@
 //! Running the `docker` command.
 
-use crate::trace;
+use crate::{parallel, trace};
 use std::process::{Command, Output};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Mutex, PoisonError};
-
-/// Most `docker` commands to run at once.
-const MAX_DOCKER_JOBS: usize = 8;
 
 /// Finished `docker` command output.
 pub struct Finished {
@@ -58,28 +53,9 @@ pub fn run(arguments: &[&str]) -> Finished {
 /// Returns: one result per target, in target order.
 pub fn run_each(arguments: &[&str], targets: &[&str]) -> Vec<Finished> {
     trace!("docker::run_each arguments={arguments:?} targets={targets:?}");
-    let next = AtomicUsize::new(0);
-    let results = Mutex::new(Vec::with_capacity(targets.len()));
-    std::thread::scope(|scope| {
-        for _ in 0..targets.len().min(MAX_DOCKER_JOBS) {
-            scope.spawn(|| {
-                while let Some((index, target)) = {
-                    let index = next.fetch_add(1, Ordering::Relaxed);
-                    targets.get(index).map(|target| (index, *target))
-                } {
-                    let finished = run(&[arguments, &[target]].concat());
-                    results
-                        .lock()
-                        .unwrap_or_else(PoisonError::into_inner)
-                        .push((index, finished));
-                }
-            });
-        }
-    });
-    let mut results = results.into_inner().unwrap_or_else(PoisonError::into_inner);
-    results.sort_by_key(|(index, _)| *index);
+    let results = parallel::map(targets, |target| run(&[arguments, &[*target]].concat()));
     trace!("docker::run_each count={}", results.len());
-    results.into_iter().map(|(_, finished)| finished).collect()
+    results
 }
 
 /// Run Docker and split its output into rows.

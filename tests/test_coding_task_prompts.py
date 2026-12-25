@@ -158,6 +158,6 @@ def test_greeter_fix_is_not_a_live_task() -> None:
     assert (PROMPTS_DIR / "greeter.md").is_file()
     assert (ORACLES_DIR / "greeter.py").is_file()
     assert (EVALS / "seeds" / "greeter").is_dir()
-    order_source = (EVALS / "archive_run" / "results_index.py").read_text(encoding="utf-8")
+    order_source = (EVALS / "tools" / "src" / "archive" / "table.rs").read_text(encoding="utf-8")
     assert "greeter-fix" not in order_source
-    assert '"greeter"' in order_source or "'greeter'" in order_source
+    assert '"greeter"' in order_source

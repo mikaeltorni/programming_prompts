@@ -1,6 +1,6 @@
 //! Recognising Harbor's trial networks and the ones left behind.
 
-use crate::trace;
+use crate::{timestamps, trace};
 use chrono::{DateTime, Utc};
 
 /// Ending Docker Compose gives every trial network.
@@ -41,11 +41,8 @@ pub fn is_stale_network(name: &str, containers: usize, created: &str, now: DateT
 /// Returns: the age, at least 0, or None for unreadable text.
 fn age_seconds(created: &str, now: DateTime<Utc>) -> Option<f64> {
     trace!("age_seconds created={created} now={now:?}");
-    let text = created.trim();
-    let stamp = DateTime::parse_from_rfc3339(text)
-        .or_else(|_| DateTime::parse_from_rfc3339(&format!("{text}Z")))
-        .ok()?;
-    let age = (now - stamp.with_timezone(&Utc)).as_seconds_f64().max(0.0);
+    let stamp = timestamps::parse(created)?;
+    let age = (now - stamp).as_seconds_f64().max(0.0);
     trace!("age_seconds result={age}");
     Some(age)
 }
