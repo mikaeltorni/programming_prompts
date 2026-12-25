@@ -18,7 +18,7 @@ isc_activate_components
 install_codex_skills() {
   printf 'parameters=none\n' >&2
   local status=0
-  run_as_target python3 "$SCRIPT_DIR/scripts/install_native_skills.py" "$SCRIPT_DIR" "$TARGET_HOME" .agents || status=$?
+  run_as_target bash "$SCRIPT_DIR/scripts/install_native_skills.sh" "$SCRIPT_DIR" "$TARGET_HOME" .agents || status=$?
   printf '%s\n' "$status" >&2
   return "$status"
 }
@@ -29,7 +29,7 @@ install_codex_skills() {
 install_claude_skills() {
   printf 'parameters=none\n' >&2
   local status=0
-  run_as_target python3 "$SCRIPT_DIR/scripts/install_native_skills.py" "$SCRIPT_DIR" "$TARGET_HOME" .claude || status=$?
+  run_as_target bash "$SCRIPT_DIR/scripts/install_native_skills.sh" "$SCRIPT_DIR" "$TARGET_HOME" .claude || status=$?
   printf '%s\n' "$status" >&2
   return "$status"
 }
