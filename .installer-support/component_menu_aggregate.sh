@@ -10,41 +10,18 @@ if [[ -n "${CM_MENU_AGGREGATE_SOURCED:-}" ]]; then
 fi
 CM_MENU_AGGREGATE_SOURCED=1
 
-# Render the top-level repo menu.
-#
-# Arguments:
-#   $1 - currently selected row index
+# Render the top-level repo menu, scrolled so the selected row stays visible.
+# Uses the scroll-window helpers owned by component_menu_render.sh.
+# Parameters: $1 - currently selected row index.
+# Returns: 0 after drawing the menu on stdout.
 cm_render_aggregate() {
   local sel="$1"
-  local i repo mark box label on total status term_rows chrome_rows footer_rows
-  local visible_rows offset end indicators
+  local i repo mark box label on total status window offset end
   if (( sel < 0 )); then sel=0; fi
   if (( sel >= ${#CM_REPOS[@]} )); then sel=$(( ${#CM_REPOS[@]} - 1 )); fi
-  term_rows="${LINES:-}"
-  [[ "$term_rows" =~ ^[0-9]+$ ]] || term_rows="$(tput lines 2>/dev/null || printf '24')"
-  chrome_rows=3
-  footer_rows=2
-  visible_rows=$((term_rows - chrome_rows - footer_rows))
-  (( visible_rows < 1 )) && visible_rows=1
-  offset=0
-  if (( sel >= visible_rows )); then
-    offset=$((sel - visible_rows + 1))
-  fi
-  end=$((offset + visible_rows))
-  (( end > ${#CM_REPOS[@]} )) && end=${#CM_REPOS[@]}
-  indicators=0
-  (( offset > 0 )) && indicators=$((indicators + 1))
-  (( end < ${#CM_REPOS[@]} )) && indicators=$((indicators + 1))
-  if (( indicators > 0 )); then
-    visible_rows=$((term_rows - chrome_rows - footer_rows - indicators))
-    (( visible_rows < 1 )) && visible_rows=1
-    offset=0
-    if (( sel >= visible_rows )); then
-      offset=$((sel - visible_rows + 1))
-    fi
-    end=$((offset + visible_rows))
-    (( end > ${#CM_REPOS[@]} )) && end=${#CM_REPOS[@]}
-  fi
+  # Title, hint, and blank line above the rows; blank and footer line below.
+  window="$(_cm_scroll_window "$(_cm_term_rows)" 3 2 0 "$sel" "${#CM_REPOS[@]}")"
+  read -r offset end <<< "$window"
   cm_clear
   printf '  \033[1mInstallation Components\033[0m\n'
   printf '  \033[2mSelect what to install. Disabled repositories are skipped entirely.\033[0m\n\n'

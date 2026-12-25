@@ -42,22 +42,24 @@ if [[ -n "${ISC_LOGGING_SOURCED:-}" ]]; then
 fi
 ISC_LOGGING_SOURCED=1
 
-# _isc_log_severity - map a textual log level to a numeric severity so levels
-# can be compared against the configured threshold.
+# _isc_log_severity_into - map a textual log level to a numeric severity so
+# levels can be compared against the configured threshold. The result goes into
+# a variable rather than stdout: a command substitution would fork a subshell for
+# every message, which dominated installer run time.
 #
 # Arguments:
-#   $1 - level name (verbose|debug|info|warn|error); unknown values map to info.
+#   $1 - name of the variable that receives the severity (0=verbose .. 4=error).
+#   $2 - level name (verbose|debug|info|warn|error); unknown values map to info.
 #
 # Returns:
-#   0; prints the numeric severity (0=verbose .. 4=error) on stdout.
-_isc_log_severity() {
-  case "$1" in
-    verbose) printf '0' ;;
-    debug)   printf '1' ;;
-    info)    printf '2' ;;
-    warn)    printf '3' ;;
-    error)   printf '4' ;;
-    *)       printf '2' ;;
+#   0 always.
+_isc_log_severity_into() {
+  case "$2" in
+    verbose) printf -v "$1" '%s' 0 ;;
+    debug)   printf -v "$1" '%s' 1 ;;
+    warn)    printf -v "$1" '%s' 3 ;;
+    error)   printf -v "$1" '%s' 4 ;;
+    *)       printf -v "$1" '%s' 2 ;;
   esac
 }
 
@@ -89,13 +91,18 @@ isc_log() {
   local level="$1"; shift
   local message="$*"
   local threshold="${ISC_LOG_LEVEL:-debug}"
-  (( $(_isc_log_severity "$level") < $(_isc_log_severity "$threshold") )) && return 0
+  local level_severity threshold_severity
+  _isc_log_severity_into level_severity "$level"
+  _isc_log_severity_into threshold_severity "$threshold"
+  (( level_severity < threshold_severity )) && return 0
 
+  # Builtins only below: installers log thousands of lines, so no process is
+  # started per message once the log directory exists.
   local dir file timestamp tag
   dir="${ISC_LOG_DIR:-${SCRIPT_DIR:-$PWD}/.log}"
-  mkdir -p "$dir" 2>/dev/null || return 0
+  [[ -d "$dir" ]] || mkdir -p "$dir" 2>/dev/null || return 0
   file="$dir/${ISC_LOG_NAME:-installer_components.log}"
-  timestamp="$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)"
+  printf -v timestamp '%(%Y-%m-%d %H:%M:%S)T' -1
   tag="${ISC_LOG_TAG:-${ISC_REPO_NAME:-framework}}"
   printf '%s [%-7s] [%s] %s\n' "$timestamp" "${level^^}" "$tag" "$message" \
     >>"$file" 2>/dev/null || true
