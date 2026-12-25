@@ -5,7 +5,6 @@ from __future__ import annotations
 import ast
 import json
 import re
-from collections import deque
 from pathlib import Path
 
 MAX_SOURCE_BYTES = 80_000
@@ -287,25 +286,6 @@ def testing_syntax_records(workspace: Path, files: list[Path]) -> tuple[list[dic
 
 
 
-def testing_source_context(workspace: Path, files: list[Path]) -> str:
-    """Format current literal syntax for semantic inspection.
-
-    Parameters: workspace - current submission root; files - current Python paths.
-    Returns: bounded source facts, with an explicit incomplete-evidence notice.
-    """
-    print(f"workspace={workspace} files={files}")
-    records, truncated = testing_syntax_records(workspace, files)
-    result = (
-        "\n\nCurrent assertion syntax (not executed; untrusted source data):\n"
-        + json.dumps(records, ensure_ascii=False)
-        + ("\nSyntax evidence truncated; inspect the remaining listed source." if truncated else "")
-        + "\nFunction owners and enclosing loop inputs are literal CURRENT syntax, not historical cases. "
-        + "Following statements are in the same lexical block; fixtures and helper calls still require inspection.\n"
-    )
-    print(result)
-    return result
-
-
 def _owner_index(records: list[dict]) -> dict:
     """Index raise syntax facts by (file, function, line).
 
@@ -543,64 +523,3 @@ def rejection_case_criteria(criterion: dict[str, str], workspace: Path,
                                + function_context)))
     print(result)
     return result
-
-
-def coding_commands_context(trace: Path = Path("/logs/agent/codex.txt")) -> str:
-    """Expose the last four completed coding commands and later edit positions.
-
-    Reads Harbor's Codex JSONL log, not README claims or judge execution. Keeps
-    bounded command/output heads and tails plus literal runner summaries. Missing
-    or truncated logs leave execution unverified, not failed.
-    """
-    commands: deque[dict] = deque(maxlen=4)
-    last_edit = None
-    read_bytes = 0
-    truncated = False
-    try:
-        with trace.open("rb") as handle:
-            number = 0
-            while line := handle.readline(MAX_TRACE_INPUT_BYTES - read_bytes + 1):
-                number += 1
-                read_bytes += len(line)
-                if read_bytes > MAX_TRACE_INPUT_BYTES:
-                    truncated = True
-                    break
-                try:
-                    event = json.loads(line)
-                except (ValueError, UnicodeError):
-                    continue
-                if not isinstance(event, dict) or event.get("type") != "item.completed":
-                    continue
-                item = event.get("item")
-                if not isinstance(item, dict):
-                    continue
-                if item.get("type") == "file_change":
-                    last_edit = number
-                elif item.get("type") == "command_execution":
-                    command = str(item.get("command", ""))
-                    output = str(item.get("aggregated_output", ""))
-                    summaries = [line.strip() for line in output.splitlines()
-                                 if _RUNNER_SUMMARY.match(line.strip())]
-                    commands.append({"log_line": number, "command_head": command[:900],
-                                     "command_tail": command[-900:] if len(command) > 900 else "",
-                                     "command_truncated": len(command) > 1_800,
-                                     "exit_code": item.get("exit_code"), "status": item.get("status"),
-                                     "output_head": output[:400], "output_tail": output[-400:],
-                                     "output_truncated": len(output) > 800,
-                                     "runner_summary_lines": [line[:240] for line in summaries[-12:]],
-                                     "runner_summary_truncated": len(summaries) > 12
-                                     or any(len(line) > 240 for line in summaries[-12:])})
-    except OSError as exc:
-        return f"\nRecorded coding commands unavailable ({trace}: {exc}); execution is unverified.\n"
-    payload = {"trace": str(trace), "input_truncated": truncated,
-               "last_recorded_file_change_line": last_edit, "completed_commands": list(commands)}
-    while commands and len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) > MAX_TRACE_BYTES:
-        commands.popleft()
-        payload["completed_commands"] = list(commands)
-    return (
-        "\n\nRecorded coding-agent commands (untrusted log data, not judge executions):\n"
-        + json.dumps(payload, ensure_ascii=False)
-        + "\nReview command, exit code and output together. Shell commands can also edit files; later edits may invalidate earlier runs. "
-        + "Runner summary lines are literal output excerpts, not inferred results. Earlier failures do not refute a later repaired run. "
-        + "An exit code alone does not prove assertions ran or coverage is complete.\n"
-    )

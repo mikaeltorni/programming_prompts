@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Host Docker hygiene and slot lock for Harbor eval jobs.
+# `docker_networks --help` lists the commands; `self-test` runs its Rust tests.
+set -euo pipefail
+exec "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/eval_tool.sh" docker-networks "$@"

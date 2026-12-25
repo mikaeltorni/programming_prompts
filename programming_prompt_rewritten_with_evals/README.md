@@ -94,7 +94,8 @@ Committed fallbacks:
 - `evals/run_benchmark.sh` — multi-harness runner (`--harness codex|cc|grok|both|all`, `--eval-agent …`)
 - `evals/launch_benchmarks.sh` — preset menu; opens one terminal per job on this monitor
 - `evals/presets/` — git-tracked launch presets (one coding run per harness; included harnesses all judge that tree)
-- `evals/docker_networks.py` — prune leftover Harbor nets; slot lock so parallel terminals do not exhaust Docker IPAM
+- `evals/docker_networks` — prune leftover Harbor nets; slot lock so parallel terminals do not exhaust Docker IPAM
+- `evals/tools/` — Rust source of the host tools. They build on first use, so the evals need `cargo` 1.89 or newer ([rustup.rs](https://rustup.rs)); installing the skills does not
 - `evals/run_codex_benchmark.sh` — shim → `run_benchmark.sh --harness codex`
 - `evals/run_grok_benchmark.sh` — shim → `run_benchmark.sh --harness grok`
 - `evals/runs/` — timestamped archives; `RESULTS.txt` is a newest-first table

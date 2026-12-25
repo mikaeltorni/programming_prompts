@@ -57,7 +57,7 @@
 # Parallel terminals: each Harbor trial is a Docker container on the default
 # bridge (task-template `network_mode: bridge`). That avoids Docker IPAM's
 # ~28 user-defined /16 slots. Leftover ``*__env-main`` images plus BuildKit
-# cache still fill the disk; docker_networks.py prunes leftover containers
+# cache still fill the disk; docker_networks prunes leftover containers
 # and empty nets (keeps images and BuildKit cache).
 # The requested ceiling is all trials unless --concurrency or a configured
 # capacity cap lowers it. The automatic launch guard uses that full ceiling,
@@ -112,7 +112,7 @@ export PYTHONPATH="$SCRIPT_DIR${PYTHONPATH:+:$PYTHONPATH}"
 HARNESS_SPEC="$SCRIPT_DIR/harbor_agents/harness_spec.py"
 CODEX_ACCOUNT="$SCRIPT_DIR/harbor_agents/codex_account.py"
 REFRESH_VERSIONS="$SCRIPT_DIR/harbor_agents/refresh_versions.py"
-DOCKER_NETWORKS="$SCRIPT_DIR/docker_networks.py"
+DOCKER_NETWORKS="$SCRIPT_DIR/docker_networks"
 _docker_slot_holder=""
 
 # Harbor output stays inside the run archive (evals/runs/<stamp>/harbor).

@@ -43,7 +43,7 @@ programming_prompts/
   `CLAUDE_CONFIG_DIR`, `GROK_HOME` (native instance homes).
 - `scripts/check_workflow_plan_structure.py` — validates an ACC workflow plan
   file's Tasks/Microsteps table structure.
-- `scripts/install_native_skills.py` — the standalone installer's skill-copy
+- `scripts/install_native_skills.sh` — the standalone installer's skill-copy
   engine behind `codex_skills` / `claude_skills`.
 
 ## Testing

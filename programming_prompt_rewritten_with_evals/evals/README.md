@@ -292,9 +292,11 @@ Trial discovery and infrastructure classification are silent, including when
 archive synchronization and finalization rebuild the historical results index.
 The console keeps the formatted summary, meaningful failure diagnostics and
 archive destination messages without raw parameter, path-list or `None` traces.
-The summary entrypoint is `lib/print_summary.py JOBS_ROOT [MODE] [SKILLS_CSV]`;
-`JOBS_ROOT` may be one job or the directory containing jobs. It also accepts
-`--self-test` for the existing fixture checks.
+The summary entrypoint is `lib/eval_tool.sh print-summary JOBS_ROOT [MODE] [SKILLS_CSV]`;
+`JOBS_ROOT` may be one job or the directory containing jobs.
+`lib/eval_tool.sh archive results-index --runs-root runs` rebuilds `RESULTS.txt`.
+Check either tool with `lib/eval_tool.sh print-summary self-test` or
+`lib/eval_tool.sh archive self-test`.
 
 ## Read the evidence
 

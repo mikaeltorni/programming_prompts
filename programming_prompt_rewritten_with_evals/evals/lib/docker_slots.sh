@@ -54,7 +54,7 @@ resolve_job_concurrency() {
 release_docker_slots() {
   # Drop this shell's named Harbor IPAM reservation.
   if [[ -n "${_docker_slot_holder}" ]]; then
-    python3 "$DOCKER_NETWORKS" release --holder "$_docker_slot_holder" || true
+    "$DOCKER_NETWORKS" release --holder "$_docker_slot_holder" || true
     _docker_slot_holder=""
   fi
 }
@@ -62,14 +62,14 @@ release_docker_slots() {
 on_eval_shell_exit() {
   # EXIT trap: drop the named holder, then any leaked holders for this shell.
   release_docker_slots
-  python3 "$DOCKER_NETWORKS" release --pid "${BASHPID:-$$}" || true
+  "$DOCKER_NETWORKS" release --pid "${BASHPID:-$$}" || true
   reclaim_docker_leftovers
 }
 
 reclaim_docker_leftovers() {
   # Free leftover Harbor containers (including failed compose down), IPAM,
   # and unused image tags. Keep BuildKit cache so the next job reuses layers.
-  python3 "$DOCKER_NETWORKS" prune --keep-builder-cache >/dev/null || true
+  "$DOCKER_NETWORKS" prune --keep-builder-cache >/dev/null || true
 }
 
 acquire_docker_slots() {
@@ -90,11 +90,11 @@ acquire_docker_slots() {
   fi
   if [[ -n "${_docker_slot_holder}" && "${_docker_slot_holder}" != "$holder" ]]; then
     echo "Releasing leftover Docker slot holder $_docker_slot_holder before $holder" >&2
-    python3 "$DOCKER_NETWORKS" release --holder "$_docker_slot_holder" || true
+    "$DOCKER_NETWORKS" release --holder "$_docker_slot_holder" || true
     _docker_slot_holder=""
   fi
   _docker_slot_holder="$holder"
-  _granted_out="$(python3 "$DOCKER_NETWORKS" "${acquire_args[@]}")"
+  _granted_out="$("$DOCKER_NETWORKS" "${acquire_args[@]}")"
 }
 
 strip_user_harbor_n_concurrent() {

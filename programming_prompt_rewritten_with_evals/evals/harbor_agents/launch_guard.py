@@ -63,6 +63,24 @@ def storage_trial_ceiling(trial_ceiling: int, storage_root: Path | None) -> int:
     return result
 
 
+def prune_builder_cache(min_free_space: int, cache_limit: int, *options: str) -> int:
+    """Drop unused Docker build cache through the shared `docker_networks` tool.
+
+    Parameters: min_free_space - free bytes to aim for; cache_limit - cache bytes to
+        keep; options - extra command options.
+    Returns: the command's exit code.
+    """
+    print(f"min_free_space={min_free_space} cache_limit={cache_limit} options={options}")
+    tool = Path(__file__).resolve().parents[1] / "docker_networks"
+    result = subprocess.run(
+        [str(tool), "prune-builder", "--min-free-space", str(min_free_space),
+         "--reserved-space", str(cache_limit), "--max-used-space", str(cache_limit), *options],
+        check=False,
+    ).returncode
+    print(result)
+    return result
+
+
 async def storage_capacity_after_reclaim(trial_ceiling: int, storage_root: Path | None,
                                          reclaim_unused: bool) -> int:
     """Recheck storage after reclaiming unused cache while setup builds are idle.
@@ -74,19 +92,14 @@ async def storage_capacity_after_reclaim(trial_ceiling: int, storage_root: Path 
     print(f"trial_ceiling={trial_ceiling} storage_root={storage_root} reclaim_unused={reclaim_unused}")
     result = storage_trial_ceiling(trial_ceiling, storage_root)
     if result == 0 and storage_root is not None and reclaim_unused:
-        from docker_ipam.hygiene import prune_unused_builder_cache
         await asyncio.to_thread(
-            prune_unused_builder_cache,
-            min_free_space=16 * 1024**3, reserved_space=8 * 1024**3,
-            max_used_space=8 * 1024**3,
+            prune_builder_cache, 16 * 1024**3, 8 * 1024**3,
         )
         result = storage_trial_ceiling(trial_ceiling, storage_root)
         if result == 0:
             # Use explicit positive bounds rather than zero's special handling.
             await asyncio.to_thread(
-                prune_unused_builder_cache,
-                min_free_space=16 * 1024**3, reserved_space=1,
-                max_used_space=1, all_unused=True,
+                prune_builder_cache, 16 * 1024**3, 1, "--all",
             )
             result = storage_trial_ceiling(trial_ceiling, storage_root)
     print(result)

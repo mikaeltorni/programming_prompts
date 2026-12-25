@@ -1,7 +1,7 @@
 # Initialize, summarize, synchronize, and finalize benchmark archives.
 
 print_summary() {
-  python3 "$SCRIPT_DIR/lib/print_summary.py" "$1" "$2" "$3"
+  "$SCRIPT_DIR/lib/eval_tool.sh" print-summary "$1" "$2" "$3"
 }
 
 capture_print_summary() {
@@ -21,7 +21,7 @@ capture_print_summary() {
 archive_sync_job() {
   local job_name="$1"
   local summary_file="${2:-${SUMMARY_CAPTURE_FILE:-}}"
-  python3 "$SCRIPT_DIR/archive_benchmark_run.py" sync-job \
+  "$SCRIPT_DIR/lib/eval_tool.sh" archive sync-job \
     --run-dir "$RUN_DIR" \
     --jobs-root "$JOBS" \
     --job-name "$job_name" \
@@ -40,7 +40,7 @@ archive_finalize() {
   if [[ -n "${SUMMARY_CAPTURE_FILE:-}" && -f "${SUMMARY_CAPTURE_FILE:-}" ]]; then
     summary_args=(--summary-file "$SUMMARY_CAPTURE_FILE")
   fi
-  python3 "$SCRIPT_DIR/archive_benchmark_run.py" finalize \
+  "$SCRIPT_DIR/lib/eval_tool.sh" archive finalize \
     --run-dir "$RUN_DIR" \
     --jobs-root "$JOBS" \
     "${summary_args[@]}" >/dev/null
@@ -94,7 +94,7 @@ init_run_archive() {
   if [[ "$RUN_SEPARATELY" -eq 1 ]]; then
     archive_init_args+=(--separately)
   fi
-  RUN_DIR="$(python3 "$SCRIPT_DIR/archive_benchmark_run.py" init "${archive_init_args[@]}")"
+  RUN_DIR="$("$SCRIPT_DIR/lib/eval_tool.sh" archive init "${archive_init_args[@]}")"
   export RUN_DIR
   if [[ -n "$JOBS_FROM_ENV" ]]; then
     JOBS="$JOBS_FROM_ENV"
