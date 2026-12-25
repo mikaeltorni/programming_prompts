@@ -90,6 +90,7 @@ def _run_accel(args: argparse.Namespace) -> int:
     try:
         print(to_gnome_accelerator(args.spec))
     except ValueError as error:
+        print(f"Invalid hotkey: {error}", file=sys.stderr)
         return 2
     return 0
 
@@ -102,6 +103,7 @@ def _run_display(args: argparse.Namespace) -> int:
     try:
         print(display_accelerator(args.spec))
     except ValueError as error:
+        print(f"Invalid hotkey: {error}", file=sys.stderr)
         return 2
     return 0
 
@@ -114,6 +116,7 @@ def _run_modifier(args: argparse.Namespace) -> int:
     try:
         print(normalize_modifier(args.spec))
     except ValueError as error:
+        print(f"Invalid modifier: {error}", file=sys.stderr)
         return 2
     return 0
 
@@ -126,6 +129,7 @@ def _run_add_modifier(args: argparse.Namespace) -> int:
     try:
         print(add_modifier_to_accelerator(args.accelerator, args.modifier))
     except ValueError as error:
+        print(f"Invalid modifier: {error}", file=sys.stderr)
         return 2
     return 0
 
@@ -147,6 +151,7 @@ def _run_config_set(args: argparse.Namespace) -> int:
     try:
         _set_config_value(Path(args.path), args.key, args.value)
     except (OSError, ValueError) as error:
+        print(f"Could not save field: {error}", file=sys.stderr)
         return 2
     return 0
 

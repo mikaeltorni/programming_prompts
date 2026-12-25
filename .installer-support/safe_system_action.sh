@@ -3,6 +3,9 @@
 #
 # Usage: safe_system_action.sh reboot|poweroff
 # Ctrl+C or SIGTERM during the countdown exits without invoking the action.
+#
+# Environment: ISC_SAFE_SYSTEM_ACTION_BEEP_FILE overrides the beep sound file
+# (legacy SAFE_SYSTEM_ACTION_BEEP_FILE is still honored as a fallback).
 
 set -euo pipefail
 
@@ -17,7 +20,7 @@ find_beep_file() {
   local script_dir candidate
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   for candidate in \
-    "${SAFE_SYSTEM_ACTION_BEEP_FILE:-}" \
+    "${ISC_SAFE_SYSTEM_ACTION_BEEP_FILE:-${SAFE_SYSTEM_ACTION_BEEP_FILE:-}}" \
     "$script_dir/../linux_keyboard_workflows/sounds/command.mp3" \
     "${HOME:-}/projects/linux_keyboard_workflows/sounds/command.mp3" \
     "$script_dir/../phrase_automation/sounds/command.mp3" \
