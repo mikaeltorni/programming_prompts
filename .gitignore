@@ -20,3 +20,6 @@ programming_prompt_rewritten_with_evals/evals/tasks/
 programming_prompt_rewritten_with_evals/evals/.generated/
 
 programming_prompt_rewritten_with_evals/evals/runs/
+
+# Rust build output for the eval tools
+programming_prompt_rewritten_with_evals/evals/tools/target/

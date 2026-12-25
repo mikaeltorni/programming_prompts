@@ -314,7 +314,7 @@ misleading result rather than an obvious error.
    run as if the workload changed is an invalid comparison.
 5. **Docker address-pool exhaustion looks like a model failure.** When the
    daemon runs out of network space, trials die during environment start. Use
-   the IPAM handling in `docker_networks.py` (`--ignore-ipam` only when you have
+   the IPAM handling in `docker_networks` (`--ignore-ipam` only when you have
    confirmed the pools are healthy) instead of assuming the harness misbehaved.
 6. **An out-of-credits workspace scores every trial `0.0`.** When the provider
    account has no credits (or the API key is rejected), the agent turn fails
@@ -426,11 +426,11 @@ Per the rule above, **do not add pytest/unit/integration tests** for
 `programming_prompt_rewritten_with_evals/`. Verify instead with:
 
 - the standalone self-test scripts next to the code they cover —
-  `python3 docker_networks.py self-test` (74 cases covering pool math, stale
-  networks, and reclaim) and `bash lib/self_test_diagnose.sh` — both run from
-  `evals/`, with no Docker, no GUI, and no LLM calls. Do not call
-  `docker_ipam/self_test.py` as a script; it is a package module and only runs
-  through the `docker_networks.py` CLI. Account resolution has its own:
+  `./docker_networks self-test` (Rust tests in `tools/`, run by `cargo`, covering
+  pool math, stale networks, slots and reclaim) and `bash lib/self_test_diagnose.sh`
+  — both run from `evals/`, with no Docker, no GUI, and no LLM calls. Host tools
+  are Rust subcommands of `tools/`; `lib/eval_tool.sh` rebuilds them when their
+  sources change. Account resolution has its own:
   `python3 harbor_agents/codex_account.py self-test` (13 cases; the
   subcommand is `self-test`, **not** `--self-test` — the flag form silently
   falls through to printing the selected home and exits 0, which looks like a
