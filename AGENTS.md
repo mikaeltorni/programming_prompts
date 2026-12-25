@@ -427,8 +427,10 @@ Per the rule above, **do not add pytest/unit/integration tests** for
 
 - the standalone self-test scripts next to the code they cover —
   `./docker_networks self-test` (Rust tests in `tools/`, run by `cargo`, covering
-  pool math, stale networks, slots and reclaim) and `bash lib/self_test_diagnose.sh`
-  — both run from `evals/`, with no Docker, no GUI, and no LLM calls. Host tools
+  pool math, stale networks, slots and reclaim), `./launch_benchmarks.sh --self-test`,
+  `lib/eval_tool.sh archive self-test`, `lib/eval_tool.sh print-summary self-test`
+  and `bash lib/self_test_diagnose.sh`
+  — all run from `evals/`, with no Docker, no GUI, and no LLM calls. Host tools
   are Rust subcommands of `tools/`; `lib/eval_tool.sh` rebuilds them when their
   sources change. Account resolution has its own:
   `python3 harbor_agents/codex_account.py self-test` (13 cases; the
