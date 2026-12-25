@@ -95,32 +95,6 @@ def parse_judge_cli_failure(exc: BaseException) -> tuple[str, tuple[str, str]]:
     return result
 
 
-def parse_judge_cli_report(text: str) -> tuple[str, tuple[str, str]]:
-    """Parse an archived CLI traceback without treating every diagnostic as a crash.
-
-    Parameters: text - raw verifier output, possibly containing a CLI exception report.
-    Returns: timeout/process/unavailable selector, original text and normalized text.
-    """
-    print(f"text={text}")
-    normalized = parse_provider_output(text)
-    cli_report = any(name in normalized for name in (
-        "rewardkit", "uvx", "agent cli", "--judge", "judge evidence batches",
-    ))
-    if cli_report and any(name in normalized for name in (
-        "timeoutexpired", "timed out after", "shared wall budget",
-    )):
-        kind = "timeout"
-    elif cli_report and any(name in normalized for name in (
-        "calledprocesserror", "exited with code", "returned non-zero exit status",
-    )):
-        kind = "process"
-    else:
-        kind = "unavailable"
-    result = kind, (text, normalized)
-    print(result)
-    return result
-
-
 def classify_judge_cli_failure(kind: str, diagnostic: str, normalized: str) -> tuple[str, bool, str | None]:
     """Classify a converted failure while retaining its original diagnostic.
 
