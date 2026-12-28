@@ -1,7 +1,7 @@
 ---
 name: commits
 description: >-
-  v0.3.7 — Commit each requested capability separately; batch related findings
+  v0.3.8 — Commit each requested capability separately; batch related findings
   within an audit instead of creating a delivery cycle per finding.
 ---
 
@@ -63,10 +63,11 @@ For each Feature:
    intentionally revised. Later Features must not become executable yet, even
    as test observers. Inspect pending forms; use a focused public probe only
    where source review leaves their availability uncertain and tests are allowed.
-3. Commit the Feature only after its latest test run passes; on failure debug, repair
+3. With docs selected, update and verify all affected docs after testing, in
+   this same checkout. Commit the Feature only after its latest test run passes; on failure debug, repair
    and test again first. Commit it before starting the next Feature's checks or code.
    Do not interleave another Feature or postpone all commits until the end.
-   Stage this code and its checks by explicit path. Run `git commit` as its own
+   Stage this code, its checks and affected docs by explicit path. Run `git commit` as its own
    command with `type: summary` or `type(scope): summary`, using `feat`, `fix`,
    `refactor`, `chore`, `docs`, `style`, `test` or `perf`. Confirm HEAD advanced,
    inspect its contents, record the hash, and finish any due local delivery.
@@ -80,5 +81,5 @@ this is not a requirement to commit every finding separately.
 At handoff map every requested Feature to its distinct introducing hash in order
 and delivered behavior. Include each maintenance task's separate hash.
 Later splits cannot repair a bundled implementation.
-With docs selected, complete code cycles before final README work. If Git is
+If Git is
 absent or commits are forbidden, record that exception and finish permitted work.

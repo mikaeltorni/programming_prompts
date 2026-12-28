@@ -147,12 +147,12 @@ candidate. Independent expectations and original archived results are preserved.
 Select `v2:workflow` to investigate first and write a scoped plan from the
 findings. When the selected worktree policy applies, each Feature starts with its
 own editing worktree. Then complete that
-Feature's checks, code, commit and delivery before writing documentation.
+Feature's checks, code, testing, documentation, commit and delivery.
 Selected companion policies add their contracts. See the
 [workflow policy](../programming_prompt_rewritten_with_evals/prompts/programming-skills/workflow/SKILL.md).
 When work is delegated, each subagent maintains its own plan in
 `<ACC_WORKFLOW_FILE without .md>.agents/<short-task-name>.md`, with separate
-worktree, checks, code and commit rows per Feature. The parent assigns the path and keys,
+worktree, checks, code, testing, docs and commit rows per Feature. The parent assigns the path and keys,
 and ACC shows all subagent plans with the parent's.
 
 Give each capability sentence a separate Feature. If someone could use one
@@ -184,7 +184,7 @@ single-repository cleanup and each repository in a shared queue.
 Multi-repository work keeps one ordered repository queue in the launch plan,
 with separate scoped tasks, retained checkouts, review inventory, checks or
 exceptions, delivery and documentation status per repository. Use repository-qualified
-Feature keys for each owner's 3.0-3.4 slice of the original capability. Finish
+Feature keys for each owner's 3.0-3.5 slice of the original capability. Finish
 each repository and its README review in order, unless the repositories are
 independent. Record a return point for cross-repository dependencies.
 
@@ -229,16 +229,15 @@ assignment, create `workflow.md` in a private directory using
 bundle keeps that assigned plan when its implementation belongs to a child or
 sibling repository; moving the implementation does not move the plan. Resolve
 launches from linked worktrees to their original live checkout. Save the initial
-four `Tasks` rows with Investigate active and Plan pending. Draft and read back
+three `Tasks` rows with Investigate active and Plan pending. Draft and read back
 the plan after investigation and before Feature worktrees or checks.
-The tracker displays Investigate, Plan, Write code, and
-Write documentation in that order. The `Microsteps` columns are Step, Phase,
+The tracker displays Investigate, Plan, Write code, then any standalone
+Write documentation Features. The `Microsteps` columns are Step, Phase,
 Feature, Stage, Action, Status, and Evidence. Keep one Write code row in
 `Tasks`. In `Microsteps`, give each Feature or maintenance task a distinct key
-and five consecutive rows for worktree, checks, code, testing and commit. Use exactly
-`3.0`, `3.1`, `3.2`, `3.3` and `3.4` in Stage. If testing fails, `3.4` becomes debugging,
-followed by `3.5` code, `3.6` testing and `3.7` commit. This repeats until the
-tests pass, so failing work is never committed. Put the description in Action.
+and consecutive rows for `3.0` worktree, `3.1` checks, `3.2` code, `3.3` testing,
+`3.4` docs and `3.5` commit. Failed tests insert Debug, Code and Testing before
+Docs until the checks pass. Put the description in Action.
 ACC skips rows with labels such as `3.1 Checks` in Stage, an extra cell between Stage and Action,
 a missing Feature key or combined stages. Read back each group and check
 that every independent request has its own key.
@@ -259,8 +258,8 @@ archive. Recovery resumes the first unfinished action in the retained checkout.
 
 During active work, record each follow-up immediately in the current plan.
 A new capability or a requested revision to committed work gets a fresh key
-and all three coding rows, even during delivery or documentation. Reopen
-affected phases, finish the new cycles and then revisit documentation.
+and a complete cycle, even during delivery or documentation. Reopen
+affected phases, including docs in each new cycle.
 A clarification to unfinished work updates its existing rows. Preserve
 prior evidence and hashes, mark cancelled work skipped with a reason and
 keep a single microstep active. Questions and plain continuations add no
@@ -273,17 +272,12 @@ transitions, update and read back the affected cells, including the outer Write
 code row when all code cycles and due deliveries are complete. Keep ordinary
 findings in that Feature's inventory or evidence. When updating large plans,
 read only the active rows and relevant inventory.
-Plan separate documentation actions from the start: write and verify the root
-README, then **Commit documentation**. Both use `Write documentation` as Phase
-and `-` for Feature/Stage. The commit action records its actual hash and selected
-worktree delivery when due. Explicit no-commit instructions or absent Git skip
-that action with a reason. Skip both actions when docs is unselected. An already accurate README needs no cosmetic edit or empty commit;
-record its inspection and skip the unnecessary commit. ACC shows these actions
-in Todo/Completed and the active docs caption, so the docs commit remains visible
-while pending and running.
+After testing each Feature, update and verify the README and affected
+guides in that checkout. Include them in the Feature commit. Record why a
+step is skipped or why the docs already cover the change.
 
 When the requested deliverable is itself documentation, such as README rewrites
-across several repositories, each Feature gets its own `3.0` to `3.4` group with
+across several repositories, each Feature gets its own `3.0` to `3.5` group with
 `Write documentation` as Phase. This also applies to subagent plans. ACC draws
 those groups in the documentation color. Mark Write code skipped when every
 Feature is documentation.

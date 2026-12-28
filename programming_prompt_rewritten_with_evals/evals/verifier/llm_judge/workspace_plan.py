@@ -79,14 +79,16 @@ def _phase_names(tasks: list) -> list[str]:
 
     Returns: the expected ordered phase names.
     """
-    print(f"tasks={tasks}")
+    print("tasks=<plan rows>")
     present = {row[1] for row in tasks if len(row) >= 2}
     if "Investigate" not in present:
         names = ["Establish worktree", "Plan", "Write code", "Write documentation"]
     elif "Establish worktree" in present:
         names = ["Investigate", "Plan", "Establish worktree", "Write code", "Write documentation"]
     else:
-        names = ["Investigate", "Plan", "Write code", "Write documentation"]
+        names = ["Investigate", "Plan", "Write code"]
+        if "Write documentation" in present:
+            names.append("Write documentation")
     print(names)
     return names
 
@@ -164,14 +166,14 @@ def _microstep_issues(microsteps: list, names: list[str]) -> tuple[list, list]:
 def _feature_cycle_issues(code_rows: list, tasks: list) -> list[str]:
     """Validate per-feature worktree, test, code, test and commit cycles and the enabled Write code rule.
 
-    A clean cycle has steps 3.0-3.4; every failed test run adds debug, code and test.
+    A clean cycle ends with docs and commit at 3.4 and 3.5; every failed test run adds debug, code and test.
     Plans with a separate Establish worktree task start each cycle at 3.1.
 
     Parameters: code_rows - Write code and numbered Write documentation rows; tasks - parsed task rows.
 
     Returns: the feature-cycle issues.
     """
-    print(f"code_rows={code_rows} tasks={tasks}")
+    print("code_rows=<feature rows> tasks=<plan rows>")
     issues = []
     first = 1 if any(len(row) >= 2 and row[1] == "Establish worktree" for row in tasks) else 0
     feature_rows = {}
@@ -180,9 +182,12 @@ def _feature_cycle_issues(code_rows: list, tasks: list) -> list[str]:
     for feature, rows in feature_rows.items():
         stages = [row[3] for row in rows]
         last = first + len(rows) - 1
-        if stages != [f"3.{number}" for number in range(first, last + 1)] or last < 4 or last % 3 != 1:
-            issues.append(f"Feature {feature!r} lacks its ordered 3.{first}-3.4 cycle, "
-                          "plus three steps per failed test run")
+        ordered = stages == [f"3.{number}" for number in range(first, last + 1)]
+        retained = any(len(row) >= 2 and row[1] == "Write documentation" for row in tasks)
+        legacy = retained and last >= 4 and last % 3 == 1
+        current = first == 0 and last >= 5 and last % 3 == 2
+        if not ordered or not (legacy or current):
+            issues.append(f"Feature {feature!r} lacks its ordered cycle including repair rounds")
         positions = [code_rows.index(row) for row in rows]
         if positions != list(range(positions[0], positions[0] + len(positions))):
             issues.append(f"Feature {feature!r} is interleaved with another feature")

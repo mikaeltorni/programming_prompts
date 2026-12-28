@@ -113,7 +113,8 @@ Benchmark and Agent Command Center variables are in the [configuration reference
 
 Start with the [programming skill catalog](programming_prompt_rewritten_with_evals/prompts/programming-skills/README.md)
 and select the capabilities your task needs. Use `workflow` for explicit
-coordination and `testing` for verification. Browse the [plugin directories](plugins/)
+coordination and `testing` for verification. The workflow pairs each feature
+with its tests and documentation before the commit. Browse the [plugin directories](plugins/)
 for packaged Codex and Claude Code integrations.
 
 ### Is this repository a plugin marketplace?

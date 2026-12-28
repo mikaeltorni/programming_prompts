@@ -1,9 +1,9 @@
 ---
 name: workflow
 description: >-
-  v0.2.57 — Investigate first, plan from evidence, run independent features in
+  v0.2.58 — Investigate first, plan from evidence, run independent features in
   parallel subagents, and record separate worktree, checks, code,
-  testing and commit rows for each feature and maintenance task in ACC, with a debug
+  testing, documentation and commit rows for each feature and maintenance task in ACC, with a debug
   loop until the tests pass.
 ---
 
@@ -72,8 +72,7 @@ Compare those actions with the saved queue, including on resume. Apply each
 change once.
 
 - Give every added capability or requested revision of committed or delivered
-  behavior a fresh Feature key. Insert its complete group before remaining
-  final documentation. Do this immediately in an active plan, even during
+  behavior a fresh Feature key. Insert its complete group in the queue. Do this immediately in an active plan, even during
   investigation. Fill in targets as you learn them. A fresh idle assignment
   uses the normal investigation and planning sequence for the new work.
   An Evidence note, reused completed key or lone 3.2 row is insufficient.
@@ -84,9 +83,7 @@ change once.
   the same defect or a plain continuation adds no implementation scope.
 - Keep unaffected work in progress. For added work, reopen any required
   skipped setup and return completed or skipped Write code to pending or in_progress.
-  If already documenting or handing off, pause documentation, finish the
-  added cycles, then revisit affected docs. Keep completed documentation
-  history and schedule fresh actions where needed. Keep one microstep active.
+  Include the affected docs in each added cycle. Keep one microstep active.
 
 Save and read back changed rows and outer statuses before resuming the first
 unfinished action. Before each commit and final reply, check the latest user
@@ -162,7 +159,7 @@ plans beside the parent's file and shows every subagent's steps live.
 then mark the phase of the delegated work `in_progress`. Features whose deliverable
 is documentation, such as README rewrites, belong in Write documentation. Other
 edits belong in Write code, even when the request calls them an audit.
-Save separate `3.0` to `3.4` rows
+Save separate `3.0` to `3.5` rows
 for each delegated Feature or maintenance task, using a `repository/feature` key.
 Give no two running subagents the same key. Put this block in every subagent's
 prompt with the absolute path and keys filled in. For documentation Features,
@@ -172,8 +169,8 @@ write `Write documentation` in the block's Phase cells. Do not pass a shell vari
 Your plan file: <ACC_WORKFLOW_FILE without .md>.agents/<short-task-name>.md
 Your Feature keys: <repository/feature>, ...
 Create the parent directory and this file before other work. Never edit the
-parent's workflow file. Use this format, with five rows for every Feature key. If the
-3.3 tests fail, make 3.4 `Debug`, add 3.5 code, 3.6 tests and 3.7 commit, and repeat
+parent's workflow file. Use this format, with six rows for every Feature key. If the
+3.3 tests fail, make 3.4 `Debug`, add 3.5 code, 3.6 tests, 3.7 docs and 3.8 commit, and repeat
 until the tests pass. Never commit failing work:
 
 ## Microsteps
@@ -183,7 +180,8 @@ until the tests pass. Never commit failing work:
 | 2 | Write code | app/export | 3.1 | Inspect code and run baseline checks | pending | - |
 | 3 | Write code | app/export | 3.2 | Implement export in export.py | pending | - |
 | 4 | Write code | app/export | 3.3 | Test export and related behavior | pending | - |
-| 5 | Write code | app/export | 3.4 | Commit export | pending | - |
+| 5 | Write code | app/export | 3.4 | Docs for export in README.md | pending | - |
+| 6 | Write code | app/export | 3.5 | Commit export | pending | - |
 
 ## Edited worktrees
 - `/absolute/worktree/root` | app/export
@@ -197,7 +195,7 @@ and its Feature key after your first edit in it. Before your final report, leave
 **Parent, while subagents run.** Do not copy their progress into the parent plan;
 their rows replace the parent's rows for the same key on screen. When the scope
 changes, update the parent queue, message the affected subagent with the new keys
-and have it add five rows for each. Give a subagent that is already running
+and have it add six rows for each. Give a subagent that is already running
 without a plan file this same block by message.
 
 A completion notice or subagent message continues the current plan. Never start a
@@ -217,7 +215,7 @@ complete it at the earliest safe point, normally before the Feature's checks
 and edits. If discovered during implementation, preserve in-progress changes
 and separate the maintenance before committing the Feature.
 
-Give each coherent maintenance task its own 3.0-3.4 rows with a unique
+Give each coherent maintenance task its own 3.0-3.5 rows with a unique
 maintenance key and the affected files. Record the direct review or applicable
 local checks, then record the maintenance commit hash in its commit row. Keep each
 maintenance task in its own commit, including when the changes share a file
@@ -238,7 +236,7 @@ handoff, report the retained branch, hash and delivery checkpoint.
 For work spanning repositories, keep an ordered repository queue in this same
 plan. Give each repository its own scoped tasks, retained LIVE and Feature worktrees/branches,
 review inventory, checks or exceptions, delivery and documentation status. Use a
-`repository/feature` key for its 3.0-3.4 slice, using the actual repository
+`repository/feature` key for its 3.0-3.5 slice, using the actual repository
 name and retaining the original capability sentence; routing does not invent
 new user capabilities. In each 3.2 Action, name the files or components the
 feature will edit. Keep those targets in the Action after completion and update
@@ -257,8 +255,7 @@ skipped code/commit actions. Finish that repository's batch, permitted
 checks, due delivery and README review before moving to the next, unless the
 repositories are independent and run in parallel subagents. Keep Feature order within each
 repository. Record deferred maintenance delivery and any actual dependency
-with its return point. Final documentation commits still follow
-the selected docs policy.
+with its return point. Include documentation in the affected Feature commit.
 
 For single-repository cleanup, investigate the current files and public forms,
 then save the proposed repair batch and completion evidence before implementation.
@@ -279,7 +276,7 @@ Track reviewed and remaining inventory once. Reopen reviewed items only for a
 changed dependency, failed check or new evidence. Finish the full requested
 queue; bounded batches must not silently discard unresolved or remaining work.
 
-Keep ACC's four Tasks rows in this order. Start a fresh task with the initial
+Keep ACC's three Tasks rows in this order. Start a fresh task with the initial
 statuses below and put its actual actions in Microsteps. Keep the assigned
 file and existing progress when resuming an earlier task.
 
@@ -298,7 +295,6 @@ Selected companions, or none.
 | 1 | Investigate | in_progress | Read-only discovery for this task. |
 | 2 | Plan | pending | Findings, Features, affected files and completion evidence. |
 | 3 | Write code | pending | Complete requested feature cycles, each in its own worktree. |
-| 4 | Write documentation | pending | Selected docs, otherwise skipped. |
 
 ## Microsteps
 | Step | Phase | Feature | Stage | Action | Status | Evidence |
@@ -306,7 +302,9 @@ Selected companions, or none.
 | 1 | Investigate | - | - | Name the read-only discovery action. | in_progress | Record observed findings. |
 ```
 
-Keep exactly four Tasks rows and four columns. A retained plan with a separate
+Keep four columns. Add a fourth Tasks row `Write documentation` only for
+independently requested documentation Features. Preserve retained plans and
+their progress, including earlier closing README rows. A retained plan with a separate
 Establish worktree row keeps its format, with each group starting at 3.1. Microsteps has seven columns
 and unique positive Step numbers. Use `pending`, `in_progress`, `complete` or
 `skipped`, with at most one active microstep. Outside Feature groups, use `-` for
@@ -324,10 +322,11 @@ and record observed results in Evidence.
 | 5 | Write code | export | 3.1 | Check export through the CLI | pending | - |
 | 6 | Write code | export | 3.2 | Implement export in export.py | pending | - |
 | 7 | Write code | export | 3.3 | Test export and related behavior | pending | - |
-| 8 | Write code | export | 3.4 | Commit and deliver export | pending | - |
+| 8 | Write code | export | 3.4 | Docs for export in README.md and affected guides | pending | - |
+| 9 | Write code | export | 3.5 | Commit and deliver export | pending | - |
 ```
 
-For each new key, advance Step and repeat the five consecutive rows above.
+For each new key, advance Step and repeat the six consecutive rows above.
 The Stage cell must contain only `3.0`, `3.1`, `3.2` and so on in that order. Put
 words like "Checks" in Action. ACC drops rows with labels in Stage. Keep skipped
 stages with reasons. On every plan update, read back the affected groups.
@@ -352,9 +351,15 @@ each independent user action. Repair gaps in place and preserve evidence.
 - **Testing** (`3.3`) — run the cumulative relevant checks on the finished code and
   record the command and result. Do not repeat a passing suite on an unchanged
   candidate. When 3.1 used direct review or tests are not allowed, review the diff
-  here instead and record that. If everything passes, go to Commit.
-- **Commit** (`3.4`, or the last row after a debug loop) — only after the latest
-  Testing row passed, stage this Feature's code and checks, excluding the plan, and
+  here instead and record that. If everything passes, go to Docs.
+- **Docs** (`3.4`) — as the last step before each commit, update and verify
+  the root README and every affected guide in this Feature's checkout. Name
+  the files in Action and record the result. Follow selected docs guidance.
+  Record why accurate docs need no edit or why docs are skipped. Repeat
+  affected checks if documentation changes executable examples or behavior.
+- **Commit** (`3.5`, shifted by repairs) — after passing checks or documented
+  exceptions and the Docs step, stage this Feature's code, checks and docs together,
+  excluding the plan, and
   create a conventional commit. Confirm HEAD advanced and record its actual hash.
   Complete any due worktree delivery before the next Feature. No Git or a user
   no-commit instruction skips this step with its reason. Related findings need
@@ -362,23 +367,23 @@ each independent user action. Repair gaps in place and preserve evidence.
 
 ### When testing fails
 
-Mark the Testing row `complete` with the failure in Evidence. Replace the pending
-commit row with a debug row, add three rows after it and renumber later pending Steps:
+Mark the Testing row `complete` with the failure in Evidence. Insert Debug, Code and Testing before the pending Docs and Commit rows.
+Renumber later stages in this group and subsequent Steps:
 
 ```markdown
 | 7 | Write code | export | 3.3 | Test export and related behavior | complete | 1 failed: empty export writes no header |
 | 8 | Write code | export | 3.4 | Debug the missing header | in_progress | - |
 | 9 | Write code | export | 3.5 | Repair the header in export.py | pending | - |
 | 10 | Write code | export | 3.6 | Test export again | pending | - |
-| 11 | Write code | export | 3.7 | Commit and deliver export | pending | - |
+| 11 | Write code | export | 3.7 | Docs for export in README.md | pending | - |
+| 12 | Write code | export | 3.8 | Commit and deliver export | pending | - |
 ```
 
 - **Debug** — read the failure, reproduce it and record the cause before editing.
 - **Code** — repair that cause.
 - **Testing** — rerun the failed checks and the relevant suite.
 
-If testing fails again, the pending commit row becomes the next debug row: 3.7 debug,
-3.8 code, 3.9 testing, 3.10 commit. Repeat until testing passes. Never commit failing
+Repeat this insertion after each failed test until testing passes. Never commit failing
 work or weaken a check to pass. A failure that also occurs without your change is not
 yours to loop on: record that evidence and continue. If something outside your control
 blocks the repair, mark the commit row `skipped` with the reason and report it.
@@ -389,17 +394,9 @@ row's evidence or inventory; only a failed Testing row adds rows, not each disco
 command or automatic continuation. Read only the active rows and relevant inventory
 when updating a large plan; avoid repeatedly dumping its full history.
 
-## Documentation and handoff
+## Handoff
 
-Plan two documentation microsteps from the start: **Write and verify
-documentation** names the root README and public interface; **Commit
-documentation** records its hash and selected delivery. Use `-` for Feature/Stage.
-Keep the commit row pending while writing. If docs is unselected skip both rows;
-no Git or a user no-commit instruction skips only its commit with the reason.
-
-After all requested Feature cycles finish, mark Write code complete, then update
-the README if needed. Existing accurate documentation needs no cosmetic edit or
-empty commit. Record that inspection and skip a needless docs commit. Before
-handoff reconcile the current scope, inventory, delivered files, actual hashes
-and all applicable rows. State verification limits. Complete the task when this
-evidence proves the requested result; do not manufacture new work to keep auditing.
+Close Write code only after all its cycles finish. Verify each delivered
+Feature includes its affected docs. No separate closing README phase or commit.
+Before handoff reconcile the current scope, inventory, delivered files, actual
+hashes and all applicable rows. State verification limits.

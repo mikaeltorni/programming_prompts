@@ -1,7 +1,7 @@
 ---
 name: docs
 description: >-
-  v0.0.12 — After writing or fixing a program, write a complete, plain
+  v0.0.13 — After writing or fixing a program, write a complete, plain
   project-root README.md covering its purpose, installation, commands, settings
   and environment variables. Move long reference detail to docs/ pages.
 ---
@@ -72,14 +72,7 @@ variables and command options, and confirm each one users can set is documented.
 Then reread the README once as a new user: fill any gap that would stop them,
 explain or remove jargon, and cut repetition.
 
-With feature cycles selected, finish every Feature's verification and commit
-before this final README phase. Required function documentation and feature-local
-notes still belong with their code.
-Completing code and commits does not finish the task while the root README is missing.
-
-With worktree selected, author and commit `README.md` and any `docs/` pages at
-the last Feature's checkout root and follow the selected delivery checkpoint. A
-README commit does not trigger delivery of pending maintenance. Before handoff,
-confirm the committed root README exists and covers the public entrypoint and
-every accepted command, directly or through a linked page. Verify its live
-contents when delivered.
+With feature cycles selected, update and verify the README and every
+affected guide after testing each Feature and before committing it. Work in
+that Feature's checkout. Include documentation changes in the same commit
+and verify the delivered files. Avoid cosmetic edits to already accurate docs.

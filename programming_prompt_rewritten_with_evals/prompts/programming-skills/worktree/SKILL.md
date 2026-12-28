@@ -1,7 +1,7 @@
 ---
 name: worktree
 description: >-
-  v0.0.24 — Edit each feature of a Git project in its own sibling .worktrees
+  v0.0.25 — Edit each feature of a Git project in its own sibling .worktrees
   checkout, commit there, and deliver to the live default branch at the applicable
   checkpoint. Never push unless requested.
 ---
@@ -62,8 +62,7 @@ an earlier one, deliver the earlier one first, then create the next worktree. If
 that delivery is deferred, create it from the earlier Feature's BRANCH instead.
 Independent Features can have worktrees at the same time. If live has moved when a
 Feature is ready, merge live into its branch and rerun affected checks before
-delivery. For final documentation, use the last Feature's checkout after merging
-live into it. The store holds registered worktrees only;
+delivery. Update affected docs in each Feature's checkout before its commit. The store holds registered worktrees only;
 scratch/recovery files belong inside `WT/tmp/`, never `PARENT/.worktrees/PROJECT/tmp/`.
 Every write and tool working directory uses that Feature's full checkout path.
 
@@ -91,7 +90,7 @@ delivered independently.
 
 At an applicable delivery checkpoint:
 
-1. Commit its working code and checks in WT. Confirm HEAD advanced and source
+1. Commit its working code, checks and documentation in WT. Confirm HEAD advanced and source
    changes are committed; incidental caches may stay unstaged.
    A README-only commit cannot deliver uncommitted source or checks.
 2. Verify the live checkout is on its actual default branch using repository
