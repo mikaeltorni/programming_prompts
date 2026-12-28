@@ -123,7 +123,12 @@ def policy_section(instruction: Instruction) -> str:
 
 
 def render_instructions(instructions: Iterable[Instruction]) -> str:
-    """Combine full selected policy bodies in a comprehensive instruction file."""
+    """Combine full selected policy bodies in a comprehensive instruction file.
+
+    Parameters: instructions - iterable of selected Instruction policy blocks to render.
+    Returns: rendered global instruction Markdown string, or an empty string when no policies are supplied.
+    """
+    print(f"instructions=<{type(instructions).__name__}>", file=sys.stderr)
     blocks = []
     seen = set()
     for instruction in instructions:
@@ -135,7 +140,9 @@ def render_instructions(instructions: Iterable[Instruction]) -> str:
         seen.add(instruction.key)
         blocks.append(f"{start}\n{policy_section(instruction)}\n{end}")
     if not blocks:
-        return ""
+        result = ""
+        print("result=<empty instructions>", file=sys.stderr)
+        return result
     start, end = Instruction("global-instructions", "").markers()
     overview = (
         f"{start}\n# Global agent instructions\n\n"
@@ -143,8 +150,12 @@ def render_instructions(instructions: Iterable[Instruction]) -> str:
         "Selection explicitly invokes workflow when included. Apply the policies "
         "in their required order and within their stated scope. Their complete "
         "instructions are embedded below, so rereading SKILL.md files merely to "
-        "load them is unnecessary. Resolve referenced supporting resources relative "
-        "to each stated source file. Explicit user instructions take precedence.\n\n"
+        "load them is unnecessary when the full document is in context; if this "
+        "document is truncated in your context, read any applicable truncated "
+        "policy from disk (its listed SKILL.md or the full global instruction "
+        "file) before acting in its scope. Resolve referenced supporting "
+        "resources relative to each stated source file. Explicit user "
+        "instructions take precedence.\n\n"
         "Never stage, commit, or push raw session transcripts or chat exports, "
         "including to private repositories. Keep them outside version control "
         "and check outgoing commits for transcript files before pushing.\n\n"
@@ -152,7 +163,9 @@ def render_instructions(instructions: Iterable[Instruction]) -> str:
         + "\n".join(f"- `{key}`" for key in (item.split("programming-prompts:", 1)[1].split(":start", 1)[0] for item in blocks))
         + f"\n{end}"
     )
-    return overview + "\n\n" + "\n\n".join(blocks) + "\n"
+    result = overview + "\n\n" + "\n\n".join(blocks) + "\n"
+    print(f"result=<rendered {len(blocks)} policy blocks, {len(result)} chars>", file=sys.stderr)
+    return result
 
 
 def write_instructions(

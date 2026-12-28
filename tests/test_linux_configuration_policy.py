@@ -41,3 +41,23 @@ def test_linux_configuration_skill_carries_the_desktop_rules():
         encoding="utf-8"
     )
     print(None)
+
+
+def test_linux_configuration_skill_requires_post_deploy_x11_reload():
+    """Require an explicit post-deploy X11 GNOME Shell reload before finishing.
+
+    Parameters: none.
+    Returns: None.
+    """
+    print("parameters=none")
+    raw_text = LINUX_SKILL_PATH.read_text(encoding="utf-8")
+    content = " ".join(raw_text.split())
+    opening = " ".join(raw_text.split("## Ownership boundary", 1)[0].split())
+
+    assert "v0.0.5 —" in raw_text
+    assert 'must** reload GNOME Shell with `"$HOME/.local/bin/gnome-shell-reload"` before finishing' in opening
+    assert "never stop after copying or installing files without reloading" in opening
+    assert "reloading after deploying edited extension code is mandatory" in content
+    assert "never stop after copying or installing files without reloading" in content
+    assert "pre-approved without asking first" in content
+    print(None)

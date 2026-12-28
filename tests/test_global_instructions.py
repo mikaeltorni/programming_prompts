@@ -73,6 +73,24 @@ class GlobalInstructionsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             builder.render_instructions([builder.Instruction("one", "x"), builder.Instruction("one", "y")])
 
+    def test_overview_guides_agents_to_read_truncated_policies_from_disk(self):
+        """Check that the rendered overview tells agents to read truncated policies from disk.
+
+        Parameters: self - the unittest case.
+        Returns: None.
+        """
+        print(f"self={self!r}")
+        output = builder.render_instructions(
+            [builder.Instruction("linux-configuration", "# Policy\nReload Shell.", "/source/SKILL.md")]
+        )
+        overview = output.split("## Selected policies", 1)[0]
+        self.assertIn("when the full document is in context", overview)
+        self.assertIn("if this document is truncated in your context", overview)
+        self.assertIn("read any applicable truncated policy from disk", overview)
+        self.assertIn("SKILL.md", overview)
+        self.assertIn("full global instruction file", overview)
+        print(None)
+
 
 class GlobalInstructionsCliTests(unittest.TestCase):
     def test_transcript_rule_is_global_for_native_files_and_bundles(self):

@@ -1,8 +1,8 @@
 ---
 name: linux-configuration
 description: >-
-  v0.0.4 — Apply GNOME desktop and installer changes from the console.
-  For extension code on X11, always use the installed restart script with its audible warning.
+  v0.0.5 — Apply GNOME desktop and installer changes from the console.
+  After deploying edited GNOME Shell extension code on X11, always reload Shell using the installed restart script with its audible warning.
   Covers clean installations, sudo-free installer paths, and session safety.
 ---
 
@@ -11,8 +11,13 @@ description: >-
 These rules bind every change that touches GNOME Shell, desktop settings,
 hotkeys, systemd user services, or any repository `install.sh`. Follow
 them even when the user's prompt does not restate them. Preserve the running
-session and open applications. Use the keyboard-free X11 command below
-only when installed extension code needs to be loaded.
+session and open applications. When you edit and deploy GNOME Shell extension
+code (`extension.js` or other loaded extension files, CSS, metadata, or
+schemas) on X11, you **must** reload GNOME Shell with
+`"$HOME/.local/bin/gnome-shell-reload"` before finishing — never stop after
+copying or installing files without reloading so the live UI picks up the
+changes. Use that keyboard-free X11 command only when installed extension
+code needs to be loaded.
 
 ## Ownership boundary
 
@@ -64,10 +69,14 @@ cancellation path before requesting the action.
 
 ## Extension Code Changes (deploy, then in-place reload)
 
-Editing a loaded extension's **code** (`extension.js` / installed files) still
-needs a fresh Shell process: the Shell imports each extension's JS once per
-process lifetime and caches the module. There is no sanctioned, non-disruptive
-hot-reload for edited source —
+Editing a loaded extension's **code** (`extension.js` or other loaded
+extension files, CSS, metadata, or schemas) **requires** a fresh Shell
+process: the Shell imports each extension's JS once per process lifetime and
+caches the module. On X11, after deploying edited extension code, you
+**must** reload GNOME Shell before finishing — never stop after copying or
+installing files without reloading, or the live desktop UI will keep running
+stale cached code. There is no sanctioned, non-disruptive hot-reload for
+edited source —
 
 - `gnome-extensions disable && enable` calls the *cached* module's
   disable/enable; it does not re-read the edited source.
@@ -80,17 +89,18 @@ Deploy from the console and verify the installed files first. Identify the
 **desktop session's** type with `loginctl show-session <session-id> -p Type`.
 Use the desktop user's D-Bus session.
 
-**X11 (GNOME Shell 46)** — run the installed command as the desktop user:
+**X11 (GNOME Shell 46)** — reloading after deploying edited extension code
+is mandatory; run the installed command as the desktop user before finishing:
 
 ```sh
 "$HOME/.local/bin/gnome-shell-reload"
 ```
 
 The script plays two short beeps and one long beep, then requests GNOME's
-in-place restart. This script is the only permitted way to restart the Shell, on
-every restart, including repeats, tests, retries and restarts run by subagents or
-other scripts. The user relies on the sound to know that the desktop is about to
-freeze.
+in-place restart. This script is pre-approved without asking first and is
+the only permitted way to restart the Shell, on every restart, including
+repeats, tests, retries and restarts run by subagents or other scripts. The
+user relies on the sound to know that the desktop is about to freeze.
 
 Never call the `org.mtkstack.GnomeShellRestart` D-Bus method yourself, and never
 copy, edit or wrap the script to skip, mute or shorten the warning. An earlier
