@@ -1,7 +1,7 @@
 ---
 name: debug
 description: >-
-  v0.1.6 — Read original failure logs, save and run the failing public regression,
+  v0.1.7 — Read original failure logs, save and run the failing public regression,
   repair the responsible behavior, then verify it and preserve related behavior.
 ---
 
@@ -43,5 +43,4 @@ selected commit/delivery and before the next repair Feature. Selected workflow
 and commits own the queue and local delivery; debug alone requires no Git commit.
 
 Report cause, change, actual before/after checks and remaining limits. Do not
-claim execution from source inspection. Final user documentation follows when
-selected.
+claim execution from source inspection. Update selected user documentation before the repair commit.

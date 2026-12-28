@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.47 — Report investigation as the first ACC phase, plan from evidence,
+  v0.2.48 — Report investigation as the first ACC phase, plan from evidence,
   and set up worktrees for planned codebase changes that require isolation.
 ---
 
@@ -71,11 +71,13 @@ the commits they identify.
    the owners, findings, intended edit targets and evidence needed to finish.
    Mark Plan complete when the implementation and delivery actions are concrete. Save the plan
    before setting up a worktree or starting implementation checks or edits.
-3. **Establish worktree.** If the plan calls for codebase edits and the selected
-   worktree policy applies, create and verify the editing checkout now. Reuse an
-   explicitly assigned or retained checkout. Mark this step skipped for
-   read-only work, answers, and work that requires no codebase edits. Follow an
-   explicit user instruction to use the current checkout.
+3. **Worktree (`3.0`).** Each Feature group starts by creating and verifying its own
+   editing checkout under the selected worktree policy. Create it when that Feature
+   starts, so a later Feature begins from the delivered earlier work. Reuse an
+   explicitly assigned or retained checkout and name it in Evidence. A maintenance
+   task may name the worktree of the Feature it belongs to. Mark `3.0` skipped with
+   the reason when worktree is unselected, there is no Git repository, or the user
+   asked to use the current checkout.
 
 Use this sequence whenever workflow is selected. Apply generic launch reminders
 about creating a checkout or filling the workflow tables at the corresponding
@@ -95,7 +97,7 @@ complete it at the earliest safe point, normally before the Feature's checks
 and edits. If discovered during implementation, preserve in-progress changes
 and separate the maintenance before committing the Feature.
 
-Give each coherent maintenance task its own 3.1-3.4 rows with a unique
+Give each coherent maintenance task its own 3.0-3.5 rows with a unique
 maintenance key and the affected files. Record the direct review or applicable
 local checks, then record the maintenance commit hash in its commit row. Keep each
 maintenance task in its own commit, including when the changes share a file
@@ -116,7 +118,7 @@ handoff, report the retained branch, hash and delivery checkpoint.
 For work spanning repositories, keep an ordered repository queue in this same
 plan. Give each repository its own scoped tasks, retained LIVE/worktree/branch,
 review inventory, checks or exceptions, delivery and documentation status. Use a
-`repository/feature` key for its 3.1-3.4 slice, using the actual repository
+`repository/feature` key for its 3.0-3.5 slice, using the actual repository
 name and retaining the original capability sentence; routing does not invent
 new user capabilities. In each 3.2 Action, name the files or components the
 feature will edit. Keep those targets in the Action after completion and update
@@ -135,8 +137,7 @@ skipped code/commit actions. Finish that repository's planned batch, permitted
 checks, due local delivery and affected README review before moving to the next.
 Record maintenance delivery deferred under the worktree policy. Otherwise,
 only an actual cross-repository dependency justifies leaving a slice pending;
-record the dependency and return point. Final documentation commits still follow
-the selected docs policy.
+record the dependency and return point. Include affected documentation in each Feature commit.
 
 For single-repository cleanup, investigate the current files and public forms,
 then save the proposed repair batch and completion evidence before implementation.
@@ -157,7 +158,7 @@ Track reviewed and remaining inventory once. Reopen reviewed items only for a
 changed dependency, failed check or new evidence. Finish the full requested
 queue; bounded batches must not silently discard unresolved or remaining work.
 
-Keep ACC's five Tasks rows in this order. Start a fresh task with the initial
+Keep ACC's three Tasks rows in this order. Start a fresh task with the initial
 statuses below and put its actual actions in Microsteps. Keep the assigned
 file and existing progress when resuming an earlier task.
 
@@ -175,9 +176,7 @@ Selected companions, or none.
 | --- | --- | --- | --- |
 | 1 | Investigate | in_progress | Read-only discovery for this task. |
 | 2 | Plan | pending | Findings, Features, affected files and completion evidence. |
-| 3 | Establish worktree | pending | After Plan, verify the editing checkout or record why it is skipped. |
-| 4 | Write code | pending | Complete requested feature cycles. |
-| 5 | Write documentation | pending | Selected docs, otherwise skipped. |
+| 3 | Write code | pending | Complete requested feature cycles, each in its own worktree. |
 
 ## Microsteps
 | Step | Phase | Feature | Stage | Action | Status | Evidence |
@@ -185,34 +184,64 @@ Selected companions, or none.
 | 1 | Investigate | - | - | Name the read-only discovery action. | in_progress | Record observed findings. |
 ```
 
-Tasks has exactly those five rows and four columns. Microsteps has those seven columns,
-unique positive Step numbers, and `pending`, `in_progress`, `complete` or `skipped`
-statuses. Keep at most one microstep in_progress. Each Feature has consecutive
-Stage `3.1`, `3.2`, `3.3`, `3.4` rows, as does each scheduled maintenance task. These
-are the saved stage identifiers. ACC numbers displayed features after the
-three startup phases. Other
-phases use `-` for Feature/Stage. Name actual files/checks in Action and
-observed results in Evidence. Keep each table row on one physical line and
-escape literal pipes.
+Keep four columns. Add a fourth Tasks row `Write documentation` only for
+independently requested documentation Features. Preserve retained plans and
+their progress, including earlier closing README rows. A retained plan with a separate
+Establish worktree row keeps its format, with each group starting at 3.1. Microsteps has seven columns
+and unique positive Step numbers. Use `pending`, `in_progress`, `complete` or
+`skipped`, with at most one active microstep. Outside Feature groups, use `-` for
+Feature and Stage. Keep each row on one line and escape literal pipes.
+
+Keep one Write code row in Tasks. In Microsteps, repeat this group for each
+Feature and maintenance task, using a distinct descriptive key per group.
+When the requested deliverable is documentation, use Write documentation as the
+Phase of its group. If every Feature is documentation, mark Write code skipped.
+Use fresh Step numbers, name the actual checks, files and delivery in Action,
+and record observed results in Evidence.
+
+```markdown
+| 4 | Write code | export | 3.0 | Create the export worktree | pending | - |
+| 5 | Write code | export | 3.1 | Check export through the CLI | pending | - |
+| 6 | Write code | export | 3.2 | Implement export in export.py | pending | - |
+| 7 | Write code | export | 3.3 | Test export and related behavior | pending | - |
+| 8 | Write code | export | 3.4 | Docs for export in README.md and affected guides | pending | - |
+| 9 | Write code | export | 3.5 | Commit and deliver export | pending | - |
+```
+
+For each new key, advance Step and repeat the six consecutive rows above.
+The Stage cell must contain only `3.0`, `3.1`, `3.2` and so on in that order. Put
+words like "Checks" in Action. ACC drops rows with labels in Stage. Keep skipped
+stages with reasons. On every plan update, read back the affected groups.
+Check seven cells per row, exact Stage values, and a distinct group for
+each independent user action. Repair gaps in place and preserve evidence.
 
 ## Complete each feature
 
-- **3.1 Checks:** inspect existing coverage and save/run the current Feature's
+- **Worktree** (`3.0`) — create this Feature's worktree and branch, verify them, and
+  record the path in Evidence. After the first edit there, list it under
+  `## Edited worktrees` as ``- `/absolute/worktree/root` | feature key``. ACC shows
+  that key beside the worktree in the review window.
+- **Checks** (`3.1`) — inspect existing coverage and save/run the current Feature's
   missing public checks before application edits. Record the actual baseline;
   a correct-path missing entrypoint/import is valid for creation. Existing
   checks may protect a refactor. Static content and project test prohibitions
   use direct review. Explicit no-test instructions skip execution. Record the
   exception rather than inventing a passing result.
-- **3.2 Code:** implement this Feature and necessary integrations, including its
+- **Code** (`3.2`) — implement this Feature and necessary integrations, including its
   collected audit findings. Use focused checks while editing, then inspect the
-  actual diff. Later
-  requested capabilities remain deferred to their own cycles.
-- **3.3 Testing:** run the cumulative relevant checks on the finished code and
+  actual diff. Later requested capabilities remain deferred to their own cycles.
+- **Testing** (`3.3`) — run the cumulative relevant checks on the finished code and
   record the command and result. Do not repeat a passing suite on an unchanged
   candidate. When 3.1 used direct review or tests are not allowed, review the diff
-  here instead and record that. If everything passes, go to Commit.
-- **3.4 Commit** (the last row after a debug loop)**:** only after the latest
-  testing row passed, stage this Feature's code and checks, excluding the plan, and
+  here instead and record that. If everything passes, go to Docs.
+- **Docs** (`3.4`) — as the last step before each commit, update and verify
+  the root README and every affected guide in this Feature's checkout. Name
+  the files in Action and record the result. Follow selected docs guidance.
+  Record why accurate docs need no edit or why docs are skipped. Repeat
+  affected checks if documentation changes executable examples or behavior.
+- **Commit** (`3.5`, shifted by repairs) — after passing checks or documented
+  exceptions and the Docs step, stage this Feature's code, checks and docs together,
+  excluding the plan, and
   create a conventional commit. Confirm HEAD advanced and record its actual hash.
   Complete any due worktree delivery before the next Feature. No Git or a user
   no-commit instruction skips this step with its reason. Related findings need
@@ -220,44 +249,36 @@ escape literal pipes.
 
 ### When testing fails
 
-Mark the Testing row `complete` with the failure in Evidence. Replace the pending
-commit row with a debug row, add three rows after it and renumber later pending Steps:
+Mark the Testing row `complete` with the failure in Evidence. Insert Debug, Code and Testing before the pending Docs and Commit rows.
+Renumber later stages in this group and subsequent Steps:
 
 ```markdown
-| 6 | Write code | export | 3.3 | Test export and related behavior | complete | 1 failed: empty export writes no header |
-| 7 | Write code | export | 3.4 | Debug the missing header | in_progress | - |
-| 8 | Write code | export | 3.5 | Repair the header in export.py | pending | - |
-| 9 | Write code | export | 3.6 | Test export again | pending | - |
-| 10 | Write code | export | 3.7 | Commit and deliver export | pending | - |
+| 7 | Write code | export | 3.3 | Test export and related behavior | complete | 1 failed: empty export writes no header |
+| 8 | Write code | export | 3.4 | Debug the missing header | in_progress | - |
+| 9 | Write code | export | 3.5 | Repair the header in export.py | pending | - |
+| 10 | Write code | export | 3.6 | Test export again | pending | - |
+| 11 | Write code | export | 3.7 | Docs for export in README.md | pending | - |
+| 12 | Write code | export | 3.8 | Commit and deliver export | pending | - |
 ```
 
 - **Debug** — read the failure, reproduce it and record the cause before editing.
 - **Code** — repair that cause.
 - **Testing** — rerun the failed checks and the relevant suite.
 
-If testing fails again, the pending commit row becomes the next debug row: 3.7 debug,
-3.8 code, 3.9 testing, 3.10 commit. Repeat until testing passes. Never commit failing
+Repeat this insertion after each failed test until testing passes. Never commit failing
 work or weaken a check to pass. A failure that also occurs without your change is not
 yours to loop on: record that evidence and continue. If something outside your control
 blocks the repair, mark the commit row `skipped` with the reason and report it.
 
 Update the responsible row at meaningful stage transitions and read back the
 changed cells. Keep investigations, findings and command results inside that
-row's evidence or inventory; only a failed testing row adds rows, not each discovery,
-command or goal continuation. Read only the active rows and relevant inventory
+row's evidence or inventory; only a failed Testing row adds rows, not each discovery,
+command or automatic continuation. Read only the active rows and relevant inventory
 when updating a large plan; avoid repeatedly dumping its full history.
 
-## Documentation and handoff
+## Handoff
 
-Plan two documentation microsteps from the start: **Write and verify
-documentation** names the root README and public interface; **Commit
-documentation** records its hash and selected delivery. Use `-` for Feature/Stage.
-Keep the commit row pending while writing. If docs is unselected skip both rows;
-no Git or a user no-commit instruction skips only its commit with the reason.
-
-After all requested Feature cycles finish, mark Write code complete, then update
-the README if needed. Existing accurate documentation needs no cosmetic edit or
-empty commit. Record that inspection and skip a needless docs commit. Before
-handoff reconcile the original request, inventory, delivered files, actual hashes
-and all applicable rows. State verification limits. Complete the task when this
-evidence proves the requested result; do not manufacture new work to keep auditing.
+Close Write code only after all its cycles finish. Verify each delivered
+Feature includes its affected docs. No separate closing README phase or commit.
+Before handoff reconcile the current scope, inventory, delivered files, actual
+hashes and all applicable rows. State verification limits.
