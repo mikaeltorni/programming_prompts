@@ -153,7 +153,7 @@ Selected companion policies add their contracts. See the
 When work is delegated, each subagent maintains its own plan in
 `<ACC_WORKFLOW_FILE without .md>.agents/S<number>-<short-task-name>.md`, with separate
 worktree, checks, code, testing, docs, commit and resolver rows per Feature. The parent assigns the path and keys,
-and ACC shows each active worker (S1, S2, ...) above its step. A1 marks
+and ACC shows each active worker (S1, S2, ...) inside its flashing step. A1 marks
 the main agent. Worker numbers follow launch order and stay with the plan.
 
 Give each capability sentence a separate Feature. If someone could use one
