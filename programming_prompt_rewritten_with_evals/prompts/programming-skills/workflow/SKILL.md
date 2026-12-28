@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.60 — Investigate first, plan from evidence, run independent features in
+  v0.2.61 — Investigate first, plan from evidence, run independent features in
   parallel subagents, and record separate worktree, checks, code,
   testing, documentation, commit and resolver rows for each feature and maintenance task in ACC, with a debug
   loop until the tests pass.
@@ -83,7 +83,7 @@ change once.
   the same defect or a plain continuation adds no implementation scope.
 - Keep unaffected work in progress. For added work, reopen any required
   skipped setup and return completed or skipped Write code to pending or in_progress.
-  Include the affected docs in each added cycle. Keep one microstep active.
+  Include the affected docs in each added cycle. Keep at most one microstep active per plan.
 
 Save and read back changed rows and outer statuses before resuming the first
 unfinished action. Before each commit and final reply, check the latest user
@@ -159,12 +159,19 @@ is documentation, such as README rewrites, belong in Write documentation. Other
 edits belong in Write code, even when the request calls them an audit.
 Save separate `3.0` to `3.6` rows
 for each delegated Feature or maintenance task, using a `repository/feature` key.
+ACC labels the parent A1. Keep its active row on the exact step you are
+doing, including planning and integration. While only workers are busy,
+leave the parent microsteps pending or finished. Assign each worker a stable
+number in launch order (S1, S2, ...). Use it in the filename, for example
+`S1-export.md`. Keep that path across retries and resumes. Each worker marks
+only its current step in_progress and clears it when done.
+
 Give no two running subagents the same key. Put this block in every subagent's
 prompt with the absolute path and keys filled in. For documentation Features,
 write `Write documentation` in the block's Phase cells. Do not pass a shell variable:
 
 ```text
-Your plan file: <ACC_WORKFLOW_FILE without .md>.agents/<short-task-name>.md
+Your plan file: <ACC_WORKFLOW_FILE without .md>.agents/S<number>-<short-task-name>.md
 Your Feature keys: <repository/feature>, ...
 Create the parent directory and this file before other work. Never edit the
 parent's workflow file. Use this format, with seven rows for every Feature key. If the
