@@ -151,9 +151,10 @@ Feature's checks, code, testing, documentation, commit and delivery.
 Selected companion policies add their contracts. See the
 [workflow policy](../programming_prompt_rewritten_with_evals/prompts/programming-skills/workflow/SKILL.md).
 When work is delegated, each subagent maintains its own plan in
-`<ACC_WORKFLOW_FILE without .md>.agents/<short-task-name>.md`, with separate
+`<ACC_WORKFLOW_FILE without .md>.agents/S<number>-<short-task-name>.md`, with separate
 worktree, checks, code, testing, docs, commit and resolver rows per Feature. The parent assigns the path and keys,
-and ACC shows all subagent plans with the parent's.
+and ACC shows each active worker (S1, S2, ...) above its step. A1 marks
+the main agent. Worker numbers follow launch order and stay with the plan.
 
 Give each capability sentence a separate Feature. If someone could use one
 requested action while another is still missing, plan them separately, even
