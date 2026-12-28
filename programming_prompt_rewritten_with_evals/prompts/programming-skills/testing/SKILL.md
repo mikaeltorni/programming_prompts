@@ -1,7 +1,7 @@
 ---
 name: testing
 description: >-
-  v0.1.126 — Cover public behavior, consolidate repeated scenarios, run the
+  v0.1.127 — Cover public behavior, consolidate repeated scenarios, run the
   relevant suite and repair failures.
 ---
 
@@ -45,11 +45,11 @@ setup, public actions and assertions with the proposed case.
 For an audit, collect related findings and coverage gaps before writing checks.
 Run focused checks while changing the responsible owner, then the cumulative
 relevant suite at the Feature/batch checkpoint.
-Rerun only after a relevant edit, failure or new evidence;
-a passing result survives read-only review, plan updates, commits and merges.
-Do not repeat the same suite in the live checkout when delivered source and test
-contents are identical; inspect those contents and perform only any necessary
-installation-specific check. Broaden coverage only for affected dependencies or
+With workflow selected, run the final Resolver checks on the combined result
+even when delivery leaves the files identical. Outside Resolver, rerun only
+after a relevant edit, failure or new evidence. For unchanged deliveries
+inspect contents and perform any necessary installation-specific check.
+Broaden coverage only for affected dependencies or
 an actual unresolved concern.
 
 Write or update runnable tests through the public interface:

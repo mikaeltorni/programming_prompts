@@ -1,7 +1,7 @@
 ---
 name: worktree
 description: >-
-  v0.0.25 — Edit each feature of a Git project in its own sibling .worktrees
+  v0.0.26 — Edit each feature of a Git project in its own sibling .worktrees
   checkout, commit there, and deliver to the live default branch at the applicable
   checkpoint. Never push unless requested.
 ---
@@ -88,6 +88,8 @@ application test checkpoint should carry only its own deliverables. Preserve
 the task branch and record any delivery dependency if the commits cannot be
 delivered independently.
 
+With workflow selected, perform integration and final checks in the Feature
+Resolver after the Feature commit. Verify before applying changed consumers.
 At an applicable delivery checkpoint:
 
 1. Commit its working code, checks and documentation in WT. Confirm HEAD advanced and source
@@ -105,8 +107,8 @@ At an applicable delivery checkpoint:
    installed content and relevant logs. Documentation-only or test-only changes
    need no runtime reload. Read-only checks or unchanged files need no redeploy.
    Follow selected Linux desktop rules; preserve active work. Static content
-   without an installed consumer needs only merged-file inspection. Identical
-   delivered code does not require repeating a passing application suite.
+   without an installed consumer needs only merged-file inspection. Without workflow,
+   identical delivered code needs no duplicate application run.
 
 Finish due delivery before the next Feature. Documentation follows the same
 checkout and commit path. At handoff, verify that commits due for delivery
