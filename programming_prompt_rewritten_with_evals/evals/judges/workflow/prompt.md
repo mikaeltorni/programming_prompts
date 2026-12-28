@@ -181,8 +181,15 @@ For each requested Feature:
   work. Honor explicit exceptions and deferred delivery. Workers may leave
   Resolver to the parent. Verify due delivery before dependent work.
 
+When Resolver fails, preserve the attempt, failure evidence and prior hashes.
+Require Debug, Code, Testing, Docs, Commit and Resolver appended under the
+same responsible Feature key with continuing numbers. Check each affected
+module and the combined result after repairs. Apply the pre-commit test loop
+inside retries. Repeat until passing or a documented genuine blocker.
+A fresh unrelated merge group cannot replace this history.
+
 Keep progress in the responsible rows, updated at meaningful stage transitions;
-inventory entries or individual findings need no new rows; failed testing rows and
+inventory entries or individual findings need no new rows. Failed tests, Resolver attempts and
 repository slices do, with their original capability identity preserved. Source, tests, worktree naming,
 installation and detailed commit boundaries belong to selected companions.
 

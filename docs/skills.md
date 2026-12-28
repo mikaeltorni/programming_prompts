@@ -240,7 +240,10 @@ Feature, Stage, Action, Status, and Evidence. Keep one Write code row in
 `Tasks`. In `Microsteps`, give each Feature or maintenance task a distinct key
 and consecutive rows for `3.0` worktree, `3.1` checks, `3.2` code, `3.3` testing,
 `3.4` docs, `3.5` commit and `3.6` Resolver. Failed tests insert Debug, Code and Testing before
-Docs until the checks pass. Put the description in Action.
+Docs until the checks pass. A failed Resolver adds Debug, Code, Testing,
+Docs, Commit and Resolver to the same block until the integrated checks
+pass. Keep the original key, earlier hashes and consecutive stage numbers.
+Start Docs, Debug and Resolver actions with those words.
 ACC skips rows with labels such as `3.1 Checks` in Stage, an extra cell between Stage and Action,
 a missing Feature key or combined stages. Read back each group and check
 that every independent request has its own key.

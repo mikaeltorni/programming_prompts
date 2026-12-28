@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.49 — Report investigation as the first ACC phase, plan from evidence,
+  v0.2.50 — Report investigation as the first ACC phase, plan from evidence,
   and set up worktrees for planned codebase changes that require isolation.
 ---
 
@@ -262,9 +262,14 @@ each independent user action. Repair gaps in place and preserve evidence.
   commands and outcomes. Only after successful resolution and verification
   finish due delivery, apply changed consumers and advance to dependent work.
 
-### When testing fails
+### When Testing or Resolver fails
 
-Mark the Testing row `complete` with the failure in Evidence. Insert Debug, Code and Testing before the pending Docs and Commit rows.
+Keep every attempt in the failed Feature's existing teal Write code block.
+Keep its key and phase, all earlier results and hashes. Continue the numeric
+Stage sequence without restarting at 3.0. Begin each Docs, Debug and Resolver
+Action with that word so ACC can distinguish attempts.
+
+**Before commit.** Mark the Testing row `complete` with the failure in Evidence. Insert Debug, Code and Testing before the pending Docs, Commit and Resolver rows.
 Renumber later stages in this group and subsequent Steps:
 
 ```markdown
@@ -281,14 +286,35 @@ Renumber later stages in this group and subsequent Steps:
 - **Code** — repair that cause.
 - **Testing** — rerun the failed checks and the relevant suite.
 
-Repeat this insertion after each failed test until testing passes. Never commit failing
-work or weaken a check to pass. A failure that also occurs without your change is not
-yours to loop on: record that evidence and continue. If something outside your control
-blocks the repair, mark the commit row `skipped` with the reason and report it.
+Repeat the insertion for every failed pre-commit test. Never commit known
+failing work or weaken checks.
+
+**After commit.** If integration or a final test fails, mark that Resolver
+attempt `complete` with the failure in Evidence. Keep the Feature open and
+pause delivery and dependent work. Append these six rows under the same key
+immediately after the failed Resolver, shifting later Step numbers:
+
+```markdown
+| 11 | Write code | export | 3.7 | Debug the combined export failure | in_progress | - |
+| 12 | Write code | export | 3.8 | Repair export.py against the merged version | pending | - |
+| 13 | Write code | export | 3.9 | Test export again | pending | - |
+| 14 | Write code | export | 3.10 | Docs for the repair in README.md | pending | - |
+| 15 | Write code | export | 3.11 | Commit the repair | pending | - |
+| 16 | Write code | export | 3.12 | Resolver to integrate and retest both modules | pending | - |
+```
+
+This example follows a failed 3.6. Use the actual next numbers. Diagnose on
+the combined state and extend the responsible Feature, reopening it if needed.
+If several modules need fixes, extend each affected group and bring their
+repairs together for the final run. Keep unrelated work intact. Apply the
+pre-commit loop to repair tests, then repeat Resolver on the entire integrated
+result. Repeat on every failure until it passes. Record proven unrelated
+baseline failures separately. For a genuine external blocker preserve completed
+rows, explain any skipped work and report what remains unverified.
 
 Update the responsible row at meaningful stage transitions and read back the
 changed cells. Keep investigations, findings and command results inside that
-row's evidence or inventory; only a failed Testing row adds rows, not each discovery,
+row's evidence or inventory; extend the group on Testing or Resolver failure, not each discovery,
 command or automatic continuation. Read only the active rows and relevant inventory
 when updating a large plan; avoid repeatedly dumping its full history.
 
