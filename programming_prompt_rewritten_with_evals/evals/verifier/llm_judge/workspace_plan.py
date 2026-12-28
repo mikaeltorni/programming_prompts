@@ -166,7 +166,7 @@ def _microstep_issues(microsteps: list, names: list[str]) -> tuple[list, list]:
 def _feature_cycle_issues(code_rows: list, tasks: list) -> list[str]:
     """Validate per-feature worktree, test, code, test and commit cycles and the enabled Write code rule.
 
-    A clean cycle ends with docs and commit at 3.4 and 3.5; every failed test run adds debug, code and test.
+    A clean cycle ends with docs, commit and resolver at 3.4 through 3.6; every failed test run adds debug, code and test.
     Plans with a separate Establish worktree task start each cycle at 3.1.
 
     Parameters: code_rows - Write code and numbered Write documentation rows; tasks - parsed task rows.
@@ -185,7 +185,7 @@ def _feature_cycle_issues(code_rows: list, tasks: list) -> list[str]:
         ordered = stages == [f"3.{number}" for number in range(first, last + 1)]
         retained = any(len(row) >= 2 and row[1] == "Write documentation" for row in tasks)
         legacy = retained and last >= 4 and last % 3 == 1
-        current = first == 0 and last >= 5 and last % 3 == 2
+        current = first == 0 and last >= 6 and last % 3 == 0
         if not ordered or not (legacy or current):
             issues.append(f"Feature {feature!r} lacks its ordered cycle including repair rounds")
         positions = [code_rows.index(row) for row in rows]

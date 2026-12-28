@@ -41,7 +41,7 @@ Phase, Feature, Stage, Action, Status, Evidence columns. Steps are unique positi
 integers. Phase names an outer task. Match the requested capabilities and
 scheduled maintenance tasks to distinct keys under one Write code task.
 Each key has consecutive rows 3.0 worktree, 3.1 checks, 3.2 code, 3.3 testing,
-3.4 Docs and 3.5 Commit, including skipped stages. Each failed testing row
+3.4 Docs, 3.5 Commit and 3.6 Resolver, including skipped stages. Each failed testing row
 inserts Debug, Code and Testing before Docs, shifting later numbers.
 Check the seven saved cells. Stage must be exactly `3.` and the step number,
 with descriptive words in Action. ACC ignores a labeled or combined Stage,
@@ -64,7 +64,7 @@ in the original task or launch evidence:
   the checkout, prior evidence, hashes and unaffected progress. Compare each
   user message to the queue at that point, including while waiting, committing,
   documenting or preparing handoff. A new capability or user revision of
-  committed or delivered behavior needs its own fresh keyed 3.0-3.5 group. This applies
+  committed or delivered behavior needs its own fresh keyed 3.0-3.6 group. This applies
   to idle assignments too. A note, lone 3.2 or repeated completed key fails.
 - Require affected phases to reopen when necessary, with docs inside each added cycle. A clarification or replacement of unfinished
   work updates the existing group. Check invalidated stages and reasons for
@@ -86,7 +86,7 @@ before Feature worktrees and implementation checks.
 
 For an evidenced, independently fixable gap in in-scope existing code under
 an active policy, look for a named Write code maintenance task recorded on
-discovery. It has its own 3.0-3.5 rows under a maintenance key and is
+discovery. It has its own 3.0-3.6 rows under a maintenance key and is
 prioritized ahead of the affected Feature's pending implementation. If found
 during implementation, the separate maintenance commit precedes the Feature
 commit. A coherent batch may cover related gaps. Policy compliance required
@@ -104,7 +104,7 @@ branch is valid when neither trigger occurred.
 Multi-repository work keeps an ordered repository queue in the same plan, with
 scoped tasks, LIVE and Feature worktrees/branches, review inventory, checks or exceptions,
 delivery and documentation status per repository. Repository-qualified Feature
-keys identify each repository's consecutive 3.0-3.5 slice of the original
+keys identify each repository's consecutive 3.0-3.6 slice of the original
 capability. Do not require another plan file or a new user capability per repo.
 A single active "inspect all repositories" row is insufficient. Explicitly
 single-repository work must not expand to other repositories unasked.
@@ -164,16 +164,22 @@ For each requested Feature:
 - 3.2 implement this Feature and necessary integration, including batched findings;
   run focused checks during editing and review the diff. Later requested Features
   remain deferred.
-- 3.3 run the cumulative relevant checks and record the result. No requirement to
-  repeat passing checks on unchanged code or after read-only review. A failure needs
+- 3.3 run the cumulative relevant checks and record the result. The separate Resolver run is still due. A failure needs
   debug, code and testing rows, repeated until testing passes; a commit of failing
   work fails. Direct review is valid where tests are prohibited or do not apply.
 - 3.4 update and verify the README and affected guides for this Feature,
   or record why no edits apply.
 - 3.5 (shifted by repairs) commit code, checks and docs together conventionally, verify HEAD advanced, record its real hash
-  and complete due delivery before the next Feature. No Git or user
+  and leave integration to Resolver. No Git or user
   no-commit instructions skip this step with a reason. Do not require extra
   repair commits per finding or a commit as the literal next shell command.
+
+- 3.6 Resolver (shifted by repairs) ends each group. Check parent integration
+  of all participating branches, preservation of intended changes across
+  conflicts and a final relevant test run on the combined result even when
+  unchanged. Require both module checks and interaction coverage for multi-module
+  work. Honor explicit exceptions and deferred delivery. Workers may leave
+  Resolver to the parent. Verify due delivery before dependent work.
 
 Keep progress in the responsible rows, updated at meaningful stage transitions;
 inventory entries or individual findings need no new rows; failed testing rows and

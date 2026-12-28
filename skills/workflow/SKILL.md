@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.48 — Report investigation as the first ACC phase, plan from evidence,
+  v0.2.49 — Report investigation as the first ACC phase, plan from evidence,
   and set up worktrees for planned codebase changes that require isolation.
 ---
 
@@ -97,7 +97,7 @@ complete it at the earliest safe point, normally before the Feature's checks
 and edits. If discovered during implementation, preserve in-progress changes
 and separate the maintenance before committing the Feature.
 
-Give each coherent maintenance task its own 3.0-3.5 rows with a unique
+Give each coherent maintenance task its own 3.0-3.6 rows with a unique
 maintenance key and the affected files. Record the direct review or applicable
 local checks, then record the maintenance commit hash in its commit row. Keep each
 maintenance task in its own commit, including when the changes share a file
@@ -118,7 +118,7 @@ handoff, report the retained branch, hash and delivery checkpoint.
 For work spanning repositories, keep an ordered repository queue in this same
 plan. Give each repository its own scoped tasks, retained LIVE/worktree/branch,
 review inventory, checks or exceptions, delivery and documentation status. Use a
-`repository/feature` key for its 3.0-3.5 slice, using the actual repository
+`repository/feature` key for its 3.0-3.6 slice, using the actual repository
 name and retaining the original capability sentence; routing does not invent
 new user capabilities. In each 3.2 Action, name the files or components the
 feature will edit. Keep those targets in the Action after completion and update
@@ -205,10 +205,11 @@ and record observed results in Evidence.
 | 6 | Write code | export | 3.2 | Implement export in export.py | pending | - |
 | 7 | Write code | export | 3.3 | Test export and related behavior | pending | - |
 | 8 | Write code | export | 3.4 | Docs for export in README.md and affected guides | pending | - |
-| 9 | Write code | export | 3.5 | Commit and deliver export | pending | - |
+| 9 | Write code | export | 3.5 | Commit export | pending | - |
+| 10 | Write code | export | 3.6 | Resolver for export and final tests | pending | - |
 ```
 
-For each new key, advance Step and repeat the six consecutive rows above.
+For each new key, advance Step and repeat the seven consecutive rows above.
 The Stage cell must contain only `3.0`, `3.1`, `3.2` and so on in that order. Put
 words like "Checks" in Action. ACC drops rows with labels in Stage. Keep skipped
 stages with reasons. On every plan update, read back the affected groups.
@@ -231,8 +232,7 @@ each independent user action. Repair gaps in place and preserve evidence.
   collected audit findings. Use focused checks while editing, then inspect the
   actual diff. Later requested capabilities remain deferred to their own cycles.
 - **Testing** (`3.3`) — run the cumulative relevant checks on the finished code and
-  record the command and result. Do not repeat a passing suite on an unchanged
-  candidate. When 3.1 used direct review or tests are not allowed, review the diff
+  record the command and result. Reserve the final integration run for Resolver. When 3.1 used direct review or tests are not allowed, review the diff
   here instead and record that. If everything passes, go to Docs.
 - **Docs** (`3.4`) — as the last step before each commit, update and verify
   the root README and every affected guide in this Feature's checkout. Name
@@ -243,9 +243,24 @@ each independent user action. Repair gaps in place and preserve evidence.
   exceptions and the Docs step, stage this Feature's code, checks and docs together,
   excluding the plan, and
   create a conventional commit. Confirm HEAD advanced and record its actual hash.
-  Complete any due worktree delivery before the next Feature. No Git or a user
+  Leave delivery to Resolver. No Git or a user
   no-commit instruction skips this step with its reason. Related findings need
   no extra commit boundary; a later discovered defect may justify a repair commit.
+
+- **Resolver** (`3.6`, shifted by repairs) — end every Feature with this row
+  under its own key. The parent reviews the committed changes and integrates
+  all participating modules. Merge ready branches one at a time into the
+  appropriate repository, resolving conflicts in code, tests and docs without
+  losing either side's intended behavior or unrelated edits. Respect the
+  selected delivery checkpoint and record any deferred maintenance.
+  Run the relevant suite one final time on the integrated result, even after
+  a clean merge or a single-module change. When two or more modules changed,
+  test each and their interaction together. For separate repositories combine
+  the resulting versions for integration tests, keeping Git histories separate.
+  Without a permitted merge, test the assembled working state and explain why.
+  Honor no-test and direct-review exceptions. Record branches, conflict decisions,
+  commands and outcomes. Only after successful resolution and verification
+  finish due delivery, apply changed consumers and advance to dependent work.
 
 ### When testing fails
 
@@ -258,7 +273,8 @@ Renumber later stages in this group and subsequent Steps:
 | 9 | Write code | export | 3.5 | Repair the header in export.py | pending | - |
 | 10 | Write code | export | 3.6 | Test export again | pending | - |
 | 11 | Write code | export | 3.7 | Docs for export in README.md | pending | - |
-| 12 | Write code | export | 3.8 | Commit and deliver export | pending | - |
+| 12 | Write code | export | 3.8 | Commit export | pending | - |
+| 13 | Write code | export | 3.9 | Resolver for export and final tests | pending | - |
 ```
 
 - **Debug** — read the failure, reproduce it and record the cause before editing.

@@ -152,7 +152,7 @@ Selected companion policies add their contracts. See the
 [workflow policy](../programming_prompt_rewritten_with_evals/prompts/programming-skills/workflow/SKILL.md).
 When work is delegated, each subagent maintains its own plan in
 `<ACC_WORKFLOW_FILE without .md>.agents/<short-task-name>.md`, with separate
-worktree, checks, code, testing, docs and commit rows per Feature. The parent assigns the path and keys,
+worktree, checks, code, testing, docs, commit and resolver rows per Feature. The parent assigns the path and keys,
 and ACC shows all subagent plans with the parent's.
 
 Give each capability sentence a separate Feature. If someone could use one
@@ -184,7 +184,7 @@ single-repository cleanup and each repository in a shared queue.
 Multi-repository work keeps one ordered repository queue in the launch plan,
 with separate scoped tasks, retained checkouts, review inventory, checks or
 exceptions, delivery and documentation status per repository. Use repository-qualified
-Feature keys for each owner's 3.0-3.5 slice of the original capability. Finish
+Feature keys for each owner's 3.0-3.6 slice of the original capability. Finish
 each repository and its README review in order, unless the repositories are
 independent. Record a return point for cross-repository dependencies.
 
@@ -192,7 +192,10 @@ During Plan, the agent decides which Features are independent: none needs
 another's result, they change different files and interfaces, and each can be
 tested alone. Independent Features run in parallel subagents, with no limit on
 their number, in one repository or several. Each subagent commits in its own worktree.
-The parent then merges the branches one at a time. Interlinked Features stay
+The parent uses the Resolver at the end of each Feature to merge branches
+one at a time, reconcile any conflicts and run final checks even on a clean
+merge. When several modules change, it tests each and their interaction
+on the combined result before applying the changes. Interlinked Features stay
 together and run in order.
 
 When delegating implementation, the parent saves the cycles before assigning
@@ -236,7 +239,7 @@ Write documentation Features. The `Microsteps` columns are Step, Phase,
 Feature, Stage, Action, Status, and Evidence. Keep one Write code row in
 `Tasks`. In `Microsteps`, give each Feature or maintenance task a distinct key
 and consecutive rows for `3.0` worktree, `3.1` checks, `3.2` code, `3.3` testing,
-`3.4` docs and `3.5` commit. Failed tests insert Debug, Code and Testing before
+`3.4` docs, `3.5` commit and `3.6` Resolver. Failed tests insert Debug, Code and Testing before
 Docs until the checks pass. Put the description in Action.
 ACC skips rows with labels such as `3.1 Checks` in Stage, an extra cell between Stage and Action,
 a missing Feature key or combined stages. Read back each group and check
@@ -277,7 +280,7 @@ guides in that checkout. Include them in the Feature commit. Record why a
 step is skipped or why the docs already cover the change.
 
 When the requested deliverable is itself documentation, such as README rewrites
-across several repositories, each Feature gets its own `3.0` to `3.5` group with
+across several repositories, each Feature gets its own `3.0` to `3.6` group with
 `Write documentation` as Phase. This also applies to subagent plans. ACC draws
 those groups in the documentation color. Mark Write code skipped when every
 Feature is documentation.

@@ -1,9 +1,9 @@
 ---
 name: workflow
 description: >-
-  v0.2.58 — Investigate first, plan from evidence, run independent features in
+  v0.2.59 — Investigate first, plan from evidence, run independent features in
   parallel subagents, and record separate worktree, checks, code,
-  testing, documentation and commit rows for each feature and maintenance task in ACC, with a debug
+  testing, documentation, commit and resolver rows for each feature and maintenance task in ACC, with a debug
   loop until the tests pass.
 ---
 
@@ -146,9 +146,7 @@ and to independent Features inside one repository.
 - Give each subagent its own worktree and branch, the user's exact request for its
   Features, the relevant findings and files, and the required checks. It commits
   there and does not merge, install, reload or start more subagents.
-- The parent reviews each finished branch, merges them into the live branch one at
-  a time, reruns the affected checks after each merge, and then installs or reloads
-  once for the batch.
+- The parent runs each Resolver and installs or reloads once for the verified batch.
 
 ### When work is delegated
 
@@ -159,7 +157,7 @@ plans beside the parent's file and shows every subagent's steps live.
 then mark the phase of the delegated work `in_progress`. Features whose deliverable
 is documentation, such as README rewrites, belong in Write documentation. Other
 edits belong in Write code, even when the request calls them an audit.
-Save separate `3.0` to `3.5` rows
+Save separate `3.0` to `3.6` rows
 for each delegated Feature or maintenance task, using a `repository/feature` key.
 Give no two running subagents the same key. Put this block in every subagent's
 prompt with the absolute path and keys filled in. For documentation Features,
@@ -169,8 +167,8 @@ write `Write documentation` in the block's Phase cells. Do not pass a shell vari
 Your plan file: <ACC_WORKFLOW_FILE without .md>.agents/<short-task-name>.md
 Your Feature keys: <repository/feature>, ...
 Create the parent directory and this file before other work. Never edit the
-parent's workflow file. Use this format, with six rows for every Feature key. If the
-3.3 tests fail, make 3.4 `Debug`, add 3.5 code, 3.6 tests, 3.7 docs and 3.8 commit, and repeat
+parent's workflow file. Use this format, with seven rows for every Feature key. If the
+3.3 tests fail, make 3.4 `Debug`, add 3.5 code, 3.6 tests, 3.7 docs, 3.8 commit and 3.9 resolver, and repeat
 until the tests pass. Never commit failing work:
 
 ## Microsteps
@@ -182,6 +180,7 @@ until the tests pass. Never commit failing work:
 | 4 | Write code | app/export | 3.3 | Test export and related behavior | pending | - |
 | 5 | Write code | app/export | 3.4 | Docs for export in README.md | pending | - |
 | 6 | Write code | app/export | 3.5 | Commit export | pending | - |
+| 7 | Write code | app/export | 3.6 | Resolver for export | skipped | Parent integrates and tests |
 
 ## Edited worktrees
 - `/absolute/worktree/root` | app/export
@@ -195,14 +194,16 @@ and its Feature key after your first edit in it. Before your final report, leave
 **Parent, while subagents run.** Do not copy their progress into the parent plan;
 their rows replace the parent's rows for the same key on screen. When the scope
 changes, update the parent queue, message the affected subagent with the new keys
-and have it add six rows for each. Give a subagent that is already running
+and have it add seven rows for each. Give a subagent that is already running
 without a plan file this same block by message.
 
 A completion notice or subagent message continues the current plan. Never start a
 new plan for one. Read the subagent's plan file, check its result against the latest
-request, then record the verified hashes and delivery in the parent's matching rows.
-Keep review and merge work in separate parent rows under a `repository/merge` key,
-so the subagent's rows do not hide it. If a subagent stops early, mark its unfinished
+request, then copy its finished rows, evidence and verified hashes into the
+matching parent groups, preserving Step uniqueness. Keep each parent Resolver
+pending until the branch is ready. Start Resolver in the parent under the
+original key. ACC then shows the parent group, preserving the worker file
+for review. If a subagent stops early, mark its unfinished
 rows `skipped` with the reason, or assign its plan file to a replacement.
 
 ### Schedule pre-existing policy gaps as Write code tasks
@@ -215,7 +216,7 @@ complete it at the earliest safe point, normally before the Feature's checks
 and edits. If discovered during implementation, preserve in-progress changes
 and separate the maintenance before committing the Feature.
 
-Give each coherent maintenance task its own 3.0-3.5 rows with a unique
+Give each coherent maintenance task its own 3.0-3.6 rows with a unique
 maintenance key and the affected files. Record the direct review or applicable
 local checks, then record the maintenance commit hash in its commit row. Keep each
 maintenance task in its own commit, including when the changes share a file
@@ -236,7 +237,7 @@ handoff, report the retained branch, hash and delivery checkpoint.
 For work spanning repositories, keep an ordered repository queue in this same
 plan. Give each repository its own scoped tasks, retained LIVE and Feature worktrees/branches,
 review inventory, checks or exceptions, delivery and documentation status. Use a
-`repository/feature` key for its 3.0-3.5 slice, using the actual repository
+`repository/feature` key for its 3.0-3.6 slice, using the actual repository
 name and retaining the original capability sentence; routing does not invent
 new user capabilities. In each 3.2 Action, name the files or components the
 feature will edit. Keep those targets in the Action after completion and update
@@ -323,10 +324,11 @@ and record observed results in Evidence.
 | 6 | Write code | export | 3.2 | Implement export in export.py | pending | - |
 | 7 | Write code | export | 3.3 | Test export and related behavior | pending | - |
 | 8 | Write code | export | 3.4 | Docs for export in README.md and affected guides | pending | - |
-| 9 | Write code | export | 3.5 | Commit and deliver export | pending | - |
+| 9 | Write code | export | 3.5 | Commit export | pending | - |
+| 10 | Write code | export | 3.6 | Resolver for export and final tests | pending | - |
 ```
 
-For each new key, advance Step and repeat the six consecutive rows above.
+For each new key, advance Step and repeat the seven consecutive rows above.
 The Stage cell must contain only `3.0`, `3.1`, `3.2` and so on in that order. Put
 words like "Checks" in Action. ACC drops rows with labels in Stage. Keep skipped
 stages with reasons. On every plan update, read back the affected groups.
@@ -349,8 +351,7 @@ each independent user action. Repair gaps in place and preserve evidence.
   collected audit findings. Use focused checks while editing, then inspect the
   actual diff. Later requested capabilities remain deferred to their own cycles.
 - **Testing** (`3.3`) — run the cumulative relevant checks on the finished code and
-  record the command and result. Do not repeat a passing suite on an unchanged
-  candidate. When 3.1 used direct review or tests are not allowed, review the diff
+  record the command and result. Reserve the final integration run for Resolver. When 3.1 used direct review or tests are not allowed, review the diff
   here instead and record that. If everything passes, go to Docs.
 - **Docs** (`3.4`) — as the last step before each commit, update and verify
   the root README and every affected guide in this Feature's checkout. Name
@@ -361,9 +362,24 @@ each independent user action. Repair gaps in place and preserve evidence.
   exceptions and the Docs step, stage this Feature's code, checks and docs together,
   excluding the plan, and
   create a conventional commit. Confirm HEAD advanced and record its actual hash.
-  Complete any due worktree delivery before the next Feature. No Git or a user
+  Leave delivery to Resolver. No Git or a user
   no-commit instruction skips this step with its reason. Related findings need
   no extra commit boundary; a later discovered defect may justify a repair commit.
+
+- **Resolver** (`3.6`, shifted by repairs) — end every Feature with this row
+  under its own key. The parent reviews the committed changes and integrates
+  all participating modules. Merge ready branches one at a time into the
+  appropriate repository, resolving conflicts in code, tests and docs without
+  losing either side's intended behavior or unrelated edits. Respect the
+  selected delivery checkpoint and record any deferred maintenance.
+  Run the relevant suite one final time on the integrated result, even after
+  a clean merge or a single-module change. When two or more modules changed,
+  test each and their interaction together. For separate repositories combine
+  the resulting versions for integration tests, keeping Git histories separate.
+  Without a permitted merge, test the assembled working state and explain why.
+  Honor no-test and direct-review exceptions. Record branches, conflict decisions,
+  commands and outcomes. Only after successful resolution and verification
+  finish due delivery, apply changed consumers and advance to dependent work.
 
 ### When testing fails
 
@@ -376,7 +392,8 @@ Renumber later stages in this group and subsequent Steps:
 | 9 | Write code | export | 3.5 | Repair the header in export.py | pending | - |
 | 10 | Write code | export | 3.6 | Test export again | pending | - |
 | 11 | Write code | export | 3.7 | Docs for export in README.md | pending | - |
-| 12 | Write code | export | 3.8 | Commit and deliver export | pending | - |
+| 12 | Write code | export | 3.8 | Commit export | pending | - |
+| 13 | Write code | export | 3.9 | Resolver for export and final tests | pending | - |
 ```
 
 - **Debug** — read the failure, reproduce it and record the cause before editing.

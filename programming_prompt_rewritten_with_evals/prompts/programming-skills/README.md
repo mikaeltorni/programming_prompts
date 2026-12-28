@@ -90,7 +90,7 @@ prints it after each job. To double-check a positive vs baseline pair under
 Workflow plans retain three standard outer stages and seven microstep columns:
 `Step | Phase | Feature | Stage | Action | Status | Evidence`. Each feature
 starts with its 3.0 worktree, then finishes 3.1 saved checks and baseline, 3.2 implementation, 3.3 cumulative
-checks, then 3.4 docs, 3.5 working commit and required delivery before the next feature starts.
+checks, then 3.4 docs, 3.5 working commit and 3.6 resolver for merging and final testing before the next feature starts.
 The workflow prompt owns the cycle
 with or without companions; those companions add their detailed requirements.
 Default discovery excludes `workflow`, `debug_logs` and `multithreading`; all remain explicitly
