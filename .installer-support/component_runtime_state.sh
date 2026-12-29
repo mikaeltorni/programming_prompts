@@ -28,7 +28,7 @@ _isc_load_config_module() {
 # Populate standalone component state, including headless export fields.
 # Parameters: none. Returns: zero after preparing all shared state arrays.
 _isc_prepare_selection_state() {
-  printf 'parameters=none\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'parameters=none\n' >&2
   local repo="${ISC_REPO_NAME:-repo}" id def
   if ! declare -p CM_REPOS >/dev/null 2>&1; then
     declare -gA CM_REPO_LABEL CM_REPO_ENABLED CM_REPO_AWARE
@@ -97,7 +97,7 @@ _isc_prepare_selection_state() {
   if declare -F cm_reconcile_dependencies >/dev/null 2>&1; then
     cm_reconcile_dependencies "$repo"
   fi
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 

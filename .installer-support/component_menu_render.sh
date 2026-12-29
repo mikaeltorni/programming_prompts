@@ -13,10 +13,10 @@ CM_MENU_RENDER_SOURCED=1
 # Echo the current terminal height in rows.
 # Parameters: none. Returns: 0 and prints the row count (LINES or tput, else 24).
 _cm_term_rows() {
-  printf 'parameters=none\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'parameters=none\n' >&2
   local rows="${LINES:-}"
   [[ "$rows" =~ ^[0-9]+$ ]] || rows="$(tput lines 2>/dev/null || printf '24')"
-  printf '%s\n' "$rows" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rows" >&2
   printf '%s' "$rows"
 }
 
@@ -24,7 +24,7 @@ _cm_term_rows() {
 # Parameters: $1 - repo id; $2 - nameref of the component id array.
 # Returns: 0 and prints the section count.
 _cm_submenu_section_count() {
-  printf 'repo=%s\n' "$1" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s\n' "$1" >&2
   local repo="$1" id section previous_section="" count=0
   local -n _ids_ref="$2"
   for id in "${_ids_ref[@]}"; do
@@ -34,7 +34,7 @@ _cm_submenu_section_count() {
     fi
     previous_section="$section"
   done
-  printf '%s\n' "$count" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$count" >&2
   printf '%s' "$count"
 }
 
@@ -43,7 +43,7 @@ _cm_submenu_section_count() {
 #   reserved rows (sections/indicators); $5 - selected index; $6 - total rows.
 # Returns: 0 and prints "offset end".
 _cm_scroll_window() {
-  printf 'term_rows=%s chrome=%s footer=%s extra=%s sel=%s total=%s\n' "$1" "$2" "$3" "$4" "$5" "$6" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'term_rows=%s chrome=%s footer=%s extra=%s sel=%s total=%s\n' "$1" "$2" "$3" "$4" "$5" "$6" >&2
   local term_rows="$1" chrome="$2" footer="$3" extra="$4" sel="$5" total="$6"
   local visible_rows offset end indicators
   visible_rows=$((term_rows - chrome - footer - extra))
@@ -67,7 +67,7 @@ _cm_scroll_window() {
     end=$((offset + visible_rows))
     (( end > total )) && end=$total
   fi
-  printf '%s\n' "$offset $end" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$offset $end" >&2
   printf '%s %s' "$offset" "$end"
 }
 
@@ -75,7 +75,7 @@ _cm_scroll_window() {
 # Parameters: $1 - repo id; $2 - nameref of the id array; $3 - row index;
 #   $4 - first visible row offset. Returns: 0 always.
 _cm_maybe_print_section() {
-  printf 'repo=%s index=%s offset=%s\n' "$1" "$3" "$4" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s index=%s offset=%s\n' "$1" "$3" "$4" >&2
   local repo="$1" i="$3" offset="$4" id section previous_section
   local -n _ids_ref="$2"
   id="${_ids_ref[$i]}"
@@ -94,21 +94,21 @@ _cm_maybe_print_section() {
 # Echo the row label for a component, including the [config] value suffix.
 # Parameters: $1 - repo id; $2 - component id. Returns: 0 and prints the label.
 _cm_row_label() {
-  printf 'repo=%s id=%s\n' "$1" "$2" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s id=%s\n' "$1" "$2" >&2
   local repo="$1" id="$2" label config_value
   label="${CM_COMP_LABEL[$repo|$id]:-$id}"
   config_value="${CM_COMP_CONFIG_VALUE[$repo|$id]:-}"
   if [[ "${CM_COMP_CONFIGURE_ELIGIBLE[$repo|$id]:-0}" == "1" && -n "$config_value" ]]; then
     label+=" [$config_value]"
   fi
-  printf '%s\n' "$label" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$label" >&2
   printf '%s' "$label"
 }
 
 # Echo the checklist box marker (with ANSI colors) for a component row.
 # Parameters: $1 - repo id; $2 - component id. Returns: 0 and prints the box.
 _cm_row_box() {
-  printf 'repo=%s id=%s\n' "$1" "$2" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s id=%s\n' "$1" "$2" >&2
   local repo="$1" id="$2"
   local favorite startup workspace sticky monitor action_label box
   favorite="${CM_COMP_FAVORITE_ON[$repo|$id]:-0}"
@@ -137,14 +137,14 @@ _cm_row_box() {
   else
     if [[ "${CM_COMP_ON[$repo|$id]:-0}" == "1" ]]; then box='[\033[32mx\033[0m]'; else box='[ ]'; fi
   fi
-  printf '%s\n' "$box" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$box" >&2
   printf '%s' "$box"
 }
 
 # Echo the trailing tag (state hint, configure arrow, lock marker) for a row.
 # Parameters: $1 - repo id; $2 - component id. Returns: 0 and prints the tag.
 _cm_row_tag() {
-  printf 'repo=%s id=%s\n' "$1" "$2" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s id=%s\n' "$1" "$2" >&2
   local repo="$1" id="$2"
   local favorite startup workspace sticky monitor action_label requirement_labels config_value tag
   favorite="${CM_COMP_FAVORITE_ON[$repo|$id]:-0}"
@@ -190,7 +190,7 @@ _cm_row_tag() {
   if cm_component_locked "$repo" "$id"; then
     tag+=" \033[33m🔒 (locked)\033[0m"
   fi
-  printf '%s\n' "$tag" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$tag" >&2
   printf '%s' "$tag"
 }
 
@@ -198,7 +198,7 @@ _cm_row_tag() {
 # Parameters: $1 - repo id; $2 - component id; $3 - 1 when the row is selected.
 # Returns: 0 after printing the row line.
 _cm_submenu_row() {
-  printf 'repo=%s id=%s selected=%s\n' "$1" "$2" "$3" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s id=%s selected=%s\n' "$1" "$2" "$3" >&2
   local repo="$1" id="$2" mark
   if [[ "$3" == "1" ]]; then mark='\033[36m›\033[0m'; else mark=' '; fi
   printf '   %b %b %s%b\n' "$mark" "$(_cm_row_box "$repo" "$id")" "$(_cm_row_label "$repo" "$id")" "$(_cm_row_tag "$repo" "$id")"

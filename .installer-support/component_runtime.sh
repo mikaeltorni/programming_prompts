@@ -126,11 +126,11 @@ unset _isc_runtime_dir _isc_runtime_module
 # Normalize one public component list into converted identifier arguments.
 # Parameters: $1 - raw comma/whitespace list. Returns: zero and _ISC_IDS, or two for malformed syntax.
 _isc_parse_ids() {
-  printf 'raw_ids=%s\n' "$1" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'raw_ids=%s\n' "$1" >&2
   local raw="$1" id
   _ISC_IDS=()
   if [[ "$raw" == ,* || "$raw" == *, || "$raw" =~ ,[[:space:]]*, ]]; then
-    printf 'ERROR: malformed component list: %s\n2\n' "$raw" >&2
+    printf 'ERROR: malformed component list: %s\n' "$raw" >&2
     return 2
   fi
   raw="${raw//,/ }"
@@ -138,22 +138,22 @@ _isc_parse_ids() {
   read -r -a _ISC_IDS <<< "$raw"
   for id in "${_ISC_IDS[@]}"; do
     if [[ ! "$id" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.:-]*$ ]]; then
-      printf 'ERROR: malformed component identifier: %s\n2\n' "$id" >&2
+      printf 'ERROR: malformed component identifier: %s\n' "$id" >&2
       return 2
     fi
   done
-  printf 'ids=%s status=0\n' "${_ISC_IDS[*]}" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'ids=%s status=0\n' "${_ISC_IDS[*]}" >&2
   return 0
 }
 
 # Accept only distinct converted component IDs present in this manifest.
 # Parameters: $@ - converted identifiers. Returns: zero, or two before mutation on invalid IDs/resources.
 _isc_validate_ids() {
-  printf 'ids=%s\n' "$*" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'ids=%s\n' "$*" >&2
   local id entry manifest_id rest found
   local -A seen=()
   if ! declare -p ISC_COMPONENTS >/dev/null 2>&1 || [[ ${#ISC_COMPONENTS[@]} -eq 0 ]]; then
-    printf 'ERROR: ISC_COMPONENTS manifest is not defined\n2\n' >&2
+    printf 'ERROR: ISC_COMPONENTS manifest is not defined\n' >&2
     return 2
   fi
   for id in "$@"; do
@@ -163,24 +163,24 @@ _isc_validate_ids() {
       [[ "$id" != "$manifest_id" ]] || found=1
     done
     if [[ "$found" == 0 || -n "${seen[$id]:-}" ]]; then
-      printf 'ERROR: unknown or duplicate component: %s\n2\n' "$id" >&2
+      printf 'ERROR: unknown or duplicate component: %s\n' "$id" >&2
       return 2
     fi
     seen[$id]=1
   done
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
 # Parse the entire command before routing any operation; reuse a prepared parse.
 # Parameters: $@ - raw installer arguments. Returns: zero and converted ISC_ARGUMENT_* globals, or two.
 isc_parse_arguments() {
-  printf 'arguments=%s\n' "$*" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'arguments=%s\n' "$*" >&2
   local key token value mode="" origin=derived config="" auth=0 list=""
   printf -v key '%q ' "$@"
   key="$#:$key"
   if [[ "${_ISC_ARGUMENT_KEY:-unset}" == "$key" ]]; then
-    printf '0\n' >&2
+    [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
     return 0
   fi
   while (( $# )); do
@@ -189,7 +189,7 @@ isc_parse_arguments() {
       --auth) auth=1; continue ;;
       --config|--select|--reconfigure|--uninstall|--configure-component)
         if (( $# == 0 )) || [[ "$1" == --* ]]; then
-          printf 'ERROR: missing value for %s\n2\n' "$token" >&2
+          printf 'ERROR: missing value for %s\n' "$token" >&2
           return 2
         fi
         value="$1"; shift
@@ -198,18 +198,18 @@ isc_parse_arguments() {
         value="${token#*=}"; token="${token%%=*}" ;;
       --default|--all|--list-components|--list-configurable-components|--list-select-configure-components|--list-component-config-values|--detect|--export-selection|--help|-h)
         value="" ;;
-      *) printf 'ERROR: unknown option or argument: %s\n2\n' "$token" >&2; return 2 ;;
+      *) printf 'ERROR: unknown option or argument: %s\n' "$token" >&2; return 2 ;;
     esac
     if [[ "$token" == --config ]]; then
       if [[ -z "$value" || -n "$config" ]]; then
-        printf 'ERROR: config needs one nonempty value\n2\n' >&2
+        printf 'ERROR: config needs one nonempty value\n' >&2
         return 2
       fi
       config="$value"
       continue
     fi
     if [[ -n "$mode" ]]; then
-      printf 'ERROR: conflicting installer modes\n2\n' >&2
+      printf 'ERROR: conflicting installer modes\n' >&2
       return 2
     fi
     case "$token" in
@@ -221,25 +221,25 @@ isc_parse_arguments() {
       *) mode="$token"; list="$value" ;;
     esac
     if [[ "$token" == --configure-component && ( -z "$value" || "$value" == *[,$' \t\n']* ) ]]; then
-      printf 'ERROR: configure-component requires one identifier\n2\n' >&2
+      printf 'ERROR: configure-component requires one identifier\n' >&2
       return 2
     fi
   done
-  _isc_parse_ids "$list" || { printf '2\n' >&2; return 2; }
+  _isc_parse_ids "$list" || { [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '2\n' >&2; return 2; }
   ISC_ARGUMENT_MODE="$mode"
   ISC_ARGUMENT_ORIGIN="$origin"
   ISC_ARGUMENT_CONFIG="$config"
   ISC_ARGUMENT_AUTH="$auth"
   ISC_ARGUMENT_IDS=("${_ISC_IDS[@]}")
   _ISC_ARGUMENT_KEY="$key"
-  printf 'mode=%s origin=%s config=%s auth=%s ids=%s status=0\n' "$mode" "$origin" "$config" "$auth" "${ISC_ARGUMENT_IDS[*]}" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'mode=%s origin=%s config=%s auth=%s ids=%s status=0\n' "$mode" "$origin" "$config" "$auth" "${ISC_ARGUMENT_IDS[*]}" >&2
   return 0
 }
 
 # Resolve a manifest-derived default or complete selection as an argument array.
 # Parameters: $1 - default/all selector. Returns: zero and _ISC_DERIVED_IDS.
 _isc_resolve_derived_ids() {
-  printf 'selector=%s\n' "$1" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'selector=%s\n' "$1" >&2
   local entry id label default rest
   _ISC_DERIVED_IDS=()
   for entry in "${ISC_COMPONENTS[@]}"; do
@@ -248,18 +248,18 @@ _isc_resolve_derived_ids() {
       _ISC_DERIVED_IDS+=("$id")
     fi
   done
-  printf 'ids=%s status=0\n' "${_ISC_DERIVED_IDS[*]}" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'ids=%s status=0\n' "${_ISC_DERIVED_IDS[*]}" >&2
   return 0
 }
 
 # Route read-only and removal requests before an owner's separately managed core.
 # Parameters: $@ - raw installer arguments. Returns: one for installation, otherwise exits with the handled status.
 isc_route_readonly_args() {
-  printf 'arguments=%s\n' "$*" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'arguments=%s\n' "$*" >&2
   local rc
-  isc_parse_arguments "$@" || { rc=$?; printf '%s\n' "$rc" >&2; exit "$rc"; }
+  isc_parse_arguments "$@" || { rc=$?; [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2; exit "$rc"; }
   _isc_route_prepared "$ISC_ARGUMENT_MODE" "$ISC_ARGUMENT_ORIGIN" "$ISC_ARGUMENT_CONFIG" "$ISC_ARGUMENT_AUTH" "${ISC_ARGUMENT_IDS[@]}"; rc=$?
-  printf '%s\n' "$rc" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2
   return "$rc"
 }
 
@@ -267,17 +267,17 @@ isc_route_readonly_args() {
 # Parameters: $1 - mode; $2 - origin; $3 - config; $4 - auth; remaining - converted IDs.
 # Returns: one for installation; handled requests exit with their operation status.
 _isc_route_prepared() {
-  printf 'mode=%s origin=%s config=%s auth=%s ids=%s\n' "$1" "$2" "$3" "$4" "${*:5}" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'mode=%s origin=%s config=%s auth=%s ids=%s\n' "$1" "$2" "$3" "$4" "${*:5}" >&2
   local rc
-  _isc_validate_ids "${@:5}" || { rc=$?; printf '%s\n' "$rc" >&2; exit "$rc"; }
+  _isc_validate_ids "${@:5}" || { rc=$?; [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2; exit "$rc"; }
   case "$1" in
     --*|uninstall)
       _isc_apply_request "$@"; rc=$?
-      printf '%s\n' "$rc" >&2
+      [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2
       exit "$rc"
       ;;
   esac
-  printf '1\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '1\n' >&2
   return 1
 }
 
@@ -285,13 +285,13 @@ _isc_route_prepared() {
 # Apply already converted configuration and authentication options.
 # Parameters: $1 - config name; $2 - authentication flag. Returns: zero.
 _isc_apply_options() {
-  printf 'config=%s auth=%s\n' "$1" "$2" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'config=%s auth=%s\n' "$1" "$2" >&2
   if [[ -n "$1" ]]; then
     ISC_CONFIG_NAME="$1"; ISC_CONFIG_EXPLICIT=1
     export ISC_CONFIG_NAME ISC_CONFIG_EXPLICIT
   fi
   if [[ "$2" == 1 ]]; then INSTALLER_AUTH=1; export INSTALLER_AUTH; fi
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
@@ -367,11 +367,11 @@ _isc_load_menu() {
 # Parameters: $1 - converted install selector; remaining - converted IDs.
 # Returns: zero with ISC_PLAN_ACTION and ready apply/uninstall arrays, or an error status.
 _isc_plan_selection() {
-  printf 'mode=%s ids=%s\n' "$1" "${*:2}" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'mode=%s ids=%s\n' "$1" "${*:2}" >&2
   local mode="$1" repo="${ISC_REPO_NAME:-repo}" id rc
   shift
   ISC_PLAN_APPLY_IDS=(); ISC_PLAN_UNINSTALL_IDS=(); ISC_PLAN_ACTION=install
-  _isc_validate_ids "$@" || { printf '2\n' >&2; return 2; }
+  _isc_validate_ids "$@" || { [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '2\n' >&2; return 2; }
   case "$mode" in
     select) ISC_PLAN_APPLY_IDS=("$@") ;;
     default|all)
@@ -388,7 +388,7 @@ _isc_plan_selection() {
           if (( rc != 0 )); then
             ISC_PLAN_ACTION=cancel
             msg "Selection cancelled — nothing changed."
-            printf '0 action=cancel\n' >&2
+            [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0 action=cancel\n' >&2
             return 0
           fi
         else
@@ -406,62 +406,62 @@ _isc_plan_selection() {
       done
       ;;
   esac
-  _isc_validate_ids "${ISC_PLAN_APPLY_IDS[@]}" || { printf '2\n' >&2; return 2; }
-  _isc_validate_ids "${ISC_PLAN_UNINSTALL_IDS[@]}" || { printf '2\n' >&2; return 2; }
+  _isc_validate_ids "${ISC_PLAN_APPLY_IDS[@]}" || { [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '2\n' >&2; return 2; }
+  _isc_validate_ids "${ISC_PLAN_UNINSTALL_IDS[@]}" || { [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '2\n' >&2; return 2; }
   if (( ${#ISC_PLAN_UNINSTALL_IDS[@]} && ${#ISC_PLAN_APPLY_IDS[@]} == 0 )); then ISC_PLAN_ACTION=remove; fi
   ISC_SELECTED_APPLY="${ISC_PLAN_APPLY_IDS[*]}"
   ISC_SELECTED_UNINSTALL="${ISC_PLAN_UNINSTALL_IDS[*]}"
-  printf 'action=%s apply=%s uninstall=%s status=0\n' "$ISC_PLAN_ACTION" "${ISC_PLAN_APPLY_IDS[*]}" "${ISC_PLAN_UNINSTALL_IDS[*]}" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'action=%s apply=%s uninstall=%s status=0\n' "$ISC_PLAN_ACTION" "${ISC_PLAN_APPLY_IDS[*]}" "${ISC_PLAN_UNINSTALL_IDS[*]}" >&2
   return 0
 }
 
 # Plan a request already parsed by isc_route_readonly_args before an owner's bare core call.
 # Parameters: none. Returns: zero with a ready plan or an error status.
 isc_plan_install() {
-  printf 'parameters=none\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'parameters=none\n' >&2
   local rc
   _isc_apply_options "$ISC_ARGUMENT_CONFIG" "$ISC_ARGUMENT_AUTH"
   _isc_plan_selection "$ISC_ARGUMENT_MODE" "${ISC_ARGUMENT_IDS[@]}"; rc=$?
-  printf '%s\n' "$rc" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2
   return "$rc"
 }
 
 # Execute a prepared terminal or command plan through common component operations.
 # Parameters: $1 - converted selection origin. Returns: combined operation status.
 _isc_apply_plan() {
-  printf 'origin=%s\n' "$1" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'origin=%s\n' "$1" >&2
   local failure=0
-  _isc_validate_ids "${ISC_PLAN_APPLY_IDS[@]}" || { printf '2\n' >&2; return 2; }
-  _isc_validate_ids "${ISC_PLAN_UNINSTALL_IDS[@]}" || { printf '2\n' >&2; return 2; }
-  if [[ "$ISC_PLAN_ACTION" == cancel ]]; then printf '0\n' >&2; return 0; fi
+  _isc_validate_ids "${ISC_PLAN_APPLY_IDS[@]}" || { [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '2\n' >&2; return 2; }
+  _isc_validate_ids "${ISC_PLAN_UNINSTALL_IDS[@]}" || { [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '2\n' >&2; return 2; }
+  if [[ "$ISC_PLAN_ACTION" == cancel ]]; then [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2; return 0; fi
   if (( ${#ISC_PLAN_UNINSTALL_IDS[@]} )); then
     _isc_uninstall_components "${ISC_PLAN_UNINSTALL_IDS[@]}" || failure=1
   fi
   if [[ "$ISC_PLAN_ACTION" == install ]]; then
     _isc_install_components "$1" "${ISC_PLAN_APPLY_IDS[@]}" || failure=1
   fi
-  printf '%s\n' "$failure" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$failure" >&2
   return "$failure"
 }
 
 # Dispatch one completely parsed installer request.
 # Parameters: $@ - raw installer arguments. Returns: selected operation exit status.
 component_main() {
-  printf 'arguments=%s\n' "$*" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'arguments=%s\n' "$*" >&2
   local rc
-  isc_parse_arguments "$@" || { rc=$?; printf '%s\n' "$rc" >&2; return "$rc"; }
+  isc_parse_arguments "$@" || { rc=$?; [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2; return "$rc"; }
   _isc_apply_request "$ISC_ARGUMENT_MODE" "$ISC_ARGUMENT_ORIGIN" "$ISC_ARGUMENT_CONFIG" "$ISC_ARGUMENT_AUTH" "${ISC_ARGUMENT_IDS[@]}"; rc=$?
-  printf '%s\n' "$rc" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2
   return "$rc"
 }
 
 # Apply converted options and invoke installation, removal or read-only operations.
 # Parameters: $1 - mode; $2 - origin; $3 - config; $4 - auth; remaining - converted IDs. Returns: operation status.
 _isc_apply_request() {
-  printf 'mode=%s origin=%s config=%s auth=%s ids=%s\n' "$1" "$2" "$3" "$4" "${*:5}" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'mode=%s origin=%s config=%s auth=%s ids=%s\n' "$1" "$2" "$3" "$4" "${*:5}" >&2
   local mode="$1" origin="$2" config="$3" auth="$4" rc=0
   shift 4
-  _isc_validate_ids "$@" || { printf '2\n' >&2; return 2; }
+  _isc_validate_ids "$@" || { [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '2\n' >&2; return 2; }
   _isc_apply_options "$config" "$auth"
   case "$mode" in
     --list-components) _isc_list_components ;;
@@ -483,19 +483,19 @@ _isc_apply_request() {
     default|all)
       _isc_resolve_derived_ids "$mode"
       _isc_install_components "$origin" "${_ISC_DERIVED_IDS[@]}"; rc=$?
-      printf '%s\n' "$rc" >&2
+      [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2
       return "$rc"
       ;;
-    select)    _isc_install_components "$origin" "$@"; rc=$?; printf '%s\n' "$rc" >&2; return "$rc" ;;
-    uninstall) _isc_uninstall_components "$@"; rc=$?; printf '%s\n' "$rc" >&2; return "$rc" ;;
+    select)    _isc_install_components "$origin" "$@"; rc=$?; [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2; return "$rc" ;;
+    uninstall) _isc_uninstall_components "$@"; rc=$?; [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2; return "$rc" ;;
     "")
-      _isc_plan_selection "$mode" "$@" || { rc=$?; printf '%s\n' "$rc" >&2; return "$rc"; }
+      _isc_plan_selection "$mode" "$@" || { rc=$?; [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2; return "$rc"; }
       _isc_apply_plan "$origin"; rc=$?
-      printf '%s\n' "$rc" >&2
+      [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2
       return "$rc"
       ;;
   esac
   rc=$?
-  printf '%s\n' "$rc" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2
   return "$rc"
 }

@@ -14,9 +14,9 @@ ISC_RUNTIME_OPERATIONS_SOURCED=1
 # Remove converted component IDs in reverse manifest order; preserve receipt-only removal.
 # Parameters: $@ - converted component identifiers. Returns: zero on success, two on rejection, one on execution failure.
 _isc_uninstall_components() {
-  printf 'arguments=%s\n' "$*" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'arguments=%s\n' "$*" >&2
   local selected=" " id_argument
-  _isc_validate_ids "$@" || { printf '2\n' >&2; return 2; }
+  _isc_validate_ids "$@" || { [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '2\n' >&2; return 2; }
   for id_argument in "$@"; do selected+="$id_argument "; done
   local i entry id label def fn detect un ran=0
   local -a order=() failed=()
@@ -59,17 +59,17 @@ _isc_uninstall_components() {
   fi
   if (( ${#failed[@]} > 0 )); then
     msg "[$ISC_REPO_NAME] Components with uninstall failures: ${failed[*]}"
-    printf '%s\n' 1 >&2
+    [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' 1 >&2
     return 1
   fi
-  printf '%s\n' 0 >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' 0 >&2
   return 0
 }
 
 # Run the optional ISC_CORE hook before any component runs.
 # Parameters: none. Returns: zero to continue; two when the core install failed.
 _isc_install_core_hook() {
-  printf 'parameters=none\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'parameters=none\n' >&2
   if [[ -n "${ISC_CORE:-}" ]] && declare -F "$ISC_CORE" >/dev/null 2>&1; then
     isc_log_info "running core install '$ISC_CORE'"
     if ! "$ISC_CORE"; then
@@ -81,14 +81,14 @@ _isc_install_core_hook() {
     isc_log_warn "core install function '$ISC_CORE' is not defined — skipping"
     msg "WARN: core install function '$ISC_CORE' is not defined — skipping" >&2
   fi
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
 # Run the optional one-time ISC_PREFLIGHT hook when no component ran yet.
 # Parameters: $1 - number of components already run. Returns: zero always.
 _isc_run_preflight_hook() {
-  printf 'ran=%s\n' "$1" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'ran=%s\n' "$1" >&2
   if (( $1 == 0 )) && [[ -n "${ISC_PREFLIGHT:-}" ]] \
      && declare -F "$ISC_PREFLIGHT" >/dev/null 2>&1; then
     isc_log_debug "running preflight '$ISC_PREFLIGHT'"
@@ -97,14 +97,14 @@ _isc_run_preflight_hook() {
       msg "WARN: preflight '$ISC_PREFLIGHT' reported a problem (continuing)"
     }
   fi
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
 # Run the optional ISC_POSTFLIGHT hook after at least one component ran.
 # Parameters: $1 - number of components that ran. Returns: zero always.
 _isc_run_postflight_hook() {
-  printf 'ran=%s\n' "$1" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'ran=%s\n' "$1" >&2
   if (( $1 > 0 )) && [[ -n "${ISC_POSTFLIGHT:-}" ]] \
      && declare -F "$ISC_POSTFLIGHT" >/dev/null 2>&1; then
     isc_log_debug "running postflight '$ISC_POSTFLIGHT'"
@@ -113,7 +113,7 @@ _isc_run_postflight_hook() {
       msg "WARN: postflight '$ISC_POSTFLIGHT' reported a problem (continuing)"
     }
   fi
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
@@ -121,14 +121,14 @@ _isc_run_postflight_hook() {
 # Parameters: $1 - dependent id; $2 - raw comma/space requirement list; $3 -
 #   completed id string padded with spaces. Returns: zero and prints the unmet id.
 _isc_unmet_requirement() {
-  printf 'id=%s requires=%s completed=%s\n' "$1" "$2" "$3" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'id=%s requires=%s completed=%s\n' "$1" "$2" "$3" >&2
   local requirement
   for requirement in ${2//,/ }; do
     if [[ "$3" != *" $requirement "* ]] && ! _isc_is_installed "$requirement"; then
       break
     fi
   done
-  printf '%s\n' "$requirement" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$requirement" >&2
   printf '%s\n' "$requirement"
   return 0
 }
@@ -138,20 +138,20 @@ _isc_unmet_requirement() {
 #   $4 - nameref of the completed-ids string; $5 - nameref of the failed array.
 # Returns: zero always; failures are appended to the failed array.
 _isc_install_one() {
-  printf 'id=%s fn=%s label=%s\n' "$1" "$2" "$3" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'id=%s fn=%s label=%s\n' "$1" "$2" "$3" >&2
   local id="$1" fn="$2" label="$3"
   local -n _completed_ref="$4" _failed_ref="$5"
   if [[ -z "$fn" ]]; then
     isc_log_warn "component '$id' has no install function — skipping"
     msg "WARN: component '$id' has no install function — skipping"
-    printf '0\n' >&2
+    [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
     return 0
   fi
   if ! declare -F "$fn" >/dev/null 2>&1; then
     isc_log_warn "install function '$fn' for component '$id' is not defined — skipping"
     msg "WARN: install function '$fn' for component '$id' is not defined — skipping"
     _failed_ref+=("$id")
-    printf '0\n' >&2
+    [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
     return 0
   fi
   isc_log_info "installing component: $label ($id) via $fn"
@@ -165,7 +165,7 @@ _isc_install_one() {
     _isc_mark_installed "$id"
     _completed_ref+="$id "
   fi
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
@@ -175,10 +175,10 @@ _isc_install_one() {
 # Parameters: $1 - strict/derived origin; remaining arguments - converted component IDs.
 # Returns: zero on success, one for component failures, two for rejected input or core failure.
 _isc_install_components() {
-  printf 'arguments=%s\n' "$*" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'arguments=%s\n' "$*" >&2
   local selected=" " id_argument
   local strictness="$1"; shift
-  _isc_validate_ids "$@" || { printf '2\n' >&2; return 2; }
+  _isc_validate_ids "$@" || { [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '2\n' >&2; return 2; }
   for id_argument in "$@"; do selected+="$id_argument "; done
   local completed=" "
   local entry id label def fn detect uninstall section requires ran=0
@@ -186,7 +186,7 @@ _isc_install_components() {
   isc_log_info "run_selected requested ids:${selected}"
   # Install the repository core before anything else, regardless of selection.
   if ! _isc_install_core_hook; then
-    printf '%s\n' 2 >&2
+    [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' 2 >&2
     return 2
   fi
   for entry in "${ISC_COMPONENTS[@]}"; do
@@ -220,32 +220,32 @@ _isc_install_components() {
   if (( ${#failed[@]} > 0 )); then
     isc_log_error "components with failures: ${failed[*]}"
     msg "[$ISC_REPO_NAME] Components with failures: ${failed[*]}"
-    printf '%s\n' 1 >&2
+    [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' 1 >&2
     return 1
   fi
   isc_log_info "run_selected completed successfully ($ran component(s))"
-  printf '%s\n' 0 >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' 0 >&2
   return 0
 }
 
 # Preserve the legacy public list entrypoint while passing converted IDs to installation.
 # Parameters: $1 - raw component list; $2 - optional strict/derived origin. Returns: operation exit status.
 _isc_run_selected() {
-  printf 'raw_ids=%s origin=%s\n' "$1" "${2:-derived}" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'raw_ids=%s origin=%s\n' "$1" "${2:-derived}" >&2
   local rc
-  _isc_parse_ids "$1" || { printf '2\n' >&2; return 2; }
+  _isc_parse_ids "$1" || { [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '2\n' >&2; return 2; }
   _isc_install_components "${2:-derived}" "${_ISC_IDS[@]}"; rc=$?
-  printf '%s\n' "$rc" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2
   return "$rc"
 }
 
 # Preserve the legacy public list entrypoint while passing converted IDs to removal.
 # Parameters: $1 - raw component list. Returns: operation exit status.
 _isc_uninstall_selected() {
-  printf 'raw_ids=%s\n' "$1" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'raw_ids=%s\n' "$1" >&2
   local rc
-  _isc_parse_ids "$1" || { printf '2\n' >&2; return 2; }
+  _isc_parse_ids "$1" || { [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '2\n' >&2; return 2; }
   _isc_uninstall_components "${_ISC_IDS[@]}"; rc=$?
-  printf '%s\n' "$rc" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2
   return "$rc"
 }

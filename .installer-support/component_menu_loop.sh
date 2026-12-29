@@ -16,7 +16,7 @@ CM_MENU_LOOP_SOURCED=1
 # Parameters: $1 - repo; $2 - component id (may be empty); $3 - selected row;
 #   $4 - title; $5 - footer. Returns: 0 always (the loop re-renders).
 _cm_key_space() {
-  printf 'repo=%s id=%s sel=%s\n' "$1" "$2" "$3" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s id=%s sel=%s\n' "$1" "$2" "$3" >&2
   local repo="$1" id="$2" sel="$3" title="$4" footer="$5"
   [[ -z "$id" ]] && return 0
   cm_component_available "$repo" "$id" || return 0
@@ -50,7 +50,7 @@ _cm_key_space() {
   fi
   cm_reconcile_dependencies "$repo"
   cm_run_post_toggle_callback
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
@@ -58,7 +58,7 @@ _cm_key_space() {
 # Parameters: $1 - repo; $2 - component id (may be empty); $3 - selected row;
 #   $4 - title; $5 - footer. Returns: 0 always.
 _cm_key_right() {
-  printf 'repo=%s id=%s sel=%s\n' "$1" "$2" "$3" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s id=%s sel=%s\n' "$1" "$2" "$3" >&2
   local repo="$1" id="$2" sel="$3" title="$4" footer="$5"
   [[ -n "$id" ]] || return 0
   [[ "${CM_COMP_CONFIGURE_ELIGIBLE[$repo|$id]:-0}" == "1" ]] || return 0
@@ -74,14 +74,14 @@ _cm_key_right() {
   fi
   # Re-render immediately so capture UI is replaced by a fresh submenu frame.
   cm_render_submenu "$repo" "$sel" "$title" "$footer"
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
 # Handle [u]: toggle the pending-uninstall mark of an installed component.
 # Parameters: $1 - repo; $2 - component id (may be empty). Returns: 0 always.
 _cm_key_uninstall() {
-  printf 'repo=%s id=%s\n' "$1" "$2" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s id=%s\n' "$1" "$2" >&2
   local repo="$1" id="$2"
   [[ -z "$id" ]] && return 0
   # Uninstall only applies to installed components; toggling it clears the
@@ -98,7 +98,7 @@ _cm_key_uninstall() {
     CM_COMP_STICKY_ON[$repo|$id]=0
     CM_COMP_MONITOR[$repo|$id]=0
   fi
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
@@ -106,7 +106,7 @@ _cm_key_uninstall() {
 # Parameters: $1 - repo; $2 - component id; $3 - nameref of the ON array;
 #   $4 - nameref of the ELIGIBLE array. Returns: 0 always.
 _cm_toggle_flag_array() {
-  printf 'repo=%s id=%s on=%s eligible=%s\n' "$1" "$2" "$3" "$4" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s id=%s on=%s eligible=%s\n' "$1" "$2" "$3" "$4" >&2
   local repo="$1" id="$2"
   local -n _on_ref="$3" _eligible_ref="$4"
   [[ -z "$id" ]] && return 0
@@ -118,7 +118,7 @@ _cm_toggle_flag_array() {
   else
     _on_ref[$repo|$id]=1
   fi
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
@@ -137,7 +137,7 @@ _cm_key_startup() {
 # Handle [p]: toggle all-workspaces persistence (clears any workspace pin).
 # Parameters: $1 - repo; $2 - component id. Returns: 0 always.
 _cm_key_sticky() {
-  printf 'repo=%s id=%s\n' "$1" "$2" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s id=%s\n' "$1" "$2" >&2
   local repo="$1" id="$2"
   [[ -z "$id" ]] && return 0
   cm_component_available "$repo" "$id" || return 0
@@ -151,14 +151,14 @@ _cm_key_sticky() {
     CM_COMP_STICKY_ON[$repo|$id]=1
     CM_COMP_WORKSPACE[$repo|$id]=0
   fi
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
 # Handle [m]: cycle the per-application monitor assignment.
 # Parameters: $1 - repo; $2 - component id. Returns: 0 always.
 _cm_key_monitor() {
-  printf 'repo=%s id=%s\n' "$1" "$2" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s id=%s\n' "$1" "$2" >&2
   local repo="$1" id="$2" monitor_next
   [[ -z "$id" ]] && return 0
   cm_component_available "$repo" "$id" || return 0
@@ -170,14 +170,14 @@ _cm_key_monitor() {
   (( monitor_next > CM_MONITOR_COUNT )) && monitor_next=0
   CM_COMP_MONITOR[$repo|$id]="$monitor_next"
   isc_log_info "monitor action repo=$repo component=$id monitor=$monitor_next"
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
 # Handle [1-9]: pin an app to a workspace (clears all-workspaces persistence).
 # Parameters: $1 - repo; $2 - component id; $3 - workspace number. Returns: 0.
 _cm_key_workspace() {
-  printf 'repo=%s id=%s workspace=%s\n' "$1" "$2" "$3" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s id=%s workspace=%s\n' "$1" "$2" "$3" >&2
   local repo="$1" id="$2"
   [[ -z "$id" ]] && return 0
   cm_component_available "$repo" "$id" || return 0
@@ -187,14 +187,14 @@ _cm_key_workspace() {
   if [[ "$3" =~ ^[1-9]$ ]]; then
     CM_COMP_STICKY_ON[$repo|$id]=0
   fi
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
 # Handle [r]: mark every installed component for reconfigure.
 # Parameters: $1 - repo; remaining - component ids. Returns: 0 always.
 _cm_key_reconfig() {
-  printf 'repo=%s ids=%s\n' "$1" "${*:2}" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s ids=%s\n' "$1" "${*:2}" >&2
   local repo="$1" id
   shift
   # Mark every installed component for reconfigure (idempotent re-apply).
@@ -204,14 +204,14 @@ _cm_key_reconfig() {
       CM_COMP_UNINSTALL[$repo|$id]=0
     fi
   done
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
 # Handle [a]: select every available component.
 # Parameters: $1 - repo; remaining - component ids. Returns: 0 always.
 _cm_key_all() {
-  printf 'repo=%s ids=%s\n' "$1" "${*:2}" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s ids=%s\n' "$1" "${*:2}" >&2
   local repo="$1" id
   shift
   for id in "$@"; do
@@ -222,14 +222,14 @@ _cm_key_all() {
   done
   cm_reconcile_dependencies "$repo"
   cm_run_post_toggle_callback
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
 # Handle [n]: clear all selections (locked components stay on).
 # Parameters: $1 - repo; remaining - component ids. Returns: 0 always.
 _cm_key_none() {
-  printf 'repo=%s ids=%s\n' "$1" "${*:2}" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'repo=%s ids=%s\n' "$1" "${*:2}" >&2
   local repo="$1" id
   shift
   # Locked components stay on even when the user clears all selections.
@@ -238,7 +238,7 @@ _cm_key_none() {
     CM_COMP_ON[$repo|$id]=0
   done
   cm_run_post_toggle_callback
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 

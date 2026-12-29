@@ -43,14 +43,14 @@ _isc_receipt_dir() {
 # Parameters: $@ - receipt filesystem command and its arguments.
 # Returns: status of the requested command.
 _isc_receipt_command() {
-  printf 'command=%s\n' "$*" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'command=<redacted>\n' >&2
   local status=0
   if [[ -z "${ISC_RECEIPT_DIR:-}" ]] && declare -F run_as_target >/dev/null; then
     run_as_target "$@" || status=$?
   else
     "$@" || status=$?
   fi
-  printf '%s\n' "$status" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$status" >&2
   return "$status"
 }
 
@@ -58,7 +58,7 @@ _isc_receipt_command() {
 # Parameters: $1 - component ID.
 # Returns: zero, with a warning if the receipt could not be written.
 _isc_mark_installed() {
-  printf 'id=%s\n' "$1" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'id=%s\n' "$1" >&2
   local id="$1" dir
   dir="$(_isc_receipt_dir)"
   if _isc_receipt_command mkdir -p -- "$dir" &&
@@ -67,7 +67,7 @@ _isc_mark_installed() {
   else
     isc_log_warn "could not write receipt in $dir for '$id' (detection degraded)"
   fi
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
@@ -75,7 +75,7 @@ _isc_mark_installed() {
 # Parameters: $1 - component ID.
 # Returns: zero, with a warning if the receipt could not be removed.
 _isc_clear_receipt() {
-  printf 'id=%s\n' "$1" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'id=%s\n' "$1" >&2
   local id="$1" dir
   dir="$(_isc_receipt_dir)"
   if _isc_receipt_command rm -f -- "$dir/$id"; then
@@ -83,14 +83,14 @@ _isc_clear_receipt() {
   else
     isc_log_warn "could not remove receipt in $dir for '$id'"
   fi
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
 # Classify live installation state without leaking detector diagnostics into query data.
 # Parameters: $1 - converted component identifier. Returns: the detector status, or zero/one for its receipt.
 _isc_is_installed() {
-  printf 'id=%s\n' "$1" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'id=%s\n' "$1" >&2
   local id="$1" detect dir rc
   detect="$(_isc_field "$id" 4)"
   if [[ -n "$detect" ]] && declare -F "$detect" >/dev/null 2>&1; then
@@ -99,7 +99,7 @@ _isc_is_installed() {
     dir="$(_isc_receipt_dir)"
     if [[ -f "$dir/$id" ]]; then rc=0; else rc=1; fi
   fi
-  printf '%s\n' "$rc" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2
   return "$rc"
 }
 

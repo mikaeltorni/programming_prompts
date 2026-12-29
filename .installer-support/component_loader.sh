@@ -196,19 +196,19 @@ _isc_resolve_verify_manifest() {
     verify_manifest="$cache/.installer-support/manifest.json"
     if [[ ! -f "$verify_manifest" || "${ISC_FUNCTIONS_REFRESH:-0}" == "1" ]]; then
       mkdir -p "$cache/.installer-support" 2>/dev/null \
-        || { isc_log_error "cannot create $cache/.installer-support"; printf '1\n' >&2; return 1; }
+        || { isc_log_error "cannot create $cache/.installer-support"; [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '1\n' >&2; return 1; }
       isc_log_debug "downloading manifest.json from $ISC_FUNCTIONS_RAW"
       if ! _isc_download "$ISC_FUNCTIONS_RAW/.installer-support/manifest.json" "$verify_manifest"; then
         rm -f "$verify_manifest"
         isc_log_error "manifest.json download failed from $ISC_FUNCTIONS_RAW"
         echo "ERROR: could not download the integrity manifest (.installer-support/manifest.json); refusing to load unverified framework files." >&2
-        printf '1\n' >&2
+        [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '1\n' >&2
         return 1
       fi
       downloaded_manifest=1
     fi
   fi
-  [[ -f "$verify_manifest" ]] || { isc_log_error "integrity manifest missing: $verify_manifest"; printf '1\n' >&2; return 1; }
+  [[ -f "$verify_manifest" ]] || { isc_log_error "integrity manifest missing: $verify_manifest"; [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '1\n' >&2; return 1; }
   # When the manifest itself was fetched from the selected ref and that ref is a
   # full commit SHA, the manifest must record the same revision (fail closed).
   if [[ "$downloaded_manifest" == "1" && "${ISC_FUNCTIONS_REF:-}" =~ ^[0-9a-fA-F]{40}$ ]]; then
@@ -217,7 +217,7 @@ _isc_resolve_verify_manifest() {
        || [[ "${manifest_rev,,}" != "${ISC_FUNCTIONS_REF,,}" ]]; then
       isc_log_error "manifest source_revision '${manifest_rev:-}' does not match pinned ref ${ISC_FUNCTIONS_REF}"
       echo "ERROR: integrity manifest revision does not match the pinned ref ${ISC_FUNCTIONS_REF}; aborting." >&2
-      printf '1\n' >&2
+      [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '1\n' >&2
       return 1
     fi
   fi
@@ -230,7 +230,7 @@ _isc_resolve_verify_manifest() {
 #
 # Parameters: none. Returns: directory on success; nonzero on failure.
 isc_component_lib_dir() {
-  printf 'parameters=none\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'parameters=none\n' >&2
   local d cache f
   for d in \
       "${ISC_COMPONENT_LIB_DIR:-}" \
@@ -241,12 +241,12 @@ isc_component_lib_dir() {
     [[ -n "$d" && -f "$d/component_runtime.sh" && -f "$d/component_menu.sh" ]] || continue
     isc_log_debug "resolved component library from local checkout: $d"
     ( cd "$d" && pwd )
-    printf '0\n' >&2
+    [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
     return 0
   done
 
   cache="${XDG_CACHE_HOME:-$HOME/.cache}/installation_scripts/components"
-  mkdir -p "$cache" 2>/dev/null || { isc_log_error "cannot create cache dir: $cache"; printf '1\n' >&2; return 1; }
+  mkdir -p "$cache" 2>/dev/null || { isc_log_error "cannot create cache dir: $cache"; [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '1\n' >&2; return 1; }
   # Logging, installer helpers, and repeatable_fields.py are downloaded opportunistically
   # (they are not part of the existence gate above) so older checkouts without
   # them still resolve. The component_menu.sh / component_runtime.sh entry files
@@ -267,18 +267,18 @@ isc_component_lib_dir() {
   # downloaded from the selected ref first. No manifest at all means no load.
   local verify_manifest
   if ! verify_manifest="$(_isc_resolve_verify_manifest "$cache")"; then
-    printf '1\n' >&2
+    [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '1\n' >&2
     return 1
   fi
   # Every framework file is verified against the manifest BEFORE any of them can
   # be sourced; any mismatch or missing manifest entry aborts the whole load.
   if ! _isc_fetch_verified_framework_files "$cache" "$verify_manifest" "${framework_files[@]}"; then
-    printf '1\n' >&2
+    [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '1\n' >&2
     return 1
   fi
   isc_log_debug "resolved component library from download cache: $cache"
   printf '%s' "$cache"
-  printf '0\n' >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
 }
 
 # _isc_fetch_verified_framework_files - download missing framework files into
@@ -296,14 +296,14 @@ _isc_fetch_verified_framework_files() {
       if ! _isc_download "$ISC_FUNCTIONS_RAW/$f" "$cache/$f"; then
         rm -f "$cache/$f"
         isc_log_error "download failed for $f"
-        printf '1\n' >&2
+        [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '1\n' >&2
         return 1
       fi
     fi
     if ! _isc_verify_file_sha256 "$verify_manifest" "$cache/$f" "$f"; then
       isc_log_error "integrity check failed for $f — aborting framework load"
       echo "ERROR: sha256 verification failed for $f against $verify_manifest; no framework file was sourced." >&2
-      printf '1\n' >&2
+      [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '1\n' >&2
       return 1
     fi
   done
