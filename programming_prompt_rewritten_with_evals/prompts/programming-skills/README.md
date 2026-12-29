@@ -14,6 +14,7 @@ Current skills:
 | [`logging`](logging/SKILL.md) | Plain `print` of parameters at entry and return value before exit |
 | [`logging-vague`](logging-vague/SKILL.md) | Control: one vague “Use logging.” line; scored by the logging judge |
 | [`worktree`](worktree/SKILL.md) | Project-prefixed sibling `.worktrees/<project>/<project>_<type>-<feature>` worktree, merge back, never push |
+| [`codebase-port`](codebase-port/SKILL.md) | Opt-in cross-language ports with periodic compile checks, optional local checkpoints and final testing and delivery |
 | [`commits`](commits/SKILL.md) | One working commit per capability sentence in the original request |
 | [`testing`](testing/SKILL.md) | Contract-based regression checks, existing tooling, isolated execution, and honest verification evidence |
 | [`debug_logs`](debug_logs/SKILL.md) | Explicit-only read-logs-first policy, pending numeric positive evidence |
@@ -93,8 +94,12 @@ starts with its 3.0 worktree, then finishes 3.1 saved checks and baseline, 3.2 i
 checks, then 3.4 docs, 3.5 working commit and 3.6 resolver for merging and final testing before the next feature starts.
 The workflow prompt owns the cycle
 with or without companions; those companions add their detailed requirements.
-Default discovery excludes `workflow`, `debug_logs` and `multithreading`; all remain explicitly
-selectable with `--skills`. It includes `prompt_engineering` for the two prompt
+When [codebase-port](../../../docs/skills.md#codebase-port) is selected, the
+entire port uses one cycle per repository. Baseline inspection is static and
+local progress commits may precede testing.
+Default discovery excludes `workflow`, `debug_logs`, `codebase-port` and
+`multithreading`. All remain selectable with `--skills`. Default discovery
+includes `prompt_engineering` for the two prompt
 cases only, with separate policy/judge routing inside the same shared job.
 
 ## Policy and judge alignment

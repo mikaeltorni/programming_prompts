@@ -9,6 +9,7 @@ All LLM judges receive the original coding request through the shared sync path.
 | `srp` | LLM `prompt.md` | parsing, core helpers, and entrypoint responsibilities |
 | `commenting` | LLM `prompt.md` | the selected docstring contract |
 | `logging` | LLM `prompt.md` | the selected entry/exit tracing contract |
+| `codebase-port` | LLM `prompt.md` | port scope, compile checks, local progress, final parity tests and delivery order |
 | `commits` | LLM `prompt.md` | capability sentences mapped to distinct working commits, using diffs and source trees |
 | `workflow` | LLM `prompt.md` | worktree-before-plan startup, four outer rows and consecutive tests/code/commit cycles |
 | `testing` | LLM `prompt.md` | checks saved/run before each feature, contract coverage, isolated execution and explicit evidence limits |

@@ -152,6 +152,10 @@ remains in scope across bounded batches.
 
 ## Ordered work and completion
 
+For a cross-language port with `codebase-port` selected, treat the port as
+one Feature per repository. Accept a static baseline and optional untested
+local checkpoints. Require tests and delivery only at the end of the port.
+
 Investigate read-only with Investigate active. Record findings, then save the
 plan before setting up required worktree isolation, checks or implementation.
 For each requested Feature:
