@@ -149,27 +149,3 @@ _isc_configure_component() {
   isc_log_info "running nested configurator component=$id function=$configure"
   "$configure"
 }
-
-# Decide whether every requirement for component id $1 is either selected in
-# the current operation or already installed. This mirrors the interactive
-# menu guard for explicit --select/--default/--all invocations.
-#
-# Arguments:
-#   $1 - dependent component id.
-#   $2 - normalized successfully-completed id string padded with spaces.
-#
-# Returns:
-#   0 when all requirements are satisfied; 1 otherwise.
-_isc_requirements_satisfied() {
-  local id="$1" completed="$2" raw requirement
-  raw="$(_isc_field "$id" 7)"
-  [[ -z "$raw" ]] && return 0
-  for requirement in ${raw//,/ }; do
-    [[ -n "$requirement" ]] || continue
-    if [[ "$completed" == *" $requirement "* ]] || _isc_is_installed "$requirement"; then
-      continue
-    fi
-    return 1
-  done
-  return 0
-}

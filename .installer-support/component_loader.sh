@@ -336,28 +336,32 @@ isc_activate_components() {
 # become available. Consuming installers call this from install.sh before doing
 # any target-user work, instead of defining their own copies. Idempotent.
 #
-# Returns:
-#   0 on success; non-zero (with an error message) when the helpers could not be
-#   loaded.
+# Parameters: none
+# Returns: zero when helpers load, otherwise the loading error status.
 isc_load_helpers() {
-  declare -F run_as_target >/dev/null 2>&1 && [[ -n "${ISC_HELPERS_SOURCED:-}" ]] && return 0
-  local dir
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'parameters=none\n' >&2
+  if declare -F run_as_target >/dev/null 2>&1 && [[ -n "${ISC_HELPERS_SOURCED:-}" ]]; then
+    [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
+    return 0
+  fi
+  local dir rc=0
   dir="$(isc_component_lib_dir)" || {
     isc_log_error "could not resolve installer helpers (${ISC_FUNCTIONS_REPO})"
     echo "ERROR: could not resolve installer helpers (${ISC_FUNCTIONS_REPO})." >&2
     echo "       Clone ${ISC_FUNCTIONS_REPO} next to this repo, set ISC_FUNCTIONS_DIR, or enable network access." >&2
+    [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '1\n' >&2
     return 1
   }
   export ISC_COMPONENT_LIB_DIR="$dir"
   if [[ ! -f "$dir/installer_helpers.sh" ]]; then
     isc_log_error "installer_helpers.sh missing from resolved framework dir: $dir"
     echo "ERROR: installer_helpers.sh missing from ${ISC_FUNCTIONS_REPO}." >&2
+    [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '1\n' >&2
     return 1
   fi
   isc_log_info "loading installer helpers from $dir"
   # shellcheck source=/dev/null
   source "$dir/installer_helpers.sh"
-  [[ -f "$dir/safe_system_action.sh" ]] && chmod +x "$dir/safe_system_action.sh" 2>/dev/null || true
   # Also expose the shared interactive hotkey-capture helper when present, so
   # every consuming installer can offer configurable hotkeys without vendoring
   # the capture logic. Optional: older framework checkouts simply skip it.
@@ -374,7 +378,9 @@ isc_load_helpers() {
   # Python configurators resolve this path through ISC_REPEATABLE_FIELDS_PY.
   # It is optional for compatibility with older cached framework versions.
   [[ -f "$dir/repeatable_fields.py" ]] && \
-    export ISC_REPEATABLE_FIELDS_PY="$dir/repeatable_fields.py"
+    export ISC_REPEATABLE_FIELDS_PY="$dir/repeatable_fields.py" || rc=$?
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$rc" >&2
+  return "$rc"
 }
 
 # isc_load_menu - source only the TUI engine (component_menu.sh). The master
