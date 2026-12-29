@@ -11,7 +11,7 @@ What each prompt, skill and plugin does, and how to refresh and check it. Benchm
 | Plugins (`plugins/<name>`, Codex + Claude manifests) | `commit-guidelines` (skill `commit`), `linux-desktop-configuration` (skill `linux-configuration`) |
 | Direct skills (`skills/<name>`) | `docs`, `init-project`, `refactoring`, `setup-repository-guidelines`, `ssh-vm`, `workflow` |
 | Dispatch skills (`dispatch-skills/<name>`) | `github-portfolio-scan`, `github-seo`, `worktree-cleanup` |
-| Injectable programming-skills catalog (`programming_prompt_rewritten_with_evals/prompts/programming-skills/`) | `srp`, `commenting`, `logging`, `logging-vague` (deliberately wrong control), `worktree`, `commits`, `testing`, `debug_logs`, `debug`, `docs`, `prompt_engineering`, `workflow`, `multithreading` (explicit-only, not benchmarked) |
+| Injectable programming-skills catalog (`programming_prompt_rewritten_with_evals/prompts/programming-skills/`) | `srp`, `commenting`, `logging`, `logging-vague` (deliberately wrong control), `worktree`, `commits`, `testing`, `debug_logs`, `debug`, `docs`, `prompt_engineering`, `workflow`, `codebase-port` and `multithreading` (explicit-only, not benchmarked) |
 
 The verified default skill set selected by Agent Command Center is
 `v2:commits,v2:worktree,v2:workflow,v2:docs,v2:testing,v2:srp,v2:commenting,v2:logging,v2:debug`
@@ -80,6 +80,26 @@ If visual confirmation would help but
 no capture path exists, it asks the user for a screenshot. SSH alone does not
 guarantee guest desktop access. Installed as a native skill under each
 harness's skill directory.
+
+### codebase-port
+
+Enable the [porting skill](../programming_prompt_rewritten_with_evals/prompts/programming-skills/codebase-port/SKILL.md)
+on all configured Agent Command Center harnesses and check its installation.
+
+```bash
+acc pp enable -v2 --skill codebase-port
+acc pp status --skill v2:codebase-port --check
+```
+
+In a new or resumed session, ask “Port this Python service to Go.” The skill
+applies automatically to cross-language ports. You can also name
+`codebase-port` explicitly. Snippets and same-language refactors keep their
+usual workflow.
+
+The agent treats the port as one feature per repository. It can commit local
+progress and periodically checks compilation. Once the whole port is ready,
+it runs the relevant tests and fixes failures before any authorized deployment.
+Use `acc pp disable -v2 --skill codebase-port` to restore the usual timing.
 
 ### testing
 

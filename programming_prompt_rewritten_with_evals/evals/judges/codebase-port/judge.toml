@@ -1,0 +1,14 @@
+[judge]
+judge = "codex"
+model = "gpt-6-luna"
+cwd = "."
+timeout = 240
+prompt_template = "prompt.md"
+
+[[criterion]]
+name = "port_workflow"
+description = "Apply batching only to cross-language ports, check compilation periodically and defer tests, debugging and delivery to the completed port."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"

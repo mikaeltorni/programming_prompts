@@ -21,6 +21,11 @@ end of this prompt.
 
 ## Step 1: derive the Feature queue from the request
 
+For cross-language ports with `codebase-port` selected, apply the following
+rules to the completed port as one Feature per repository. Allow a static
+baseline and local progress commits before final testing. Judge unrelated
+capabilities separately.
+
 Derive the requested outcomes independently from the user's words. Quote
 each capability sentence, including separate `It should also` sentences and
 revisions to earlier behavior. Each gets its own Feature. Recognize distinct

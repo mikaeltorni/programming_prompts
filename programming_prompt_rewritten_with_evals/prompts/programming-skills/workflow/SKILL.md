@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.61 — Investigate first, plan from evidence, run independent features in
+  v0.2.62 — Investigate first, plan from evidence, run independent features in
   parallel subagents, and record separate worktree, checks, code,
   testing, documentation, commit and resolver rows for each feature and maintenance task in ACC, with a debug
   loop until the tests pass.
@@ -13,6 +13,10 @@ This policy is active when supplied as a selected skill or invoked explicitly.
 The workflow file is a required deliverable even if the requested response
 is a single sentence. User constraints override this policy. Use selected
 companions only, honor no-test requests, and push only if asked.
+
+When `codebase-port` is selected, automatically apply it to cross-language
+codebase or module ports before planning. Its single Feature and deferred
+testing and delivery rules take precedence throughout this workflow.
 
 ## Start with the assigned workflow file
 
