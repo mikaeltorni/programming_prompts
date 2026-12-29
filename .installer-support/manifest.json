@@ -2,7 +2,7 @@
   "files": {
     "LICENSE.md": "9b4a372f8ce987e6990ba3b57b60fea14e75cbdfa8ef704503442ac75aa24586",
     "bootstrap.sh": "6258e6fadeae8cb9bfd0323ce5aa72af35099de716d6405032697870f76339df",
-    "component_loader.sh": "a853bfbe100737670bcac051493b4f3fcb84b1a4dff807279595a00ab34d8cd4",
+    "component_loader.sh": "53926bc2ebc2568cd3ae891f59d9a0136e6000bb7c3587a23a22b5af10a1d46a",
     "component_logging.sh": "bbb76aec8989d20ba9328d4828d8cee74b0cb410707ef482b276cc77dd5f3c07",
     "component_menu.sh": "d875e067ee6d708351ba87c6660b0d5fe13b1f09607ee2267675e580d64614cb",
     "component_menu_aggregate.sh": "bc04e9ae3eceaf90f285a9c45969941adecef846aa712ef9fceb19a4c5c32e71",
@@ -41,5 +41,5 @@
   "license": "MIT",
   "schema": 1,
   "source_repository": "https://github.com/mikaeltorni/linux_installation_scripts_functions",
-  "source_revision": "sha256:b2e645b8ad23a28bf5b15e3cef12744bd77318388a95e67491e0acbc37cf9826"
+  "source_revision": "sha256:d77bfc3f60d08e5dcccd1a2da6235030d15ef446ca454719ff4f8732b0405152"
 }
