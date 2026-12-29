@@ -23,7 +23,7 @@ sed -n '1,120p' programming_prompt_rewritten_with_evals/prompts/programming-skil
 ```
 
 For native Codex and Claude Code setup on Linux, see the
-[Linux CLI installer's Programming Prompts guide](https://github.com/mikaeltorni/linux_codex_claude_code_setup/blob/main/README.md#installing-and-verifying-programming-prompts-components).
+[Linux CLI installer's Programming Prompts guide](https://github.com/mikaeltorni/linux_codex_claude_code_setup/blob/master/README.md#installing-and-verifying-programming-prompts-components).
 See the [skill catalog](programming_prompt_rewritten_with_evals/prompts/programming-skills/README.md)
 for workflow, commit, and verification guidance.
 
