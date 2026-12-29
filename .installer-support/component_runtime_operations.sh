@@ -34,7 +34,7 @@ _isc_uninstall_components() {
     if [[ -z "$un" ]]; then
       isc_log_warn "component '$id' has no uninstall function — clearing receipt only"
       msg "[$ISC_REPO_NAME] '$label' ($id) has no uninstall step — clearing its install record only."
-      _isc_clear_receipt "$id"
+      _isc_clear_receipt "$id" || failed+=("$id")
       continue
     fi
     if ! declare -F "$un" >/dev/null 2>&1; then
@@ -49,9 +49,10 @@ _isc_uninstall_components() {
       isc_log_error "uninstall of '$id' failed (continuing)"
       msg "WARN: uninstall of '$id' failed (continuing)"
       failed+=("$id")
-    else
-      _isc_clear_receipt "$id"
+    elif _isc_clear_receipt "$id"; then
       isc_log_info "component '$id' uninstalled"
+    else
+      failed+=("$id")
     fi
   done
   if (( ran == 0 )); then
@@ -117,19 +118,23 @@ _isc_run_postflight_hook() {
   return 0
 }
 
-# Print the first requirement of $2 that is neither completed ($3) nor installed.
-# Parameters: $1 - dependent id; $2 - raw comma/space requirement list; $3 -
-#   completed id string padded with spaces. Returns: zero and prints the unmet id.
+# Check prerequisites once, in manifest order.
+# Parameters: $1 - requirement list; $2 - completed IDs padded with spaces.
+# Returns: zero if satisfied, one with the missing ID, or the detector error.
 _isc_unmet_requirement() {
-  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'id=%s requires=%s completed=%s\n' "$1" "$2" "$3" >&2
-  local requirement
-  for requirement in ${2//,/ }; do
-    if [[ "$3" != *" $requirement "* ]] && ! _isc_is_installed "$requirement"; then
-      break
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'requires=%s completed=%s\n' "$1" "$2" >&2
+  local requirement rc
+  for requirement in ${1//,/ }; do
+    if [[ "$2" == *" $requirement "* ]] || _isc_is_installed "$requirement"; then
+      continue
+    else
+      rc=$?
+      printf '%s\n' "$requirement"
+      [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'requirement=%s status=%s\n' "$requirement" "$rc" >&2
+      return "$rc"
     fi
   done
-  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '%s\n' "$requirement" >&2
-  printf '%s\n' "$requirement"
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
 }
 
@@ -138,7 +143,7 @@ _isc_unmet_requirement() {
 #   $4 - nameref of the completed-ids string; $5 - nameref of the failed array.
 # Returns: zero always; failures are appended to the failed array.
 _isc_install_one() {
-  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'id=%s fn=%s label=%s\n' "$1" "$2" "$3" >&2
+  [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf 'id=%s fn=%s label=%s completed_ref=%s failed_ref=%s\n' "$1" "$2" "$3" "$4" "$5" >&2
   local id="$1" fn="$2" label="$3"
   local -n _completed_ref="$4" _failed_ref="$5"
   if [[ -z "$fn" ]]; then
@@ -160,10 +165,11 @@ _isc_install_one() {
     isc_log_error "component '$id' failed (continuing)"
     msg "WARN: component '$id' failed (continuing)"
     _failed_ref+=("$id")
-  else
+  elif _isc_mark_installed "$id"; then
     isc_log_info "component '$id' completed"
-    _isc_mark_installed "$id"
     _completed_ref+="$id "
+  else
+    _failed_ref+=("$id")
   fi
   [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '0\n' >&2
   return 0
@@ -181,7 +187,7 @@ _isc_install_components() {
   _isc_validate_ids "$@" || { [[ ${MT_STACK_VERBOSE:-0} != 1 ]] || printf '2\n' >&2; return 2; }
   for id_argument in "$@"; do selected+="$id_argument "; done
   local completed=" "
-  local entry id label def fn detect uninstall section requires ran=0
+  local entry id label def fn detect uninstall section requires requirement rc ran=0
   local -a failed=()
   isc_log_info "run_selected requested ids:${selected}"
   # Install the repository core before anything else, regardless of selection.
@@ -190,10 +196,15 @@ _isc_install_components() {
     return 2
   fi
   for entry in "${ISC_COMPONENTS[@]}"; do
-    IFS='|' read -r id label def fn detect uninstall section requires <<<"$entry"
+    IFS='|' read -r id label def fn detect uninstall section requires _ <<<"$entry"
     [[ "$selected" == *" $id "* ]] || continue
-    if ! _isc_requirements_satisfied "$id" "$completed"; then
-      requirement="$(_isc_unmet_requirement "$id" "$requires" "$completed")"
+    rc=0
+    requirement="$(_isc_unmet_requirement "$requires" "$completed")" || rc=$?
+    if (( rc != 0 )); then
+      if (( rc > 1 )); then
+        failed+=("$id")
+        continue
+      fi
       msg "WARN: component '$id' requires component '$requirement' to be selected or installed — skipping"
       if [[ "$strictness" == "strict" ]]; then
         isc_log_error "component '$id' requires unavailable component '$requirement'"
