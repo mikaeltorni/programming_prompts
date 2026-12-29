@@ -32,10 +32,14 @@ Skills live under
   README.md after the code, with long detail in `docs/` pages (programmatic judge)
 - [`workflow`](prompts/programming-skills/workflow/SKILL.md) — explicit-only
   investigate → plan → per-feature 3.0 worktree / 3.1 tests / 3.2 code / 3.3 testing / 3.4 docs / 3.5 commit / 3.6 resolver, with a debug loop on failure (semantic LLM judge)
+- [`codebase-port`](prompts/programming-skills/codebase-port/SKILL.md) — explicit-only
+  cross-language codebase porting with compile checks and deferred tests/delivery (semantic LLM judge)
+- [`cheap-model-delegation`](prompts/programming-skills/cheap-model-delegation/SKILL.md) — explicit-only
+  delegation of very simple, mechanical or already-reasoned subtasks to each harness's cheapest low-effort model (semantic LLM judge)
 
 Each real skill has a matching judge in
 [`evals/judges/<skill>/`](evals/judges/). Vague controls reuse the base judge.
-`workflow`, `debug_logs` and `multithreading` carry `.opt-in` markers;
+`workflow`, `debug_logs`, `codebase-port`, `cheap-model-delegation` and `multithreading` carry `.opt-in` markers;
 `multithreading` has no judge yet. Omitted `--skills` selects
 commenting, commits, debug, docs, logging, prompt_engineering, srp, testing and
 worktree. Prompt engineering applies only to `prompt-create` and `prompt-repair`,
@@ -79,7 +83,7 @@ Committed fallbacks:
 ## Layout
 
 - `prompts/programming-skills/` — injectable skills (`srp`, `commenting`,
-  `logging`, `worktree`, `commits`, `debug_logs`, `debug`, `testing`, `docs`, explicit-only `workflow`,
+  `logging`, `worktree`, `commits`, `debug_logs`, `debug`, `testing`, `docs`, explicit-only `workflow`, `codebase-port`, `cheap-model-delegation`, `multithreading`,
   plus `*-vague` controls)
 - `evals/coding-prompts/` — one `.md` per coding task, including the log-driven `greeter`
 - `evals/debug-prompts/` — separate broken-project repair requests selected by `debug`

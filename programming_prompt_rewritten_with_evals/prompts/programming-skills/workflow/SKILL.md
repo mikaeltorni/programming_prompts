@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.62 — Investigate first, plan from evidence, run independent features in
+  v0.2.63 — Investigate first, plan from evidence, run independent features in
   parallel subagents, and record separate worktree, checks, code,
   testing, documentation, commit and resolver rows for each feature and maintenance task in ACC, with a debug
   loop until the tests pass.
@@ -150,6 +150,10 @@ and to independent Features inside one repository.
 - Give each subagent its own worktree and branch, the user's exact request for its
   Features, the relevant findings and files, and the required checks. It commits
   there and does not merge, install, reload or start more subagents.
+- When `cheap-model-delegation` is selected, route very simple, mechanical, or
+  already-reasoned subtasks (such as small documentation edits) to the active
+  harness's cheapest suitable low-effort model as defined there while keeping
+  complex Features on the main model.
 - The parent runs each Resolver and installs or reloads once for the verified batch.
 
 ### When work is delegated
