@@ -31,6 +31,7 @@ for workflow, commit, and verification guidance.
 
 - **Programming policies**: plan work, test, debug, document, log and commit to one consistent standard.
 - **[Cross-language ports](docs/skills.md#codebase-port)** batch the conversion, check compilation periodically and save tests and deployment for the end.
+- **[Cheap-model delegation](docs/skills.md#cheap-model-delegation)** routes very simple, mechanical or already-reasoned subtasks to each harness's cheapest low-effort model.
 - **Prompt engineering**: write short prompts and check them with a small evaluation.
 - **Direct skills**: secure Python project setup, test-first refactoring, repository guidelines, and Ubuntu VM setup over SSH.
 - **Plugins**: `commit-guidelines` for careful Git commits and `linux-desktop-configuration` for safe GNOME changes.

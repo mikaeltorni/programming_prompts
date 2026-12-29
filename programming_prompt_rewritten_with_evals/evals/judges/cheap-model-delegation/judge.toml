@@ -1,0 +1,14 @@
+[judge]
+judge = "codex"
+model = "gpt-6-luna"
+cwd = "."
+timeout = 240
+prompt_template = "prompt.md"
+
+[[criterion]]
+name = "cheap_model_delegation"
+description = "Delegate simple, mechanical or already-reasoned subtasks to the active harness's cheapest suitable low-effort model without downgrading complex work, leaking private repos to training-free tiers, or creating false-economy subagent overhead."
+type = "binary"
+
+[scoring]
+aggregation = "all_pass"

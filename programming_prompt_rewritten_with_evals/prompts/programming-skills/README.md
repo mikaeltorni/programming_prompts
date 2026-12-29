@@ -15,6 +15,7 @@ Current skills:
 | [`logging-vague`](logging-vague/SKILL.md) | Control: one vague “Use logging.” line; scored by the logging judge |
 | [`worktree`](worktree/SKILL.md) | Project-prefixed sibling `.worktrees/<project>/<project>_<type>-<feature>` worktree, merge back, never push |
 | [`codebase-port`](codebase-port/SKILL.md) | Opt-in cross-language ports with periodic compile checks, optional local checkpoints and final testing and delivery |
+| [`cheap-model-delegation`](cheap-model-delegation/SKILL.md) | Opt-in delegation of very simple, mechanical or already-reasoned subtasks to each harness's cheapest low-effort model |
 | [`commits`](commits/SKILL.md) | One working commit per capability sentence in the original request |
 | [`testing`](testing/SKILL.md) | Contract-based regression checks, existing tooling, isolated execution, and honest verification evidence |
 | [`debug_logs`](debug_logs/SKILL.md) | Explicit-only read-logs-first policy, pending numeric positive evidence |
@@ -97,7 +98,7 @@ with or without companions; those companions add their detailed requirements.
 When [codebase-port](../../../docs/skills.md#codebase-port) is selected, the
 entire port uses one cycle per repository. Baseline inspection is static and
 local progress commits may precede testing.
-Default discovery excludes `workflow`, `debug_logs`, `codebase-port` and
+Default discovery excludes `workflow`, `debug_logs`, `codebase-port`, `cheap-model-delegation` and
 `multithreading`. All remain selectable with `--skills`. Default discovery
 includes `prompt_engineering` for the two prompt
 cases only, with separate policy/judge routing inside the same shared job.

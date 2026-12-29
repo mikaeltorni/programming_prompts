@@ -11,7 +11,7 @@ What each prompt, skill and plugin does, and how to refresh and check it. Benchm
 | Plugins (`plugins/<name>`, Codex + Claude manifests) | `commit-guidelines` (skill `commit`), `linux-desktop-configuration` (skill `linux-configuration`) |
 | Direct skills (`skills/<name>`) | `docs`, `init-project`, `refactoring`, `setup-repository-guidelines`, `ssh-vm`, `workflow` |
 | Dispatch skills (`dispatch-skills/<name>`) | `github-portfolio-scan`, `github-seo`, `worktree-cleanup` |
-| Injectable programming-skills catalog (`programming_prompt_rewritten_with_evals/prompts/programming-skills/`) | `srp`, `commenting`, `logging`, `logging-vague` (deliberately wrong control), `worktree`, `commits`, `testing`, `debug_logs`, `debug`, `docs`, `prompt_engineering`, `workflow`, `codebase-port` and `multithreading` (explicit-only, not benchmarked) |
+| Injectable programming-skills catalog (`programming_prompt_rewritten_with_evals/prompts/programming-skills/`) | `srp`, `commenting`, `logging`, `logging-vague` (deliberately wrong control), `worktree`, `commits`, `testing`, `debug_logs`, `debug`, `docs`, `prompt_engineering`, `workflow`, `codebase-port`, `cheap-model-delegation` and `multithreading` (explicit-only, not benchmarked) |
 
 The verified default skill set selected by Agent Command Center is
 `v2:commits,v2:worktree,v2:workflow,v2:docs,v2:testing,v2:srp,v2:commenting,v2:logging,v2:debug`
@@ -100,6 +100,41 @@ The agent treats the port as one feature per repository. It can commit local
 progress and periodically checks compilation. Once the whole port is ready,
 it runs the relevant tests and fixes failures before any authorized deployment.
 Use `acc pp disable -v2 --skill codebase-port` to restore the usual timing.
+
+### cheap-model-delegation
+
+Enable the [cheap-model delegation skill](../programming_prompt_rewritten_with_evals/prompts/programming-skills/cheap-model-delegation/SKILL.md)
+on all configured Agent Command Center harnesses and check its installation.
+
+```bash
+acc pp enable -v2 --skill cheap-model-delegation
+acc pp status --skill v2:cheap-model-delegation --check
+```
+
+This policy acts as standing user authorization to route very simple,
+mechanical, or already-reasoned subtasks — such as small documentation updates,
+comments/docstrings, straightforward config or rename patches, and focused
+read-only scans — to each harness's cheapest suitable model at low reasoning
+effort instead of spending main-model tokens. Delegated prompts stay short and
+avoid forking full conversation history when unnecessary; tiny single edits in
+files already read are applied directly rather than paying subagent startup
+overhead. Architecture, subtle debugging, security-sensitive logic, complex
+refactors, and explicit user model requests stay on the main model, and the
+main model still reviews diffs and checks before committing.
+
+| Harness | Cheapest low-effort target | Notes |
+| --- | --- | --- |
+| Codex (`ca`) | `spawn_agent` with `model="gpt-6-luna"`, `reasoning_effort="low"` | Non-forked context (`fork_context=false` / `fork_turns="none"`). |
+| Google Antigravity (`aa`) | `invoke_subagent` with `Model="flash_lite"` (or `"flash"`) | `flash_lite` for trivial edits/lookups; `flash` when slightly more capability helps. |
+| Claude Code (`cca`) | `Agent` with `model="haiku"`, `effort="low"` | Resolves to Claude Haiku 5.5, or a configured `haiku` + `effort: low` custom subagent. |
+| Mistral Vibe (`va`) | Configured `mistral-5-0-nano` (`thinking="low"`) or `explore` | Never invent unregistered subagent names. |
+| Grok (`ga`) | Cheapest session catalog model with `reasoning_effort="low"` | Prefer `grok-composer-2.5-fast`/`grok-4.3`, else `grok-4.5` or `grok-4.6`/`grok-4.7`; never `grok-4.7-build-fast`. |
+| OpenCode (`oca`) | Lightweight `task` subagent at `low` variant | Free flash models (`opencode/*-free`) on **public repositories only**; on private repos use local `lmstudio/...` or cheapest non-free model. |
+| Cursor (`cu`) | `Task()` with `model="fast"` or `Explore` | Uses `composer-2-fast` / fast tier. |
+| Cline (`cla`) & alternate Codex providers (`qa`, `oa`, `na`) | Cheapest fast/flash catalog model at `low` effort | Examples: `nvidia/nemotron-3.5-lightning`, DeepSeek Flash, Gemini Flash-Lite, local LM Studio; edit directly if `multi_agent` is off. |
+
+Use `acc pp disable -v2 --skill cheap-model-delegation` to return to default
+subagent model inheritance.
 
 ### testing
 
