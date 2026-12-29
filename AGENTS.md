@@ -458,3 +458,19 @@ text is changed, that `vMAJOR.MINOR.PATCH` value must be strictly increased —
 never left the same, and never decreased or reset to a lower number — so later
 edits cannot leave versions stale. Keep an already-versioned skill at its
 current number unless its text also changes.
+
+## Installer performance
+
+On targeted updates, reuse prerequisites only after their owner's detection
+check confirms they are current. For missing, stale or uncertain results,
+run the relevant setup and verify again. Honor explicit updates and reinstalls.
+Limit install.sh to native skills. Keep marketplace setup with its owner.
+The Rust guidance applies to evaluation tools. Keep prompt tests paused.
+
+Group compatible Rust targets in one `cargo build --locked` per workspace
+and profile. Show progress and lock waits on stderr. Measure link-time
+optimization costs before changing release settings.
+
+Check clean and repeated installs in isolation. For overlapping builds,
+verify shared cache behavior and final artifacts. Simulate detection and
+build failures to ensure stale outputs cannot signal success.
