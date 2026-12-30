@@ -1,7 +1,7 @@
 ---
 name: cheap-model-delegation
 description: >-
-  v0.1.0 — Delegate very simple, mechanical or already-reasoned subtasks (such
+  v0.1.1 — Delegate very simple, mechanical or already-reasoned subtasks (such
   as small documentation edits) to each harness's cheapest suitable model and
   low reasoning effort instead of spending expensive main-model tokens.
 ---
@@ -46,42 +46,22 @@ mechanical edits into one cheap-model worker.
 
 ## Cheapest available models by harness
 
-Prefer the cheapest currently available model in the active harness (verify
-against the live session catalog if exposed) at low reasoning effort:
+Use the newest available version of the suitable family in the live catalog.
+Use low effort only through supported settings. When workflow is selected,
+use its **Choose a model before spawning** table for larger assignments.
 
-- **Codex (`ca`)**: `spawn_agent` with `model="gpt-6-luna"`,
-  `reasoning_effort="low"`, and `fork_context=false` / `fork_turns="none"`
-  ($0.10/$0.50 per 1M tokens — half of legacy `gpt-5.6-luna`).
-- **Google Antigravity (`aa`)**: `invoke_subagent` with `Model="flash_lite"`
-  for trivial/mechanical edits or high-volume lookups, or `Model="flash"` when
-  slightly more capability is needed.
-- **Claude Code (`cca`)**: `Agent` tool with `model="haiku"` (resolves to
-  Claude Haiku 5.5, $0.10/$0.50 per 1M up to 100K) and `effort="low"` when
-  configurable, or a configured `haiku` + `effort: low` custom subagent.
-- **Mistral Vibe (`va`)**: `task` tool targeting a cheap subagent configured on
-  `mistral-5-0-nano` (`thinking="low"`, $0.105/$0.30 — half of
-  `mistral-5-0-flash`) when available, or built-in `explore` for read-only
-  scans; never invent unregistered subagent names.
-- **Grok (`ga`)**: when `spawn_subagent` exposes `model`, choose the cheapest
-  model in the session catalog (prefer `grok-composer-2.5-fast` or `grok-4.3`
-  if listed; otherwise `grok-4.5` for cheaper cached input, or
-  `grok-4.6`/`grok-4.7`) with `reasoning_effort="low"` where configurable.
-  Never pick `grok-4.7-build-fast` (2x price).
-- **OpenCode (`oca`)**: `task` tool targeting a lightweight subagent when
-  configured. On **public repositories only**, free flash models
-  (`opencode/deepseek-v4.1-flash-free`, `opencode/nemotron-3.5-lightning-free`)
-  at `low` variant; on **private repositories**, never use `opencode/*-free`
-  (trains on user code) — use a local `lmstudio/...` model or the cheapest
-  non-free model at `low` variant.
-- **Cursor (`cu`)**: `Task()` with `model="fast"` (`composer-2-fast` / fast
-  tier) or built-in `Explore`.
-- **Cline (`cla`) & alternate Codex providers (`qa` Local/Qwen, `oa`
-  OpenRouter, `na` NVIDIA)**: when subagents and cheaper catalog models are
-  enabled, use the cheapest fast/flash catalog model (for example
-  `nvidia/nemotron-3.5-lightning`, DeepSeek Flash, Gemini Flash-Lite, or local
-  LM Studio) at `low` reasoning effort; when `multi_agent` is disabled or only
-  one model is configured, apply the reasoned edit directly without extra
-  round-trips.
+| Harness | Simple worker | Example |
+| --- | --- | --- |
+| Codex (`ca`) | `spawn_agent` with the resolved Luna model ID, `reasoning_effort="low"`, `fork_turns="none"` | Insert supplied documentation rows |
+| Claude Code (`cca`) | `Agent` with `model="haiku"`, `effort="low"` if exposed | Correct specified docstrings |
+| Google Antigravity (`aa`) | `invoke_subagent` with `Model="flash_lite"` or `Model="flash"` | Find callers of a named method |
+| Mistral Vibe (`va`) | `task` with a registered Mistral Nano worker configured for low thinking | Apply a specified rename |
+| OpenCode (`oca`) | `task` with a configured lightweight local or paid worker at low variant, or DeepSeek Flash Free only on verified public repositories | Add specified config entries |
+
+Never invent an agent name or pass an unsupported option. Use a read-only
+worker such as `explore` only for scans. On other providers use the cheapest
+suitable allowed fast model. If delegation is disabled or no cheaper worker
+can perform the task, apply the reasoned edit directly.
 
 ## Verification and escalation
 

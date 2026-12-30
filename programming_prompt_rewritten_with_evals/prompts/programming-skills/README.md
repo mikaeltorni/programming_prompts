@@ -23,7 +23,7 @@ Current skills:
 | [`multithreading`](multithreading/SKILL.md) | Explicit-only bounded concurrency for independent I/O or subprocess work; not benchmarked, no judge yet |
 | [`docs`](docs/SKILL.md) | Complete, plain README.md after the code: install, commands, settings, environment variables; long detail in `docs/` pages |
 | [`prompt_engineering`](prompt_engineering/SKILL.md) | Prompt Markdown engineering: simple instructions, paired judge edits and real model evaluations |
-| [`workflow`](workflow/SKILL.md) | Explicit-only worktree → plan → per-feature tests/code/commit → docs |
+| [`workflow`](workflow/SKILL.md) | Investigate, plan, [choose workers](workflow/SKILL.md#choose-a-model-before-spawning), then verify, document and integrate each feature |
 
 **Logging eval note:** pair `logging` (or `logging-vague`) with `srp` so the
 agent writes several helpers — otherwise a one-function script may not give

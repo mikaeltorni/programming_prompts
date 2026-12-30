@@ -122,16 +122,12 @@ overhead. Architecture, subtle debugging, security-sensitive logic, complex
 refactors, and explicit user model requests stay on the main model, and the
 main model still reviews diffs and checks before committing.
 
-| Harness | Cheapest low-effort target | Notes |
-| --- | --- | --- |
-| Codex (`ca`) | `spawn_agent` with `model="gpt-6-luna"`, `reasoning_effort="low"` | Non-forked context (`fork_context=false` / `fork_turns="none"`). |
-| Google Antigravity (`aa`) | `invoke_subagent` with `Model="flash_lite"` (or `"flash"`) | `flash_lite` for trivial edits/lookups; `flash` when slightly more capability helps. |
-| Claude Code (`cca`) | `Agent` with `model="haiku"`, `effort="low"` | Resolves to Claude Haiku 5.5, or a configured `haiku` + `effort: low` custom subagent. |
-| Mistral Vibe (`va`) | Configured `mistral-5-0-nano` (`thinking="low"`) or `explore` | Never invent unregistered subagent names. |
-| Grok (`ga`) | Cheapest session catalog model with `reasoning_effort="low"` | Prefer `grok-composer-2.5-fast`/`grok-4.3`, else `grok-4.5` or `grok-4.6`/`grok-4.7`; never `grok-4.7-build-fast`. |
-| OpenCode (`oca`) | Lightweight `task` subagent at `low` variant | Free flash models (`opencode/*-free`) on **public repositories only**; on private repos use local `lmstudio/...` or cheapest non-free model. |
-| Cursor (`cu`) | `Task()` with `model="fast"` or `Explore` | Uses `composer-2-fast` / fast tier. |
-| Cline (`cla`) & alternate Codex providers (`qa`, `oa`, `na`) | Cheapest fast/flash catalog model at `low` effort | Examples: `nvidia/nemotron-3.5-lightning`, DeepSeek Flash, Gemini Flash-Lite, local LM Studio; edit directly if `multi_agent` is off. |
+The [orchestrator table](../programming_prompt_rewritten_with_evals/prompts/programming-skills/workflow/SKILL.md#choose-a-model-before-spawning)
+covers Codex, Claude Code, Google Antigravity, Mistral Vibe and OpenCode.
+The orchestrator uses the newest available version of each family. For
+example, give supplied insertions to Luna on low, a scoped implementation
+to Sol and a complex independent migration to Astra. Keep security decisions
+with the parent. OpenCode free models require a verified public repository.
 
 Use `acc pp disable -v2 --skill cheap-model-delegation` to return to default
 subagent model inheritance.
