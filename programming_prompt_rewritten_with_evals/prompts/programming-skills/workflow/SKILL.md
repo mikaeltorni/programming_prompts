@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.65 — Investigate first, plan from evidence, run independent features in
+  v0.2.66 — Investigate first, plan from evidence, run independent features in
   parallel subagents, and record separate worktree, checks, code,
   testing, documentation, commit and resolver rows for each feature and maintenance task in ACC, with a debug
   loop until the tests pass.
@@ -24,6 +24,12 @@ Only the parent writes `ACC_WORKFLOW_FILE`. Even when a subagent inherits the
 `$ACC_WORKFLOW_FILE` environment variable, it must never edit or redirect to
 `$ACC_WORKFLOW_FILE`; it creates and writes only to the literal plan path its
 parent assigned. See [When work is delegated](#when-work-is-delegated).
+
+Include `## Agent models` in the initial plan and preserve it on updates.
+Use one plain bullet per agent, for example `- A1 | Astra | medium` or
+`- S1 | Luna | low`. Record the current model family without release numbers
+and the actual effort from the session or confirmed launch. Use `unknown`
+for an unreported value. Never guess from a task or copy the example defaults.
 
 On every turn, use a file tool first. Read `ACC_WORKFLOW_FILE` from disk
 before composing a response. In a shell, run `cat -- "$ACC_WORKFLOW_FILE"`.
@@ -206,6 +212,12 @@ number in launch order (S1, S2, ...). Use it in the filename, for example
 `S1-export.md`. Keep that path across retries and resumes. Each worker marks
 only its current step in_progress and clears it when done.
 
+Add each worker to the parent roster on launch. Fill in its ID, model and
+effort in the brief below. The worker reports its own effective settings in
+its assigned file. Update the same bullet on model changes, retries and
+fallbacks. Reconcile the parent roster with worker reports and keep finished
+entries for review. Active microsteps determine which workers ACC shows.
+
 Give no two running subagents the same key. Paste this block in every
 subagent's prompt with the literal absolute subagent plan path and keys filled
 in—never pass `$ACC_WORKFLOW_FILE`, any shell variable, or a shared brief with
@@ -219,7 +231,11 @@ Create the parent directory and this file before other work. Write only to the
 path above; never edit or redirect to $ACC_WORKFLOW_FILE (that is the parent's
 workflow file). Use this format, with seven rows for every Feature key. If the
 3.3 tests fail, make 3.4 `Debug`, add 3.5 code, 3.6 tests, 3.7 docs, 3.8 commit and 3.9 resolver, and repeat
-until the tests pass. Never commit failing work:
+until the tests pass. Never commit failing work. Keep your own model line
+current and tell the parent if the harness changes your model or effort.
+
+## Agent models
+- <worker ID> | <model family> | <effort>
 
 ## Microsteps
 | Step | Phase | Feature | Stage | Action | Status | Evidence |
@@ -339,6 +355,9 @@ Requested outcome and public interface.
 
 ## Enabled skills
 Selected companions, or none.
+
+## Agent models
+- A1 | <model family> | <effort>
 
 ## Tasks
 | Order | Task | Status | Details |
