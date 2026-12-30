@@ -1,7 +1,7 @@
 ---
 name: cheap-model-delegation
 description: >-
-  v0.1.1 — Delegate very simple, mechanical or already-reasoned subtasks (such
+  v0.1.2 — Delegate very simple, mechanical or already-reasoned subtasks (such
   as small documentation edits) to each harness's cheapest suitable model and
   low reasoning effort instead of spending expensive main-model tokens.
 ---
@@ -46,7 +46,9 @@ mechanical edits into one cheap-model worker.
 
 ## Cheapest available models by harness
 
-Use the newest available version of the suitable family in the live catalog.
+Filter the live catalog to the provider’s newest available generation first.
+Choose the cheapest suitable low-effort worker within it. Verify the resolved
+ID and skip any older family or alias, even one listed below.
 Use low effort only through supported settings. When workflow is selected,
 use its **Choose a model before spawning** table for larger assignments.
 
@@ -54,9 +56,11 @@ use its **Choose a model before spawning** table for larger assignments.
 | --- | --- | --- |
 | Codex (`ca`) | `spawn_agent` with the resolved Luna model ID, `reasoning_effort="low"`, `fork_turns="none"` | Insert supplied documentation rows |
 | Claude Code (`cca`) | `Agent` with `model="haiku"`, `effort="low"` if exposed | Correct specified docstrings |
-| Google Antigravity (`aa`) | `invoke_subagent` with `Model="flash_lite"` or `Model="flash"` | Find callers of a named method |
+| Google Antigravity (`aa`) | `invoke_subagent` with the newest Neon low selector supported by the tool | Set a supplied configuration value |
 | Mistral Vibe (`va`) | `task` with a registered Mistral Nano worker configured for low thinking | Apply a specified rename |
 | OpenCode (`oca`) | `task` with a configured lightweight local or paid worker at low variant, or DeepSeek Flash Free only on verified public repositories | Add specified config entries |
+
+For Google, use only Neon. If low is unavailable, keep the edit on a confirmed current-generation Neon parent or report the limitation.
 
 Never invent an agent name or pass an unsupported option. Use a read-only
 worker such as `explore` only for scans. On other providers use the cheapest

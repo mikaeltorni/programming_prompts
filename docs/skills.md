@@ -124,7 +124,9 @@ main model still reviews diffs and checks before committing.
 
 The [orchestrator table](../programming_prompt_rewritten_with_evals/prompts/programming-skills/workflow/SKILL.md#choose-a-model-before-spawning)
 covers Codex, Claude Code, Google Antigravity, Mistral Vibe and OpenCode.
-The orchestrator uses the newest available version of each family. For
+The orchestrator picks the cheapest suitable worker in the newest generation.
+Google uses Neon low for supplied configuration edits, medium for new options,
+high for migrations and xhigh for the hardest reasoning. In Codex, for
 example, give supplied insertions to Luna on low, a scoped implementation
 to Sol and a complex independent migration to Astra. Keep security decisions
 with the parent. OpenCode free models require a verified public repository.
