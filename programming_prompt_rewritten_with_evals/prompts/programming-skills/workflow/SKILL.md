@@ -1,7 +1,7 @@
 ---
 name: workflow
 description: >-
-  v0.2.66 — Investigate first, plan from evidence, run independent features in
+  v0.2.67 — Investigate first, plan from evidence, run independent features in
   parallel subagents, and record separate worktree, checks, code,
   testing, documentation, commit and resolver rows for each feature and maintenance task in ACC, with a debug
   loop until the tests pass.
@@ -162,35 +162,42 @@ and to independent Features inside one repository.
 ### Choose a model before spawning
 
 The orchestrator (A1) keeps the current session model. For each independent
-assignment, choose the lightest column that covers the whole job. Use the
-**newest available version of that family** in the active harness. Resolve a
-family to the actual catalog ID or configured alias before calling the tool.
-Respect explicit user settings. Set worker effort to **low** where supported
-unless the user requests otherwise.
+assignment, first restrict the live catalog to the **newest available generation**
+of the provider. Within it choose the cheapest capable worker for the whole
+job. Resolve the newest release and verify aliases before launch. Skip older
+families even if listed below. Respect explicit user settings. Use low effort
+where supported except for Google's task-based tiers below.
 
 | Harness and tool | Simple edit or lookup | Scoped implementation | Complex independent Feature |
 | --- | --- | --- | --- |
 | Codex (`ca`) · `spawn_agent` | Luna | Sol | Astra |
 | Claude Code (`cca`) · `Agent` | Haiku | Sonnet | Opus |
-| Google Antigravity (`aa`) · `invoke_subagent` | Flash-Lite | Flash | Pro |
+| Google Antigravity (`aa`) · `invoke_subagent` | Neon low | Neon medium | Neon high or xhigh |
 | Mistral Vibe (`va`) · `task` | Mistral Nano | Mistral Flash | Mistral Large |
 | OpenCode (`oca`) · `task` | Local lightweight model or DeepSeek Flash | Configured coding model | Strongest suitable reasoning model |
 
-- **Simple** — insert supplied rows into a README table or locate all callers.
+- **Simple** — set a supplied config value, insert README rows or locate callers.
   On Codex pass the resolved Luna ID as `model`, `reasoning_effort="low"`
   and `fork_turns="none"`. Give a short brief with files and checks. Do a
   single obvious insertion locally if explaining it costs more than the edit.
 - **Scoped** — implement an agreed option and its validation tests. For example,
-  choose `model="sonnet"` in Claude Code or `Model="flash"` in Antigravity.
+  use Neon medium for a new configuration option with validation and tests.
 - **Complex** — assign an independent cross-module migration with a clear
   contract to a strong worker. Keep shared design, security decisions,
   uncertain diagnoses and final integration with A1.
 
+For Google, keep Neon throughout. Use high for a cross-module migration and
+xhigh for the hardest interdependent reasoning. Match `agy models` with the
+selectors exposed by `invoke_subagent`. Pass the exact Neon tier ID in `Model`
+when supported. Never substitute generic Pro, Flash or default selectors.
+If the requested Neon tier cannot be selected, keep the work on a confirmed
+current-generation Neon parent or report the limitation. Verify the worker
+in the agent details and record the actual family and effort in both plans.
+
 Use only exposed tool fields. For Vibe and OpenCode select a registered
 subagent with the model, effort and permissions needed. Use `explore` only
 for reads. Allow `opencode/*-free` only for verified public repositories.
-If the target is missing, choose a suitable available equivalent or handle
-the work on A1. Review the diff and checks. Take over after one failed
+Outside Google, choose a current-generation equivalent if needed or work on A1. Review the diff and checks. Take over after one failed
 cheap attempt. When selected, `cheap-model-delegation` also applies to small
 subtasks within a Feature.
 
