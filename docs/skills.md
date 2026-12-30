@@ -207,6 +207,12 @@ worktree, checks, code, testing, docs, commit and resolver rows per Feature. The
 and ACC shows each active worker (S1, S2, ...) inside its flashing step. A1 marks
 the main agent. Worker numbers follow launch order and stay with the plan.
 
+Under `## Agent models`, the parent records a line such as
+`- A1 | Astra | medium` for itself and `- S1 | Luna | low` for a worker.
+Each worker keeps its own line in its assigned file. Use the family name
+without a version and record `unknown` when the harness does not report a
+value. Update the entry after a switch and keep completed entries for review.
+
 Give each capability sentence a separate Feature. If someone could use one
 requested action while another is still missing, plan them separately, even
 when they share a line or window. For example, sorting a list and exporting
